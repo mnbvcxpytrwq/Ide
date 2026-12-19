@@ -67,7 +67,24 @@ int get_gutter_width(void)
     return 8 + (digits * font_state.char_width) + 12;
 }
 
+static inline bool TRY_BATCH_CONTINUE_WITH(continuationEditKind) {
+    if (editor.editKind != continuationEditKind) {
+        edi_finalizeEdit(); return false;
+    }
+    else {
+        return true;
+    }
+}
+
 void editor_editEvent_insert(char ch) {
+
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr)) {
+        editor.editKind = EditKind_InsertLtr;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+
     edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);
     editor.insert_buffer[editor.insert_buffer_count] = ch;
     editor.insert_buffer_count++;
@@ -78,6 +95,13 @@ void editor_editEvent_insert(char ch) {
     str[editor.insert_buffer_count] = '\0';
     printf("%s\n", str);
     free(str);
+}
+
+/// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
+void editor_editEvent_insert_rendering(char ch) {
+    // I have to determine whether the line being typed on is visible or not.
+    editor.editLength
+    printf();
 }
 
 void editor_delete(void) {
@@ -827,6 +851,12 @@ void edi_finalizeEdit(void) {
         case EditKind_InsertLtr:
             break;
     }
+
+    editor.editKind = EditKind_None;
+    editor.editLine = 0;
+    editor.editColumn = 0;
+    editor.editPosition = 0;
+    editor.editLength = 0;
 }
 
 void edi_finalizeEdit_insertLtr(void) {

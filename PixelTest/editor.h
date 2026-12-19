@@ -90,6 +90,8 @@ struct EditorState {
 
     EditKind_ editKind;
     uint32_t editPosition;
+    uint32_t editLine;
+    uint32_t editColumn;
     uint32_t editLength;
 
     uint8_t* insert_buffer;
