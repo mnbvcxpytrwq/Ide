@@ -889,6 +889,26 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
                 countDrawnCharacters = col;
             }
         }
+        else {
+            /*
+
+TODO: this isn't working?
+
+Two Details to Watch For
+
+• Check append_cached_token for len == 0: Make sure append_cached_token handles len == 0 cleanly (e.g., malloc(1) or ensuring token->text != NULL and writing token->text[0] = '\0'). If append_cached_token calls malloc(len) directly without + 1, malloc(0) can return NULL on some C runtimes, which would still leave token->text == NULL when you later call memmove or realloc on it.
+• Whitespace-only lines: Notice that lines containing only spaces or tabs (new_lineStart != new_lineEnd) hit the if branch, skip all whitespace in the first while loop, and hit if (innerI >= safeLineEnd) continue;—leaving cachedLine->tokensCount == 0 just like an empty line. If your text insertion logic expects every line to have at least 1 token, add the same empty token fallback right after the inner while loops when cachedLine->tokensCount == 0:
+
+            */
+            char emptyBuf[1] = { '\0' };
+            append_cached_token(
+                cachedLine,
+                emptyBuf,
+                0,
+                0,
+                0 // default style ID
+            );
+        }
     }
 }
 
