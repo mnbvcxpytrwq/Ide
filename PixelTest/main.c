@@ -293,23 +293,9 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 
 LRESULT WindowProc_CHAR(WPARAM wParam)
 {
-    char ch = (char)wParam;
-    if (ch == '\b') {
-        //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
-        // TODO: this
-    }
-    else if (ch == '\r') {
-        //// TODO: Enter
-        //if (editor.cursor_line < editor.line_ends_count)
-        //{
-        //    editor.cursor_line++;
-        //    editor.cursor_column = 0;
-        //}
-        // TODO: this
-    }
-    else if (ch >= 32 && ch < 127) {
-        editor_editEvent_insert();
-        // TODO: this
+    switch (ui.focus.focusContext) {
+        case FOCUS_EDITOR:
+            return editorEventChar(wParam);
     }
     return 0;
 }

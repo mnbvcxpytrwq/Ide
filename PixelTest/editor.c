@@ -801,6 +801,8 @@ void renderEditorFocused(void)
 }
 
 /// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
+/// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
+/// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
 void edi_finalizeEdit(void) {
     switch (editor.editKind) {
         case EditKind_InsertLtr:
@@ -817,6 +819,8 @@ void edi_finalizeEdit_insertLtr(void) {
 
 void editorLButtonDown(HWND hwnd, UINT msg)
 {
+    FINALIZE_EDIT_IF_PENDING();
+
     if (point_in_rect_aaa(ui.layout.editor_view))
     {
         if (editor.line_ends_count > 0)
@@ -909,6 +913,25 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
     return 0;
 }
 
-
+LRESULT editorEventChar(WPARAM wParam) {
+    char ch = (char)wParam;
+    if (ch == '\b') {
+        //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
+        // TODO: this
+    }
+    else if (ch == '\r') {
+        //// TODO: Enter
+        //if (editor.cursor_line < editor.line_ends_count)
+        //{
+        //    editor.cursor_line++;
+        //    editor.cursor_column = 0;
+        //}
+        // TODO: this
+    }
+    else if (ch >= 32 && ch < 127) {
+        editor_editEvent_insert();
+        // TODO: this
+    }
+}
 
 

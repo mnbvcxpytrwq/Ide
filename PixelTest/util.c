@@ -18,7 +18,7 @@ bool ensure_capacity_uint8_t_buffer(
 
     // Check for addition overflow before calculating requiredCapacity
     if (SIZE_MAX - cur_count < count) {
-        edi_throwException(ExceptionKind_Fatal);
+        FATAL();
         return false;
     }
     const size_t requiredCapacity = max_int(cur_count + count, index);
@@ -57,7 +57,7 @@ bool ensure_capacity_uint8_t_buffer(
     uint8_t* bufferNew = (uint8_t*)realloc(*currentBuffer, capacityNew * sizeof(uint8_t));
     if (bufferNew == NULL) {
         // Out of memory: *currentBuffer is still intact and untouched
-        edi_throwException(ExceptionKind_Fatal);
+        FATAL();
         return false;
     }
 
