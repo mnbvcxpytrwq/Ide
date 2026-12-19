@@ -122,26 +122,66 @@ void editor_editEvent_insert_rendering(char ch) {
 
     // I wanna confirm that I have the text that they're seeing on screen
 
-    CachedLine cachedLine = editor.cachedLines[ringBufferIndex];
+    CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
 
     int tokenIndex = 0;
-    Token token = (Token){0};
+    Token* token = NULL;
     int goalColumn = editor.cursor_column;
     int runningColumn = 0;
     int relativeIndex = 0;
 
-    for (int i = 0; i < cachedLine.tokensCount; i++) {
-        Token checkToken = cachedLine.tokens[i];
-        if (goalColumn <= runningColumn + checkToken.textLength) {
+    for (int i = 0; i < cachedLine->tokensCount; i++) {
+        Token* checkToken = &cachedLine->tokens[i];
+        if (goalColumn <= runningColumn + checkToken->textLength) {
             tokenIndex = i;
             token = checkToken;
             relativeIndex = goalColumn - runningColumn;
             break;
         }
-        runningColumn += checkToken.textLength;
+        runningColumn += checkToken->textLength;
     }
 
-    printf("%d:%s\n", relativeIndex, token.text);
+    // Yes, you can change char* text; to uint8_t* text;, and it is actually a cleaner fit for raw UTF-8 byte buffers in C because uint8_t is
+    // guaranteed to be unsigned (0 to 255), avoiding accidental negative values when indexing lookup tables with non-ASCII bytes.
+    // C treats char*, signed char*, and uint8_t* (unsigned char*) as distinct, incompatible pointer types.
+    // Passing a uint8_t* directly to standard C library functions will trigger -Wincompatible-pointer-types warnings (or errors in C++):
+    // uint8_t* text = (uint8_t*)"hello world";
+    // <string.h> functions (strlen, strcmp, strstr): Also require a (const char*) cast.
+
+    printf("%d:%s\n", relativeIndex, token->text);
+
+    int requiredBytes = token->textLength + 1;
+    // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
+    if (requiredBytes > token->textCapacity)
+    {
+        int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
+        char* newText = realloc(token->text, (size_t)newTextCap);
+        if (!newText) {
+            FATAL();
+            return; // Out of memory
+        }
+        token->text = newText;
+        token->textCapacity = newTextCap;
+    }
+
+    // Use memmove instead of memcpy, because the source and destination ranges overlap within the same token->text buffer—using memcpy on overlapping memory causes undefined behavior and can overwrite characters before they are copied.
+    // 1. Shift existing bytes right by 1 starting at insertIndex
+    // (If token->text is null-terminated, add + 1 to the byte count to move '\0' too)
+    memmove(
+        token->text + relativeIndex + 1,   // destination: 1 byte to the right
+        token->text + relativeIndex,       // source: starting at the insertion point
+        token->textLength - relativeIndex  // number of bytes to shift
+    );
+
+    // 2. Write the new character into the opened slot
+    token->text[relativeIndex] = ch;
+
+    // 3. Update the token's length
+    token->textLength++;
+
+    //edi_ensureCapacity_insertion(editor.cursor_column, 1);
+    //editor.insert_buffer[editor.insert_buffer_count] = ch;
+    //editor.insert_buffer_count++;
 }
 
 void editor_editEvent_insert(char ch) {
