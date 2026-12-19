@@ -37,7 +37,8 @@ int get_gutter_width(void)
     return 8 + (digits * font_state.char_width) + 12;
 }
 
-void editor_insert(void) {
+void editor_editEvent_insert(void) {
+    
 }
 
 void editor_delete(void) {
@@ -814,7 +815,7 @@ void editorLButtonDown(HWND hwnd, UINT msg)
 
 void editorMouseMove(void)
 {
-
+    
 }
 
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
@@ -833,25 +834,21 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
             }
             break;
         case VK_RIGHT:
-            if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line))
-            {
+            if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line)) {
                 editor.cursor_column++;
                 mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
             }
-            else if (editor.cursor_line < editor.line_ends_count - 1)
-            {
+            else if (editor.cursor_line < editor.line_ends_count - 1) {
                 editor.cursor_line++;
                 editor.cursor_column = 0;
                 mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
             }
             break;
         case VK_UP:
-            if (ctrl)
-            {
+            if (ctrl) {
                 int next_scroll_top = max_int(0, editor.scroll_top - font_state.line_height);
 
-                if (next_scroll_top != editor.scroll_top)
-                {
+                if (next_scroll_top != editor.scroll_top) {
                     editor.scroll_top = next_scroll_top;
                     mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
                     decode_when_opening_file_callback();
@@ -859,14 +856,12 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
             }
             break;
         case VK_DOWN:
-            if (ctrl)
-            {
+            if (ctrl) {
                 int total_content_h = editor.line_ends_count * font_state.line_height;
                 int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor_view.h);
                 int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
 
-                if (next_scroll_top != editor.scroll_top)
-                {
+                if (next_scroll_top != editor.scroll_top) {
                     editor.scroll_top = next_scroll_top;
                     mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
                     decode_when_opening_file_callback();

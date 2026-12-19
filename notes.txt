@@ -1,0 +1,101 @@
+Google AI:
+
+>
+What's the difference between:
+
+'int', 'uint32_t', and 'size_t'?
+
+
+
+
+<
+The core difference comes down to signedness, guaranteed bit-width, and intended purpose in C (specifically on 64-bit Windows/LLP64, where int and uint32_t are 32-bit, while size_t is 64-bit).
+
+
+Side-by-Side Comparison (64-bit Windows)
+
+Type     | Header                     | Signed? | Size (64-bit Windows) | Range                           | Primary Purpose
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+int      | Built-in                   | Yes     | 4 bytes (32-bit)      | -2,147,483,648 to 2,147,483,647 | General arithmetic, loop counters, screen coordinates, Win32 values
+uint32_t | <stdint.h>                 | No      | 4 bytes (32-bit)      | 0 to 4,294,967,295              | Exact 32-bit values (e.g., ARGB pixels, file offsets up to 4 GB, bitmasks)
+size_t   | <stddef.h> (or <stdlib.h>) | No      | 8 bytes (64-bit)      | 0 to 18,446,744,073,709,551,615 | Byte sizes (sizeof), memory allocation counts (malloc), array indexing
+
+
+Practical Breakdown for Your C Text Editor
+• int (Default Signed Integer)
+	• Why it varies: The C standard only guarantees int is at least 16 bits, though on modern Windows (both x86 and x64) it is always 32 bits.
+	• When to use it: Pixel coordinates (x, y), scroll deltas, window dimensions, or math where negative numbers are valid (e.g., clamping a scroll offset that went below 0).
+	• Watch out for: Mixing int with unsigned types (uint32_t or size_t) in comparisons. C implicitly converts the signed int to unsigned, turning -1 into a massive positive number (4294967295 or 18446744073709551615).
+
+• uint32_t (Exact-Width Unsigned 32-bit)
+	• Why it's fixed: Guaranteed to be exactly 32 bits on every platform that defines it.
+	• When to use it:
+		• Framebuffer pixels: Each 0xAARRGGBB pixel is strictly 4 bytes.
+		• Compact offsets/tables: Storing line-end byte offsets or token positions when you want to halve memory usage compared to 64-bit integers and know files won't exceed 4 GB.
+	• Watch out for: Underflow on reverse loops (for (uint32_t i = count - 1; i >= 0; i--) is an infinite loop because 0 - 1 wraps to UINT32_MAX).
+
+• size_t (Pointer-Sized Unsigned Integer)
+	• Why it scales: Matches the CPU's address space—32 bits on 32-bit builds, 64 bits on 64-bit builds. It is guaranteed to hold the maximum possible size of any object in memory.
+	• When to use it: Buffer byte lengths, malloc/realloc/memcpy arguments, strlen results, and indexing large flat byte buffers.
+	• Watch out for: Subtracting two size_t values without checking which is larger first, as a negative result wraps around to near SIZE_MAX.
+
+Are you trying to decide which type to use for a specific struct or buffer in your editor (like line offsets, framebuffer indexing, or cursor positions)? If you share the snippet or struct, I can help pick the safest types and check for signed/unsigned conversion traps.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

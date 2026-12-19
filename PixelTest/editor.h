@@ -24,6 +24,20 @@ typedef enum {
     LINE_ENDING_CRLF = 3  // "\r\n"
 } LineEndingKind;
 
+typedef enum {
+    EditKind_None = 0,
+    EditKind_InsertLtr = 1,
+    EditKind_DeleteLtr = 2,
+    EditKind_BackspaceRtl = 3,
+    EditKind_RemoveTextNoBatching = 4,
+    EditKind_Tab = 5,
+    EditKind_IndentMore = 6,
+    EditKind_IndentLess = 7,
+    EditKind_Enter = 8,
+    EditKind_Paste = 9,
+    EditKind_Duplicate = 10
+} EditKind_;
+
 typedef struct {
     char* text;
     int textCapacity; // Tracks allocated bytes (including '\0')
@@ -73,6 +87,10 @@ struct EditorState {
     int ringBuffer_indexZero;
 
     CachedLine* cachedLines;
+
+    EditKind_ editKind;
+    uint32_t editPosition;
+    uint32_t editLength;
 };
 
 typedef struct {
@@ -98,7 +116,7 @@ extern VoidCallbackFn decode_when_opening_file_callback;
 
 int get_gutter_width(void);
 
-void editor_insert(void);
+void editor_editEvent_insert(void);
 
 void editor_delete(void);
 

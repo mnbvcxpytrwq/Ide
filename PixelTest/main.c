@@ -294,13 +294,11 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 LRESULT WindowProc_CHAR(WPARAM wParam)
 {
     char ch = (char)wParam;
-    if (ch == '\b')
-    {
+    if (ch == '\b') {
         //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
         // TODO: this
     }
-    else if (ch == '\r')
-    {
+    else if (ch == '\r') {
         //// TODO: Enter
         //if (editor.cursor_line < editor.line_ends_count)
         //{
@@ -309,9 +307,8 @@ LRESULT WindowProc_CHAR(WPARAM wParam)
         //}
         // TODO: this
     }
-    else if (ch >= 32 && ch < 127)
-    {
-        //editor_insert(&editor.lines[editor.cursor_line], editor.cursor_column++, ch);
+    else if (ch >= 32 && ch < 127) {
+        editor_editEvent_insert();
         // TODO: this
     }
     return 0;
@@ -322,14 +319,12 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
     switch (ui.active_id)
     {
         case DRAG_EXPLORER_VSCROLL:
-            if (ui.show_explorer)
-            {
+            if (ui.show_explorer) {
                 vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DIRTY_EXPLORER, ui.layout.explorer_area, NULL /*hwnd*/);
             }
             return 0;
         case DRAG_EDITOR_VSCROLL:
-            if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/))
-            {
+            if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
