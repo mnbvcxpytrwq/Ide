@@ -6,7 +6,7 @@
 
 typedef enum {
     DIRTY_NONE      = 0,
-    // TODO: DIRTY_CURSOR needs to ONLY redraw the cursor
+    // TODO: DIRTY_CURSOR needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
     DIRTY_CURSOR    = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
     DIRTY_LINE      = 1 << 1, // Single line edited (typing/backspace on 1 line)
     DIRTY_EDITOR    = 1 << 2, // Scroll, multi-line edit, or file open (gutter + text + scrollbars)

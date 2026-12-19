@@ -825,7 +825,17 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
             // TODO: this
             break;
         case VK_RIGHT:
-            // TODO: this
+            if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line))
+            {
+                editor.cursor_column++;
+                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+            }
+            else if (editor.cursor_line < editor.line_ends_count - 1)
+            {
+                editor.cursor_line++;
+                editor.cursor_column = 0;
+                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+            }
             break;
         case VK_UP:
             if (ctrl)
