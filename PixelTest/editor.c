@@ -194,6 +194,8 @@ void editor_editEvent_insert_rendering(char ch) {
     //editor.insert_buffer_count++;
 
     mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
+
+    // k I gotta go anyway I gotta get ready
 }
 
 void editor_editEvent_insert(char ch) {
