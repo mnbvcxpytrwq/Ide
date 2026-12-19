@@ -1,0 +1,34 @@
+{
+    "tasks": [
+        {
+            "type": "cppbuild",
+            "label": "C/C++: gcc.exe build project",
+            "command": "C:\\MinGW\\bin\\gcc.exe",
+            "args": [
+                "-fdiagnostics-color=always",
+                "-g",
+                "${workspaceFolder}\\PixelTest\\*.c",
+                "-o",
+                "${workspaceFolder}\\PixelTest\\appEditor.exe",
+                "-lgdi32",
+                "-luser32",
+                "-lcomdlg32",
+                "-ldwmapi",
+                "-lole32",
+                "-luuid"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}\\PixelTest"
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "detail": "Builds all .c files in the current directory."
+        }
+    ],
+    "version": "2.0.0"
+}

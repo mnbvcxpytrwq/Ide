@@ -1,0 +1,396 @@
+body {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  background-color: var(--primary-background-color);
+  color: var(--primary-foreground-color);
+  color-scheme: var(--color-scheme);
+  -webkit-user-select: none;
+  /* Safari */
+  -moz-user-select: none;
+  /* Firefox */
+  -ms-user-select: none;
+  /* IE 10+ and Edge */
+  user-select: none;
+  /* Standard syntax */
+}
+
+#HEADER {
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border-bottom: 1px solid var(--primary-border-color);
+  height: 25px;
+  contain: layout paint style;
+}
+
+#BODY {
+  display: flex;
+  /* -1 for header border bottom */
+  height: calc(100% - 25px - 1px);
+}
+
+#EXPLORER {
+  width: 200px;
+  height: 100%;
+  contain: layout paint style;
+}
+
+#MENU {
+  position: fixed;
+  width: 200px;
+  height: 200px;
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border: 1px solid var(--primary-border-color);
+  padding-left: 4px;
+  padding-right: 4px;
+  /* the padding-top needs to be accounted for in the js code anywhere calculation of which option was clicked is done, as well any other scenarios that might follow the pattern */
+  padding-top: 4px;
+  padding-bottom: 1px;
+}
+
+#TOOLTIP {
+  position: fixed;
+  min-width: 25px;
+  min-height: 25px;
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border: 1px solid var(--primary-border-color);
+  padding-left: 4px;
+  padding-right: 4px;
+  /* the padding-top needs to be accounted for in the js code anywhere calculation of which option was clicked is done, as well any other scenarios that might follow the pattern */
+  padding-top: 4px;
+  padding-bottom: 1px;
+}
+
+.LIST {
+  overflow: hidden;
+  position: relative;
+  contain: strict;
+}
+
+.LIST_scroll_viewport {
+  position: absolute;
+  inset: 0;
+  overflow: scroll;
+  z-index: 3;
+}
+
+.LIST_visual_canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+#AUTOCOMPLETE {
+  position: fixed;
+  width: 200px;
+  height: 100px;
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border: 1px solid var(--primary-border-color);
+  padding-left: 4px;
+  padding-right: 4px;
+  /* the padding-top needs to be accounted for in the js code anywhere calculation of which option was clicked is done, as well any other scenarios that might follow the pattern */
+  padding-top: 4px;
+  padding-bottom: 1px;
+  overflow: hidden;
+  contain: strict;
+  top: 0;
+  left: 0;
+}
+
+.TREEVIEW {
+  position: relative;
+  overflow: hidden;
+  outline: none;
+  font-family: monospace;
+  width: 100%;
+  height: 100%;
+  contain: strict;
+}
+
+.TREEVIEW_scroll_viewport {
+  position: absolute;
+  inset: 0;
+  overflow: scroll;
+  z-index: 3;
+}
+
+.TREEVIEW_visual_canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.unselectable {
+  -webkit-user-select: none;
+  /* Safari */
+  -moz-user-select: none;
+  /* Firefox */
+  -ms-user-select: none;
+  /* IE 10+ and Edge */
+  user-select: none;
+  /* Standard syntax */
+}
+
+#WIDGET {
+  position: fixed;
+  left: 0;
+  top: 0;
+  background-color: var(--primary-active-no-focus-background-color);
+  padding: 10px;
+  border: 1px solid var(--primary-border-color);
+}
+
+#EDI_hack {
+  width: calc(100% - 200px);
+  position: relative;
+  contain: layout paint style;
+}
+
+#EDI_debug {
+  /* 1. Pulls it completely out of the shared document flow */
+  position: absolute; 
+  bottom: 0;
+  left: 0;
+
+  /* 2. CRITICAL: Explicit, static dimensions so contain: size validates */
+  width: 100%;
+  height: 1.5em;      /* Explicitly locks down the height container */
+  
+  font-family: monospace;
+  overflow: hidden;
+
+  contain: strict; 
+
+  will-change: transform;
+}
+
+#EDITOR_anchor {
+  height: calc(100% - 1.5em);
+  position: relative; /* Acts as the absolute coordinate root for the child */
+  display: flex;
+  flex: 1;
+  /* NO containment rules here; let flexbox dynamically calculate the size */
+}
+
+#EDITOR_inner_container {
+  outline: none;
+  position: absolute;
+  inset: 0;             /* Locks width and height to 100% of the resolved anchor size */
+  overflow: hidden;
+  font-family: monospace;
+  cursor: text;
+  
+  /* CRITICAL: Now that geometry is mathematically precise, the browser blocks 
+     any inner layouts or paints from escaping this bounding box. */
+  contain: strict;
+}
+
+#EDI_findOverlay {
+  position: absolute;
+  right: 20px;
+  top: 20px;
+  padding: 5px;
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border: 1px solid var(--primary-border-color);
+}
+
+#EDI_gutter {
+  
+}
+
+#EDI_text {
+  cursor: text;
+  height: 100%;
+  /* display: contents; */
+
+  /*will-change: transform; */
+  /* Layer 1: The Gutter GPU Layer */
+  /*background-color: #1e1e1e; */
+  /* Gives the GPU a solid texture target */
+  flex: 1;
+  will-change: transform;
+}
+
+#EDI_imeInput {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+  width: 1px;
+  height: 20px; /* TODO: Match your editor's line-height */
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  overflow: 'hidden';
+}
+
+.editor-anchor {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+}
+
+.find-overlay {
+  position: absolute;
+  top: 8px;
+  right: 20px; /* Leaves room for the vertical scrollbar */
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  background: #252526;
+  border: 1px solid #454545;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  color: #cccccc;
+  user-select: none;
+  cursor: default;
+}
+
+/* Override display: flex when the HTML hidden attribute is present */
+.find-overlay[hidden] {
+  display: none;
+}
+
+.find-input {
+  width: 180px;
+  padding: 3px 6px;
+  background: #3c3c3c;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+.find-input:focus {
+  border-color: #007fd4;
+}
+
+.find-count {
+  min-width: 68px;
+  text-align: center;
+  font-size: 12px;
+  color: #9e9e9e;
+  white-space: nowrap;
+}
+
+.find-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 3px;
+  color: #cccccc;
+  cursor: pointer;
+}
+
+.find-btn:hover {
+  background: #3a3d41;
+}
+
+.find-btn:active {
+  background: #4b4f54;
+}
+
+#DIALOG {
+  position: fixed;
+  width: 60vw;
+  height: 60vh;
+  left: 20vw;
+  top: 20vh;
+  background-color: var(--secondary-background-color);
+  color: var(--secondary-foreground-color);
+  border: 1px solid var(--primary-border-color);
+}
+
+#DIALOG_toolbar {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--primary-border-color);
+  background-color: var(--secondary-background-color);
+  position: relative;
+}
+
+#DIALOG_body {
+  background-color: var(--secondary-background-color);
+  position: relative;
+}
+
+#DIALOG_resize {
+  position: absolute;
+  left: -8px;
+  top: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+}
+
+button:focus {
+  /*
+	When programmatically focusing a button with javascript,
+	the outline does not necessarily appear due to user-agent heuristics that determine whether the outline should appear.
+	
+	But, setting an outline yourself causes the outline to always appear regardless of the heuristics.
+	
+	This is important because some keyboard input moves focus to another "section" of app,
+	and leverages "known to exist" button elements as places to put the user's focus to.
+	
+	But without this, the user doesn't have any feedback for where their focus went (given my user-agent's heuristics, this was my experience).
+	*/
+  outline: 3px solid var(--primary-focus-outline);
+}
+
+input:focus {
+  outline: 3px solid var(--primary-focus-outline);
+}
+
+select:focus {
+  outline: 3px solid var(--primary-focus-outline);
+}
+
+.dark-theme {
+  --primary-background-color: rgb(30, 30, 30);
+  --primary-foreground-color: rgb(212, 212, 212);
+  --secondary-background-color: rgb(38, 38, 40);
+  --secondary-foreground-color: rgb(212, 212, 212);
+  --primary-border-color: rgb(212, 212, 212);
+  --light-border-color: rgb(126, 126, 126);
+  --color-scheme: dark;
+  --primary-active-with-focus-background-color: rgb(22, 71, 104);
+  --primary-active-no-focus-background-color: rgb(65, 65, 65);
+  --primary-focus-outline: rgb(185, 185, 185);
+  --my-debug-color: red;
+}
+
+.light-theme {
+  --primary-background-color: white;
+  --primary-foreground-color: black;
+  --secondary-background-color: rgb(255, 246, 220);
+  --secondary-foreground-color: black;
+  --primary-border-color: black;
+  --light-border-color: rgb(126, 126, 126);
+  --color-scheme: light;
+  --primary-active-with-focus-background-color: #98d6f1;
+  --primary-active-no-focus-background-color: rgb(220, 220, 220);
+  --primary-focus-outline: black;
+  --my-debug-color: red;
+}

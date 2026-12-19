@@ -1,0 +1,99 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Hello World!</title>
+    <link rel="stylesheet" href="index.css" />
+  </head>
+  <body class="dark-theme">
+
+    <div id="HEADER">
+      <button id="HEADER_buttonSettings">Settings</button>
+      |
+      <input type='checkbox' id='HEADER_toggleShowExplorer' checked/>
+      <label for='HEADER_toggleShowExplorer'>ShowExplorer</label>
+      |
+      <button id="EXPLORER_folderOrWorkspaceButtons">
+          OpFoOrWo
+      </button>
+
+      <button id="EDITOR_forceRefreshDraw">
+          FusRoDah
+      </button>
+    </div>
+
+    <div id="BODY">
+      <!-- TODO: "Move" the tab index to the "TreeViewComponent"? -->
+      <div id="EXPLORER">
+      </div>
+      <div id="EDI_hack">
+        <!-- See #EDI_debug for #EDI_hack explanation -->
+
+        <!-- THE ROOT WRAPPER: Matches your exact view size (e.g., 589px × 526px) -->
+        <div id="EDITOR_anchor">
+          <div id="EDITOR_inner_container">
+            <!-- IMPORTANT: All child nodes are referenced by hardcoded numbers and cached from within 'EDI_init'. If you modify the children you need to update these hardcoded numbers respectively. -->
+
+            <!-- TODO: event bubbling distance optimizations?, reduce the amount of times the event bubbles. -->
+
+            <!-- LAYER 1: The Native Scroll Container. This element is purely an invisible frame that hosts your native scrollbars. -->
+            <div id="EDI_scroll_viewport" style="position: absolute; inset: 0; overflow: scroll; z-index: 3;">
+              <!-- This element stretches to your full content size (240,019px) to force the native scrollbar thumb to scale correctly. -->
+              <div id="EDI_scrollbar_space_generator"></div>
+            </div>
+
+            <!-- LAYER 2: The Visible UI Canvas. This stays perfectly locked to the screen and never grows or moves natively. -->
+            <div id="EDI_visual_canvas" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1;">
+
+              <!-- SUB-LAYER 2A: The Fixed Gutter Wrapper (Moves only on Y axis during scroll) -->
+              <div id="EDI_gutter" style="position: absolute; left: 0; top: 0; width: 60px; height: 100%; z-index: 2;">
+                <canvas id="EDI_gutter_canvas"></canvas>
+              </div>
+
+              <!-- SUB-LAYER 2B: The Moving Text Wrapper (Moves on X and Y axes during scroll) -->
+              <!-- Added left: 60px to offset it cleanly past the gutter width -->
+              <div id="EDI_text" style="position: absolute; left: 60px; top: 0; right: 0; height: 100%; z-index: 1;">
+
+                <textarea id="EDI_imeInput" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+
+                <!-- The Text Canvas Layer -->
+                <canvas id="EDI_text_canvas"></canvas>
+
+                <!-- NEW: The Cursor & Selection Canvas Layer -->
+                <canvas id="EDI_cursor_canvas" style="position: absolute; inset: 0; z-index: 2; pointer-events: none;"></canvas>
+              </div>
+            </div>
+
+            <!-- Find Overlay (hidden by default) -->
+            <div id="FIND_OVERLAY" class="find-overlay" hidden>
+              <input 
+                id="FIND_INPUT" 
+                class="find-input" 
+                type="text" 
+                placeholder="Find" 
+                spellcheck="false" 
+                autocomplete="off" 
+              />
+              <span id="FIND_COUNT" class="find-count">No results</span>
+              <button id="FIND_PREV_BTN" class="find-btn" title="Previous Match (Shift+Enter)" aria-label="Previous Match">↑</button>
+              <button id="FIND_NEXT_BTN" class="find-btn" title="Next Match (Enter)" aria-label="Next Match">↓</button>
+              <button id="FIND_CLOSE_BTN" class="find-btn" title="Close (Escape)" aria-label="Close">✕</button>
+            </div>
+          </div>
+        </div>
+        <div id="EDI_findOverlay" style="visibility: hidden;"></div>
+        <div id="EDI_debug">
+          0
+          <!--
+          This needs a default text node. In draw_cursor_debug() this text node has 'replaceData' invoked on it.
+
+          Not having this as a child to the #EDITOR is annoying,
+          but I'd have to change around a good bit of code to make that work due to virtualization and possibly further etc...
+          -->
+        </div>
+      </div>
+    </div>
+    
+    <script type="module" src="./RendererFiles/applicationRendererRoot.js"></script>
+  </body>
+</html>

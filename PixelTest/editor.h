@@ -1,0 +1,129 @@
+#pragma once
+
+#include <windows.h>
+#include <stdint.h> // Required for uint8_t, uint32_t
+#include <stdbool.h>
+#include "ui.h"
+
+typedef enum {
+    TokenColor_STANDARD_TEXT = 0,
+    TokenColor_STRING        = 1,
+    TokenColor_COMMENT       = 2,
+    TokenColor_KEYWORD       = 3,
+    TokenColor_KEYWORD_CTRL  = 4,
+    TokenColor_IDENTIFIER    = 5,
+    TokenColor_TYPE          = 6,
+    TokenColor_MEMBER        = 7,
+    TokenColor_FUNCTION      = 8,
+    TokenColor_COUNT         = 9 // Replaces your hardcoded 9
+} TokenColorId;
+
+typedef enum {
+    LINE_ENDING_CR   = 1, // '\r'
+    LINE_ENDING_LF   = 2, // '\n'
+    LINE_ENDING_CRLF = 3  // "\r\n"
+} LineEndingKind;
+
+typedef struct {
+    char* text;
+    int textCapacity; // Tracks allocated bytes (including '\0')
+    int column;
+    int textLength;
+    uint32_t colorId;
+} Token;
+
+typedef struct {
+    Token* tokens;
+    int tokensCount;
+    int tokensCapacity;
+} CachedLine;
+
+struct EditorState {
+    int cursor_line;
+    int cursor_column;
+
+    // Text buffer (equivalent to Uint8Array)
+    uint8_t* text_buffer;
+    size_t text_buffer_count;
+    size_t text_buffer_capacity;
+
+    // Style buffer (equivalent to Uint8Array)
+    uint8_t* style_buffer;
+    size_t style_buffer_count;
+    size_t style_buffer_capacity;
+
+    // Line-end byte offsets (equivalent to Uint32Array)
+    uint32_t* line_ends;
+    size_t line_ends_count;
+    size_t line_ends_capacity;
+
+    int scroll_top;
+    int scroll_left;
+    int max_line_length;
+
+    BOOL had_bom;
+
+    LineEndingKind line_ending_kind;
+
+    int virtualIndexLine;
+    int lastSeenEditorViewH;
+    int lastSeenEditorViewW;
+    int virtualCount;
+    int visible_cols;
+    int ringBuffer_indexZero;
+
+    CachedLine* cachedLines;
+};
+
+typedef struct {
+    uint32_t start;
+    uint32_t end;
+} LineSpan; // Or LineBounds / LineRange
+
+// 1. Define the function pointer type matching new_decodeLineTokens
+typedef void (*DecodeLineTokensFn)(
+    int new_lowerBound,
+    int loopLimit_argument,
+    int view_startLineIndex,
+    int scrollLeft,
+    int viewportWidth
+);
+
+typedef void (*VoidCallbackFn)(void);
+
+extern struct EditorState editor;
+
+// 2. Declare the global callback variable
+extern VoidCallbackFn decode_when_opening_file_callback;
+
+int get_gutter_width(void);
+
+void editor_insert(void);
+
+void editor_delete(void);
+
+void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color);
+
+bool editor_load_file(const char *path);
+
+void init_editor(void);
+
+LineSpan getLineBoundaryPositions(size_t indexLine);
+size_t getLineStart_pos(size_t indexLine);
+size_t getLine_lastValidColumn(size_t indexLine);
+size_t getPositionIndex_cursor();
+
+void render_editor_and_status(Rect editorView, int gutter_w, int status_h);
+void drawStatusText(int status_h);
+void render_scrollbars_editor(int editor_x, int content_y, int content_h, int sb_size, Rect editorView);
+void scroll_determine_scrolled_into_view(void);
+void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
+
+void dirty_so_draw_editor(void);
+
+void setEditorAsFocusContext(void);
+void renderEditorFocused(void);
+void editorLButtonDown(HWND hwnd, UINT msg);
+
+void editorMouseMove(void);
+LRESULT editorKeyDown(WPARAM wParam, bool ctrl);

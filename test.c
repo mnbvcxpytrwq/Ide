@@ -1,0 +1,1 @@
+uint32_t num_color = (lineIndex == editor.cursor_line) ? 0x00CCCCCC : 0x006E7681;
