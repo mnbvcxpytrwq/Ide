@@ -123,14 +123,25 @@ void editor_editEvent_insert_rendering(char ch) {
     // I wanna confirm that I have the text that they're seeing on screen
 
     CachedLine cachedLine = editor.cachedLines[ringBufferIndex];
+
+    int tokenIndex = 0;
+    Token token = (Token){0};
+    int goalColumn = editor.cursor_column;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
     for (int i = 0; i < cachedLine.tokensCount; i++) {
-        Token token = cachedLine.tokens[i];
-        printf("%s", token.text);
+        Token checkToken = cachedLine.tokens[i];
+        if (goalColumn <= runningColumn + checkToken.textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken.textLength;
     }
-    printf("\n");
 
-
-    
+    printf("%d:%s\n", runningColumn, token.text);
 }
 
 void editor_editEvent_insert(char ch) {
