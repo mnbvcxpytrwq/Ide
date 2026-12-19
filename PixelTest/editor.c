@@ -41,6 +41,16 @@ static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
     );
 }
 
+static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
+    return ensure_capacity_uint8_t_buffer(
+        pos,
+        len,
+        &editor.insert_buffer_count,
+        &editor.insert_buffer_capacity,
+        &editor.insert_buffer
+    );
+}
+
 int get_gutter_width(void)
 {
     int lines = max_int(1, editor.line_ends_count);
@@ -57,8 +67,17 @@ int get_gutter_width(void)
     return 8 + (digits * font_state.char_width) + 12;
 }
 
-void editor_editEvent_insert(void) {
-
+void editor_editEvent_insert(char ch) {
+    edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);
+    editor.insert_buffer[editor.insert_buffer_count] = ch;
+    editor.insert_buffer_count++;
+    char* str = malloc(editor.insert_buffer_count + 1);
+    // assume it is ASCII for debugging here
+    //snprintf(str, editor.insert_buffer_count, "%s", dir_path);
+    memmove(str, editor.insert_buffer, editor.insert_buffer_count);
+    str[editor.insert_buffer_count] = '\0';
+    printf("%s\n", str);
+    free(str);
 }
 
 void editor_delete(void) {
@@ -929,9 +948,7 @@ LRESULT editorEventChar(WPARAM wParam) {
         // TODO: this
     }
     else if (ch >= 32 && ch < 127) {
-        editor_editEvent_insert();
+        editor_editEvent_insert(ch);
         // TODO: this
     }
 }
-
-

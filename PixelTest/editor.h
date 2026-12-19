@@ -91,6 +91,10 @@ struct EditorState {
     EditKind_ editKind;
     uint32_t editPosition;
     uint32_t editLength;
+
+    uint8_t* insert_buffer;
+    size_t insert_buffer_count;
+    size_t insert_buffer_capacity;
 };
 
 typedef struct {
@@ -116,7 +120,7 @@ extern VoidCallbackFn decode_when_opening_file_callback;
 
 int get_gutter_width(void);
 
-void editor_editEvent_insert(void);
+void editor_editEvent_insert(char ch);
 
 void editor_delete(void);
 
