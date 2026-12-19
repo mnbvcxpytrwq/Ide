@@ -822,7 +822,15 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
     switch (wParam)
     {
         case VK_LEFT:
-            // TODO: this
+            if (editor.cursor_column > 0) {
+                editor.cursor_column--;
+                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+            }
+            else if (editor.cursor_line) {
+                editor.cursor_line--;
+                editor.cursor_column = getLine_lastValidColumn(editor.cursor_line);
+                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+            }
             break;
         case VK_RIGHT:
             if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line))
