@@ -837,12 +837,6 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
                     editor.scroll_top = next_scroll_top;
                     mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
                     decode_when_opening_file_callback();
-                    //mark_dirty(DIRTY_EDITOR, (Rect){
-                    //    ui.layout.gutter.x,
-                    //    ui.layout.gutter.y,
-                    //    fb.width - ui.layout.gutter.x,
-                    //    ui.layout.gutter.h + ui.layout.editor_hscroll.h
-                    //});
                 }
             }
             break;
@@ -858,12 +852,6 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
                     editor.scroll_top = next_scroll_top;
                     mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
                     decode_when_opening_file_callback();
-                    //mark_dirty(DIRTY_EDITOR, (Rect){
-                    //    ui.layout.gutter.x,
-                    //    ui.layout.gutter.y,
-                    //    fb.width - ui.layout.gutter.x,
-                    //    ui.layout.gutter.h + ui.layout.editor_hscroll.h
-                    //});
                 }
             }
             // TODO: this
