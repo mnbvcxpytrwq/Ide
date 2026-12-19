@@ -304,7 +304,7 @@ export class TreeViewComponent {
     toRingBufferIndex(itemIndex) {
         let virtualIndex = itemIndex - this.currentVirtualIndex;
         if (virtualIndex >= this.virtualCount || virtualIndex < 0) {
-            virtualIndex = -1;
+            virtualIndex = -1; // TODO: this was never returning anything???
         }
         else {
             return (virtualIndex + this.ringBufferIndexZero) % this.virtualCount;

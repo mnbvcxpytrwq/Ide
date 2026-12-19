@@ -76,6 +76,26 @@ static inline bool TRY_BATCH_CONTINUE_WITH(continuationEditKind) {
     }
 }
 
+/// @brief -1 (if lineIndex is NOT in view), otherwise a valid ringBuffer index.
+static inline int toRingBufferIndex(lineIndex) {
+    int virtualIndex = lineIndex - editor.virtualIndexLine;
+    if (virtualIndex >= editor.virtualCount || virtualIndex < 0) {
+        return -1;
+    }
+    else {
+        return (virtualIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+    }
+}
+
+/// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
+void editor_editEvent_insert_rendering(char ch) {
+    // I have to determine whether the line being typed on is visible or not.
+    //editor.editLength
+    int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
+
+    printf("%d\n", ringBufferIndex);
+}
+
 void editor_editEvent_insert(char ch) {
 
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr)) {
@@ -95,13 +115,8 @@ void editor_editEvent_insert(char ch) {
     str[editor.insert_buffer_count] = '\0';
     printf("%s\n", str);
     free(str);
-}
 
-/// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
-void editor_editEvent_insert_rendering(char ch) {
-    // I have to determine whether the line being typed on is visible or not.
-    editor.editLength
-    printf();
+    editor_editEvent_insert_rendering(ch);
 }
 
 void editor_delete(void) {
