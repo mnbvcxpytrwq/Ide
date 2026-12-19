@@ -51,6 +51,30 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
     );
 }
 
+void edi_finalizeEdit_insertLtr(void) {
+    edi_ensureCapacity_text(editor.editPosition, editor.editLength);
+    edi_ensureCapacity_style(editor.editPosition, editor.editLength);
+
+    edi_throwException(ExceptionKind_Todo);
+}
+
+/// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
+/// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
+/// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
+void edi_finalizeEdit(void) {
+    switch (editor.editKind) {
+        case EditKind_InsertLtr:
+            edi_finalizeEdit_insertLtr();
+            break;
+    }
+
+    editor.editKind = EditKind_None;
+    editor.editLine = 0;
+    editor.editColumn = 0;
+    editor.editPosition = 0;
+    editor.editLength = 0;
+}
+
 int get_gutter_width(void)
 {
     int lines = max_int(1, editor.line_ends_count);
@@ -67,9 +91,10 @@ int get_gutter_width(void)
     return 8 + (digits * font_state.char_width) + 12;
 }
 
-static inline bool TRY_BATCH_CONTINUE_WITH(continuationEditKind) {
+static inline bool TRY_BATCH_CONTINUE_WITH(EditKind_ continuationEditKind) {
     if (editor.editKind != continuationEditKind) {
-        edi_finalizeEdit(); return false;
+        edi_finalizeEdit();
+        return false;
     }
     else {
         return true;
@@ -77,7 +102,7 @@ static inline bool TRY_BATCH_CONTINUE_WITH(continuationEditKind) {
 }
 
 /// @brief -1 (if lineIndex is NOT in view), otherwise a valid ringBuffer index.
-static inline int toRingBufferIndex(lineIndex) {
+static inline int toRingBufferIndex(int lineIndex) {
     int virtualIndex = lineIndex - editor.virtualIndexLine;
     if (virtualIndex >= editor.virtualCount || virtualIndex < 0) {
         return -1;
@@ -868,29 +893,6 @@ void setEditorAsFocusContext(void)
 void renderEditorFocused(void)
 {
     draw_rect_outline(ui.layout.editor_area, 0x00D946EF, 2);
-}
-
-/// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
-/// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
-/// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
-void edi_finalizeEdit(void) {
-    switch (editor.editKind) {
-        case EditKind_InsertLtr:
-            break;
-    }
-
-    editor.editKind = EditKind_None;
-    editor.editLine = 0;
-    editor.editColumn = 0;
-    editor.editPosition = 0;
-    editor.editLength = 0;
-}
-
-void edi_finalizeEdit_insertLtr(void) {
-    edi_ensureCapacity_text(editor.editPosition, editor.editLength);
-    edi_ensureCapacity_style(editor.editPosition, editor.editLength);
-
-    edi_throwException(ExceptionKind_Todo);
 }
 
 void editorLButtonDown(HWND hwnd, UINT msg)
