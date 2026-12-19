@@ -122,6 +122,7 @@ void editor_editEvent_insert_rendering(char ch) {
 
     // I wanna confirm that I have the text that they're seeing on screen
 
+    // right, there's two of these cause an empty line is null
     CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
 
     int tokenIndex = 0;
