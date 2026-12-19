@@ -141,7 +141,7 @@ void editor_editEvent_insert_rendering(char ch) {
         runningColumn += checkToken.textLength;
     }
 
-    printf("%d:%s\n", runningColumn, token.text);
+    printf("%d:%s\n", relativeIndex, token.text);
 }
 
 void editor_editEvent_insert(char ch) {
