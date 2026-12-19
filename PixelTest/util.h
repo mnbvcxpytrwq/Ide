@@ -143,3 +143,18 @@ bool ensure_capacity_uint32_t_buffer(
     size_t* currentCapacity,
     uint32_t** currentBuffer // Pointer-to-pointer so we can update the caller's pointer
 );
+
+typedef enum {
+    ExceptionKind_Fatal,
+    ExceptionKind_Todo,
+    ExceptionKind_Uncertain,
+} ExceptionKind_;
+
+void edi_throwException(ExceptionKind_ exceptionKind);
+
+// Option 1: Mark it static inline in util.h (Simplest for small helpers)
+// Option 2: Declare in util.h, Define in util.c (Best if the function is large)
+// Google AI: Why Removing the Semicolon Matters...
+#define FATAL() edi_todo(ExceptionKind_Fatal)
+#define TODO() edi_todo(ExceptionKind_Todo)
+#define UNCERTAIN() edi_uncertain(ExceptionKind_Uncertain)

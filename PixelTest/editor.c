@@ -21,6 +21,26 @@ static inline bool span_equals(const uint8_t* ptr, size_t len, const char* liter
     return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0);
 }
 
+static inline bool edi_ensureCapacity_text(uint32_t pos, uint32_t len) {
+    return ensure_capacity_uint8_t_buffer(
+        pos,
+        len,
+        &editor.text_buffer_count,
+        &editor.text_buffer_capacity,
+        &editor.text_buffer
+    );
+}
+
+static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
+    return ensure_capacity_uint8_t_buffer(
+        pos,
+        len,
+        &editor.style_buffer_count,
+        &editor.style_buffer_capacity,
+        &editor.style_buffer
+    );
+}
+
 int get_gutter_width(void)
 {
     int lines = max_int(1, editor.line_ends_count);
@@ -38,7 +58,7 @@ int get_gutter_width(void)
 }
 
 void editor_editEvent_insert(void) {
-    
+
 }
 
 void editor_delete(void) {
@@ -780,6 +800,21 @@ void renderEditorFocused(void)
     draw_rect_outline(ui.layout.editor_area, 0x00D946EF, 2);
 }
 
+/// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
+void edi_finalizeEdit(void) {
+    switch (editor.editKind) {
+        case EditKind_InsertLtr:
+            break;
+    }
+}
+
+void edi_finalizeEdit_insertLtr(void) {
+    edi_ensureCapacity_text(editor.editPosition, editor.editLength);
+    edi_ensureCapacity_style(editor.editPosition, editor.editLength);
+
+    edi_throwException(ExceptionKind_Todo);
+}
+
 void editorLButtonDown(HWND hwnd, UINT msg)
 {
     if (point_in_rect_aaa(ui.layout.editor_view))
@@ -873,3 +908,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 
     return 0;
 }
+
+
+
+
