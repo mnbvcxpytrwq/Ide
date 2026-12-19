@@ -92,8 +92,20 @@ void editor_editEvent_insert_rendering(char ch) {
     // I have to determine whether the line being typed on is visible or not.
     //editor.editLength
     int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
+    //printf("%d\n", ringBufferIndex);
+    //printf("%d\n", ringBufferIndex);
 
-    printf("%d\n", ringBufferIndex);
+    // I wanna confirm that I have the text that they're seeing on screen
+
+    CachedLine cachedLine = editor.cachedLines[ringBufferIndex];
+    for (int i = 0; i < cachedLine.tokensCount; i++) {
+        Token token = cachedLine.tokens[i];
+        printf("%s", token.text);
+    }
+    printf("\n");
+
+
+    
 }
 
 void editor_editEvent_insert(char ch) {
