@@ -123,6 +123,8 @@ void editor_editEvent_insert_rendering(char ch) {
     // I wanna confirm that I have the text that they're seeing on screen
 
     // right, there's two of these cause an empty line is null
+    // although maybe there isn't in the C app cuz I don't need to group by color screen
+    // but maybe I could do that how does changing color in C app work?
     CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
 
     int tokenIndex = 0;
@@ -149,9 +151,16 @@ void editor_editEvent_insert_rendering(char ch) {
     // uint8_t* text = (uint8_t*)"hello world";
     // <string.h> functions (strlen, strcmp, strstr): Also require a (const char*) cast.
 
-    printf("%d:%s\n", relativeIndex, token->text);
+    //printf("%d:%s\n", relativeIndex, token->text);
 
-    int requiredBytes = token->textLength + 1;
+    int requiredBytes;
+    if (token == NULL) {
+        requiredBytes = 2;
+    }
+    else {
+        requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
+    }
+    
     // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
     if (requiredBytes > token->textCapacity)
     {
