@@ -192,6 +192,8 @@ void editor_editEvent_insert_rendering(char ch) {
     //edi_ensureCapacity_insertion(editor.cursor_column, 1);
     //editor.insert_buffer[editor.insert_buffer_count] = ch;
     //editor.insert_buffer_count++;
+
+    mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
 }
 
 void editor_editEvent_insert(char ch) {
