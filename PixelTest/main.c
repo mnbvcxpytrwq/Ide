@@ -73,100 +73,22 @@ void render(void) {
         }
     }
     
-    ui.mouse_clicked = false; // Must happen AFTER buttons are checked!
+    ui.mouseClicked = false; // Must happen AFTER buttons are checked!
 }
 
-/// present_dirty_rect has a classic GDI StretchDIBits Y-origin bug for top-down DIBs.
-///
-/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = frameBuffer.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the toolbar or top lines), and vice versa.
-///
-/// What to Change
-///
-/// Pass y directly as YSrc instead of frameBuffer.height - (y + h):
-/// ```c
-/// // Top-down DIB (negative biHeight) uses top-down YSrc in StretchDIBits
-/// StretchDIBits(
-///     hdc,
-///     x, y, w, h,
-///     x, y, w, h,
-///     frameBuffer.pixels, &frameBuffer.bitmap_info,
-///     DIB_RGB_COLORS, SRCCOPY
-/// );
-/// ```
-///
-/// (Note: When y == 0 and h == frameBuffer.height—such as during a full-window WM_PAINT—frameBuffer.height - (0 + frameBuffer.height) happened to equal 0, which masked the bug on full redraws while breaking every partial dirty-rect blit!)
-///
-//void present_dirty_rect(HDC hdc, Rect r)
-//{
-//    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
-//        return;
-//
-//    // Clamp to framebuffer bounds
-//    int x = max_int(0, r.x);
-//    int y = max_int(0, r.y);
-//    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
-//    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
-//    if (w <= 0 || h <= 0)
-//        return;
-//
-//    //// Top-down DIB (negative biHeight) still expects bottom-up YSrc in StretchDIBits
-//    //int src_y = frameBuffer.height - (y + h);
-//    int src_y = y;
-//
-//    /*
-//    Google AI: Use int src_y = frameBuffer.height - (y + h); with positive h (or src_y = y with negative -h).
-//    */
-//
-//    StretchDIBits(
-//        hdc,
-//        x, y, w, h,
-//        x, src_y, w, h,
-//        frameBuffer.pixels, &frameBuffer.bitmap_info,
-//        DIB_RGB_COLORS, SRCCOPY
-//    );
-//}
-
-void present_dirty_rect(HDC hdc, Rect r)
+LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 {
-    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
-        return;
-
-    int x = max_int(0, r.x);
-    int y = max_int(0, r.y);
-    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
-    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
-    if (w <= 0 || h <= 0)
-        return;
-
-    // Ensure BITMAPINFOHEADER matches current framebuffer dimensions
-    int dib_height = abs(frameBuffer.bitmap_info.bmiHeader.biHeight);
-    int src_y = dib_height - (y + h);
-
-
-    /*
-    Google AI:
-
-    ...
-
-    2. Switch to SetDIBitsToDevice (Faster & Cleaner for 1:1 Pixel Blits)
-
-    Since you are blitting 1:1 pixels with zero stretching (nDestWidth == nSrcWidth and nDestHeight == nSrcHeight),
-    SetDIBitsToDevice avoids StretchDIBits's scaling pipeline and sub-rect top-down quirks...
-
-    ...
-    */
-
-    SetDIBitsToDevice(
-        hdc,
-        x, y,               // Dest top-left
-        w, h,               // Width & height
-        x, src_y,           // Source lower-left in DIB space
-        0,                  // First scan line in array
-        dib_height,         // Total scan lines in DIB
-        frameBuffer.pixels,
-        &frameBuffer.bitmap_info,
-        DIB_RGB_COLORS
-    );
+    PAINTSTRUCT ps;
+    HDC hdc = BeginPaint(hwnd, &ps);
+    Rect paint_rect = {
+        ps.rcPaint.left,
+        ps.rcPaint.top,
+        ps.rcPaint.right - ps.rcPaint.left,
+        ps.rcPaint.bottom - ps.rcPaint.top
+    };
+    presentDirtyRect(hdc, paint_rect);
+    EndPaint(hwnd, &ps);
+    return 0;
 }
 
 LRESULT WindowProc_CLOSE_DESTROY()
@@ -178,7 +100,7 @@ LRESULT WindowProc_CLOSE_DESTROY()
 
 LRESULT WindowProc_SIZE(LPARAM lParam)
 {
-    resize_framebuffer(LOWORD(lParam), HIWORD(lParam));
+    resizeFramebuffer(LOWORD(lParam), HIWORD(lParam));
     layout();
     return 0;
 }
@@ -303,7 +225,7 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam)
     ui.mouse_x = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
     ui.mouse_y = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     ui.mouse_down = true;
-    ui.mouse_clicked = true;
+    ui.mouseClicked = true;
 
     if (point_in_rect_aaa(ui.layout.editor_area))
     {
@@ -351,21 +273,6 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
     return 0;
 }
 
-LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
-{
-    PAINTSTRUCT ps;
-    HDC hdc = BeginPaint(hwnd, &ps);
-    Rect paint_rect = {
-        ps.rcPaint.left,
-        ps.rcPaint.top,
-        ps.rcPaint.right - ps.rcPaint.left,
-        ps.rcPaint.bottom - ps.rcPaint.top
-    };
-    present_dirty_rect(hdc, paint_rect);
-    EndPaint(hwnd, &ps);
-    return 0;
-}
-
 /// Here are the standout issues in WindowProc:
 /// 
 /// 1. Horizontal Scrolling Never Re-Decodes Lines (new_decodeLineTokens isn't called)
@@ -375,7 +282,7 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 /// 
 /// 2. Clicking in the Editor Doesn't Mark DirtyKind_Editor (Cursor Won't Redraw)
 /// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DirtyKind_Status, ui.layout.footer);, leaving DirtyKind_Cursor / DirtyKind_Editor commented out.
-/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and present_dirty_rect only blits to_blit (footer). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (frameBuffer) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
+/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and presentDirtyRect only blits to_blit (footer). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (frameBuffer) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
 /// 
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
@@ -416,10 +323,38 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
     return DefWindowProcA(hwnd, msg, wParam, lParam);
 }
 
+void presentDirtyRect(HDC hdc, Rect r) {
+    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
+        return;
+
+    int x = max_int(0, r.x);
+    int y = max_int(0, r.y);
+    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
+    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
+    if (w <= 0 || h <= 0)
+        return;
+
+    // Ensure BITMAPINFOHEADER matches current framebuffer dimensions
+    int dib_height = abs(frameBuffer.bitmap_info.bmiHeader.biHeight);
+    int src_y = dib_height - (y + h);
+
+    SetDIBitsToDevice(
+        hdc,
+        x, y,               // Dest top-left
+        w, h,               // Width & height
+        x, src_y,           // Source lower-left in DIB space
+        0,                  // First scan line in array
+        dib_height,         // Total scan lines in DIB
+        frameBuffer.pixels,
+        &frameBuffer.bitmap_info,
+        DIB_RGB_COLORS
+    );
+}
+
 /// Here are the issues that stand out in WinMain:
-/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(frameBuffer.width, frameBuffer.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DirtyKind_None) block).
+/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resizeFramebuffer(frameBuffer.width, frameBuffer.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DirtyKind_None) block).
 /// - 100% CPU busy-spin loop: PeekMessageA in a tight while (running) loop with no Sleep(1) or MsgWaitForMultipleObjects when ui.dirtyFlags == DirtyKind_None pegs a CPU core continuously.
-/// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resize_framebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, frameBuffer, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
+/// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resizeFramebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, frameBuffer, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
 /// - dirtyFlags cleared after vs. before render(): ui.dirtyRect is saved and cleared before render(), whereas ui.dirtyFlags is presumably cleared inside render(). If render() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
 /// - Client area vs. outer window size mismatch: Passing frameBuffer.width and frameBuffer.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than frameBuffer.width x frameBuffer.height until WM_SIZE fixes it.
 ///
@@ -439,7 +374,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     
     DwmSetWindowAttribute(ui.hwnd, 20, &dark, sizeof(dark)); // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE
 
-    resize_framebuffer(frameBuffer.width, frameBuffer.height);
+    resizeFramebuffer(frameBuffer.width, frameBuffer.height);
     HDC hdc = GetDC(ui.hwnd);
 
     SET_app_isDark();
@@ -468,10 +403,73 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             render();
 
             HDC hdc = GetDC(ui.hwnd);
-            present_dirty_rect(hdc, to_blit);
+            presentDirtyRect(hdc, to_blit);
             ReleaseDC(ui.hwnd, hdc);
         }
     }
 
     return 0;
 }
+
+/// presentDirtyRect has a classic GDI StretchDIBits Y-origin bug for top-down DIBs.
+///
+/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = frameBuffer.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the toolbar or top lines), and vice versa.
+///
+/// What to Change
+///
+/// Pass y directly as YSrc instead of frameBuffer.height - (y + h):
+/// ```c
+/// // Top-down DIB (negative biHeight) uses top-down YSrc in StretchDIBits
+/// StretchDIBits(
+///     hdc,
+///     x, y, w, h,
+///     x, y, w, h,
+///     frameBuffer.pixels, &frameBuffer.bitmap_info,
+///     DIB_RGB_COLORS, SRCCOPY
+/// );
+/// ```
+///
+/// (Note: When y == 0 and h == frameBuffer.height—such as during a full-window WM_PAINT—frameBuffer.height - (0 + frameBuffer.height) happened to equal 0, which masked the bug on full redraws while breaking every partial dirty-rect blit!)
+///
+//void presentDirtyRect(HDC hdc, Rect r)
+//{
+//    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
+//        return;
+//
+//    // Clamp to framebuffer bounds
+//    int x = max_int(0, r.x);
+//    int y = max_int(0, r.y);
+//    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
+//    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
+//    if (w <= 0 || h <= 0)
+//        return;
+//
+//    //// Top-down DIB (negative biHeight) still expects bottom-up YSrc in StretchDIBits
+//    //int src_y = frameBuffer.height - (y + h);
+//    int src_y = y;
+//
+//    /*
+//    Google AI: Use int src_y = frameBuffer.height - (y + h); with positive h (or src_y = y with negative -h).
+//    */
+//
+//    StretchDIBits(
+//        hdc,
+//        x, y, w, h,
+//        x, src_y, w, h,
+//        frameBuffer.pixels, &frameBuffer.bitmap_info,
+//        DIB_RGB_COLORS, SRCCOPY
+//    );
+//}
+
+/*
+    Google AI:
+
+    ...
+
+    2. Switch to SetDIBitsToDevice (Faster & Cleaner for 1:1 Pixel Blits)
+
+    Since you are blitting 1:1 pixels with zero stretching (nDestWidth == nSrcWidth and nDestHeight == nSrcHeight),
+    SetDIBitsToDevice avoids StretchDIBits's scaling pipeline and sub-rect top-down quirks...
+
+    ...
+    */

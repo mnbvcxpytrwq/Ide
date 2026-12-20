@@ -13,4 +13,4 @@ struct FrameBuffer
 
 extern struct FrameBuffer frameBuffer;
 
-void resize_framebuffer(int width, int height);
+void resizeFramebuffer(int width, int height);

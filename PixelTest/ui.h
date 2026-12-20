@@ -76,7 +76,7 @@ typedef struct {
     int explorer_width;
     int mouse_x, mouse_y;
     bool mouse_down;
-    bool mouse_clicked; // True for 1 frame on WM_LBUTTONDOWN
+    bool mouseClicked; // True for 1 frame on WM_LBUTTONDOWN
     int active_id;     // ID of widget currently being dragged (0 = none)
     int drag_offset;   // Mouse Y offset inside the thumb when drag started
     DirtyKind dirtyFlags;

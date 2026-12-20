@@ -92,13 +92,13 @@ bool ui_button(Rect r, const char *label)
     draw_rect(r, bg);
     draw_text(r.x + 8, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
 
-    return hovered && ui.mouse_clicked;
+    return hovered && ui.mouseClicked;
 }
 
 bool ui_checkbox(Rect r, const char *label, bool *checked)
 {
     bool hovered = point_in_rect_aaa(r);
-    if (hovered && ui.mouse_clicked)
+    if (hovered && ui.mouseClicked)
         *checked = !(*checked);
 
     // Draw 14x14 checkbox square
@@ -107,7 +107,7 @@ bool ui_checkbox(Rect r, const char *label, bool *checked)
     draw_rect(box, *checked ? 0x003794FF : 0x003C3C3C);
 
     draw_text(r.x + 24, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
-    return hovered && ui.mouse_clicked;
+    return hovered && ui.mouseClicked;
 }
 
 // Add to ui.c

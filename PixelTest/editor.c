@@ -27,8 +27,7 @@ static inline bool edi_ensureCapacity_text(uint32_t pos, uint32_t len) {
         len,
         &editor.text_buffer_count,
         &editor.text_buffer_capacity,
-        &editor.text_buffer
-    );
+        &editor.text_buffer);
 }
 
 static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
@@ -37,8 +36,7 @@ static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
         len,
         &editor.style_buffer_count,
         &editor.style_buffer_capacity,
-        &editor.style_buffer
-    );
+        &editor.style_buffer);
 }
 
 static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
@@ -47,8 +45,7 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
         len,
         &editor.insert_buffer_count,
         &editor.insert_buffer_capacity,
-        &editor.insert_buffer
-    );
+        &editor.insert_buffer);
 }
 
 void edi_finalizeEdit_insertLtr(void) {
@@ -612,7 +609,7 @@ void render_editor(Rect editorView, int gutter_w)
 {
     if (editorView.w <= 0 || editorView.h <= 0) return;
 
-    if (ui.mouse_clicked &&
+    if (ui.mouseClicked &&
         ui.mouse_x >= editorView.x && ui.mouse_x < editorView.x + editorView.w &&
         ui.mouse_y >= editorView.y && ui.mouse_y < editorView.y + editorView.h)
     {

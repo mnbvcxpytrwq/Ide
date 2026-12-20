@@ -6,7 +6,7 @@ struct FrameBuffer frameBuffer = {
     .height = 600
 };
 
-void resize_framebuffer(int width, int height)
+void resizeFramebuffer(int width, int height)
 {
     if (width <= 0 || height <= 0)
         return;
