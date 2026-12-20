@@ -75,22 +75,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
                 syntaxKind = SyntaxKind_ConstKeywordToken;
             }
             break;
-        case 193498058: // let
-            if (span_equals(tokenPtr, length, "let", 3))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_LetKeywordToken;
-                break;
-            }
-            break;
-        case -735823797: // function
-            if (span_equals(tokenPtr, length, "function", 8))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_FunctionKeywordToken;
-                break;
-            }
-            break;
         case 5863476: // if
             if (span_equals(tokenPtr, length, "if", 2))
             {
@@ -100,36 +84,12 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
                 break;
             }
             break;
-        case 193507204: // try
-            if (span_equals(tokenPtr, length, "try", 3))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_TryKeywordToken;
-                break;
-            }
-            break;
         case 193491852: // for
             if (span_equals(tokenPtr, length, "for", 3))
             {
                 styleId = TokenColorKind_Keyword;
                 syntaxKind = SyntaxKind_ForKeywordToken;
                 flagControlKeyword = true;
-                break;
-            }
-            break;
-        case 193508814: // var
-            if (span_equals(tokenPtr, length, "var", 3))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_VarKeywordToken;
-                break;
-            }
-            break;
-        case 255173992: // catch
-            if (span_equals(tokenPtr, length, "catch", 5))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_CatchKeywordToken;
                 break;
             }
             break;
@@ -160,14 +120,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
                 break;
             }
             break;
-        case 253454819: // async
-            if (span_equals(tokenPtr, length, "async", 5))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_AsyncKeywordToken;
-                break;
-            }
-            break;
         case 2090224750: // else
             if (span_equals(tokenPtr, length, "else", 4))
             {
@@ -182,81 +134,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
             {
                 styleId = TokenColorKind_Keyword;
                 syntaxKind = SyntaxKind_DefaultKeywordToken;
-                break;
-            }
-            break;
-        case 275584441: // throw
-            if (span_equals(tokenPtr, length, "throw", 5))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ThrowKeywordToken;
-                break;
-            }
-            break;
-        case 193500239: // new
-            if (span_equals(tokenPtr, length, "new", 3))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_NewKeywordToken;
-                break;
-            }
-            break;
-        case 253572283: // await
-            if (span_equals(tokenPtr, length, "await", 5))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_AwaitKeywordToken;
-                break;
-            }
-            break;
-        case 255549147: // class
-            if (span_equals(tokenPtr, length, "class", 5))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ClassKeywordToken;
-                break;
-            }
-            break;
-        case 1638995115: // constructor
-            if (span_equals(tokenPtr, length, "constructor", 11))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ConstructorKeywordToken;
-                break;
-            }
-            break;
-        case 79720320: // import
-            if (span_equals(tokenPtr, length, "import", 6))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ImportKeywordToken;
-                flagControlKeyword = true;
-                break;
-            }
-            break;
-        case 2090267097: // from
-            if (span_equals(tokenPtr, length, "from", 4))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_FromKeywordToken;
-                flagControlKeyword = true;
-                break;
-            }
-            break;
-        case -63776121: // export
-            if (span_equals(tokenPtr, length, "export", 6))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ExportKeywordToken;
-                flagControlKeyword = true;
-                break;
-            }
-            break;
-        case 2090759133: // this
-            if (span_equals(tokenPtr, length, "this", 4))
-            {
-                styleId = TokenColorKind_Keyword;
-                syntaxKind = SyntaxKind_ThisKeywordToken;
                 break;
             }
             break;
