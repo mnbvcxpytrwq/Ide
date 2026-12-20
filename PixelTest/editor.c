@@ -91,7 +91,7 @@ int get_gutter_width(void)
     return 8 + (digits * font_state.char_width) + 12;
 }
 
-static inline bool TRY_BATCH_CONTINUE_WITH(EditKind_ continuationEditKind) {
+static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     if (editor.editKind != continuationEditKind) {
         edi_finalizeEdit();
         return false;
@@ -366,18 +366,18 @@ bool editor_load_file(const char *path)
     // 5. Scan ahead to judge the first line break
     const uint8_t CR = 13; // '\r'
     const uint8_t LF = 10; // '\n'
-    LineEndingKind line_ending_kind = LINE_ENDING_LF;
+    LineEndingKind line_ending_kind = LineEndingKind_Lf;
 
     for (size_t i = data_start_index; i < file_size; i++) {
         if (raw_buffer[i] == CR) {
             if (i + 1 < file_size && raw_buffer[i + 1] == LF) {
-                line_ending_kind = LINE_ENDING_CRLF;
+                line_ending_kind = LineEndingKind_Crlf;
             } else {
-                line_ending_kind = LINE_ENDING_CR;
+                line_ending_kind = LineEndingKind_Cr;
             }
             break;
         } else if (raw_buffer[i] == LF) {
-            line_ending_kind = LINE_ENDING_LF;
+            line_ending_kind = LineEndingKind_Lf;
             break;
         }
     }

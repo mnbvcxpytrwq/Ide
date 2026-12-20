@@ -6,22 +6,22 @@
 #include "ui.h"
 
 typedef enum {
-    TokenColor_STANDARD_TEXT = 0,
-    TokenColor_STRING        = 1,
-    TokenColor_COMMENT       = 2,
-    TokenColor_KEYWORD       = 3,
-    TokenColor_KEYWORD_CTRL  = 4,
-    TokenColor_IDENTIFIER    = 5,
-    TokenColor_TYPE          = 6,
-    TokenColor_MEMBER        = 7,
-    TokenColor_FUNCTION      = 8,
-    TokenColor_COUNT         = 9 // Replaces your hardcoded 9
-} TokenColorId;
+    TokenColorKind_PlainText = 0,
+    TokenColorKind_String = 1,
+    TokenColorKind_Comment = 2,
+    TokenColorKind_Keyword = 3,
+    TokenColorKind_KeywordControl = 4,
+    TokenColorKind_Identifier = 5,
+    TokenColorKind_Type = 6,
+    TokenColorKind_Member = 7,
+    TokenColorKind_Function = 8,
+    TokenColorKind_Count = 9 // Replaces your hardcoded 9
+} TokenColorKind;
 
 typedef enum {
-    LINE_ENDING_CR   = 1, // '\r'
-    LINE_ENDING_LF   = 2, // '\n'
-    LINE_ENDING_CRLF = 3  // "\r\n"
+    LineEndingKind_Cr   = 1, // '\r'
+    LineEndingKind_Lf   = 2, // '\n'
+    LineEndingKind_Crlf = 3  // "\r\n"
 } LineEndingKind;
 
 typedef enum {
@@ -36,7 +36,7 @@ typedef enum {
     EditKind_Enter = 8,
     EditKind_Paste = 9,
     EditKind_Duplicate = 10
-} EditKind_;
+} EditKind;
 
 typedef struct {
     char* text;
@@ -88,7 +88,7 @@ struct EditorState {
 
     CachedLine* cachedLines;
 
-    EditKind_ editKind;
+    EditKind editKind;
     uint32_t editPosition;
     uint32_t editLine;
     uint32_t editColumn;
