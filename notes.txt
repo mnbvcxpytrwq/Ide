@@ -93,7 +93,12 @@ I wanna know how operating systems do it all and how you cross platformify it al
 I've also been thinking that virtual machines might become extinct
 due to AI's ability to possibly one day create any missing holes in the native compilations that currently exist even now.
 
+Would that even matter.
+Probably not because you over and over optimize the code as you go and it kinda just won't matter short of the initial
+JIT'ing I guess or something idk it's an idea.
 
+Like if there are limitations to native assemblies that we currently create.
+Could AI bridge that and fill all the gaps to make it actually just the norm instead of a virtual machine.
 
 
 
