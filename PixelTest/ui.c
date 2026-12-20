@@ -434,4 +434,6 @@ void headerLayout(void) {
 
     ui.layout.content_y = TOOLBAR_HEIGHT;
     ui.layout.content_h = fb.height - TOOLBAR_HEIGHT - STATUS_HEIGHT;
+
+    ui.layout.app_area = (Rect){0, 0, fb.width, fb.height};
 }

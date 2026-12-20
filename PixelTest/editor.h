@@ -156,7 +156,5 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl);
 
 LRESULT editorEventChar(WPARAM wParam);
 
-void free_cached_lines(void);
-
 void editorRender(void);
 void editorLayout(void);

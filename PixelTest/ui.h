@@ -31,19 +31,21 @@ typedef struct {
     Rect chk_explorer;
     Rect btn_open_folder;
     Rect btn_action2;
-
+    
     int content_y;
     int content_h;
-
+    int editor_x;
+    
     Rect explorer_list;
     Rect explorer_vscroll;
-
+    
     Rect gutter;
     Rect editor_view;
     Rect editor_vscroll;
     Rect editor_hscroll;
     Rect status_bar;
-
+    
+    Rect app_area;
     Rect editor_area;
     Rect explorer_area;
 

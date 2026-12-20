@@ -24,66 +24,8 @@ void update_layout(void)
     headerLayout();
     explorerLayout();
     editorLayout();
-
     
-    int editor_x  = 0;
-
-    if (ui.show_explorer)
-    {
-        ui.layout.explorer_list    = (Rect){0, ui.layout.content_y, ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_h};
-        ui.layout.explorer_vscroll = (Rect){ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-        editor_x = ui.explorer_width;
-    }
-
-    int gutter_w = get_gutter_width();
-    ui.layout.gutter         = (Rect){editor_x, ui.layout.content_y, gutter_w, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_view    = (Rect){editor_x + gutter_w, ui.layout.content_y, fb.width - (editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_vscroll = (Rect){fb.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_hscroll = (Rect){editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, fb.width - editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
-    ui.layout.status_bar     = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
-
-    // Update virtual line buffer only when editor_view height changes
-    if (ui.layout.editor_view.h > 0 && ui.layout.editor_view.h != editor.lastSeenEditorViewH)
-    {
-        editor.lastSeenEditorViewH = ui.layout.editor_view.h;
-        editor.virtualCount = (ui.layout.editor_view.h + font_state.line_height - 1) / font_state.line_height;
-        free(editor.cachedLines);
-        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
-    }
-
-    ui.layout.editor_area = (Rect){
-        ui.layout.gutter.x,
-        ui.layout.gutter.y,
-        fb.width - ui.layout.gutter.x,
-        ui.layout.gutter.h + ui.layout.editor_hscroll.h
-    };
-
-    ui.layout.ed_content_h = editor.line_ends_count * font_state.line_height;
-    ui.layout.ed_content_w = editor.max_line_length * font_state.char_width;
-
-    ui.layout.explorer_area = (Rect){
-        0,
-        ui.layout.explorer_list.y,
-        ui.explorer_width,
-        ui.layout.explorer_list.h
-    };
-
-    ui.layout.exp_list_h = ui.layout.explorer_vscroll.h - (font_state.line_height + 4);
-    ui.layout.exp_content_h = explorer.count * font_state.line_height;
-
-    if (ui.layout.editor_view.h != editor.lastSeenEditorViewH) {
-        editor.lastSeenEditorViewH = ui.layout.editor_view.h;
-        free_cached_lines();
-        //editor.virtualCount = ((ui.layout.editor_view.h + font_state.line_height - 1) / font_state.line_height) + 1;
-        editor.virtualCount = ceil((double)ui.layout.editor_view.h / font_state.line_height);
-        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
-    }
-    if (ui.layout.editor_view.w != editor.lastSeenEditorViewW) {
-        editor.lastSeenEditorViewW = ui.layout.editor_view.w;
-        editor.visible_cols = (ui.layout.editor_view.w / font_state.char_width) + 2;
-    }
-
-    mark_dirty(DIRTY_ALL, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DIRTY_ALL, ui.layout.app_area);
 }
 
 /// 1. Missing Status Bar Redraw (DIRTY_STATUS)

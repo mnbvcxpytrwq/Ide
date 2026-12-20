@@ -595,7 +595,7 @@ void drawStatusText(int status_h)
     draw_text(status_rect.x + 8, status_rect.y + 3, status_text, 0x00CCCCCC);
 }
 
-void free_cached_lines(void)
+static void free_cached_lines(void)
 {
     if (!editor.cachedLines) {
         return;
@@ -1091,5 +1091,41 @@ void editorRender(void) {
 }
 
 void editorLayout(void) {
-    
+    int gutter_w = get_gutter_width();
+    ui.layout.gutter         = (Rect){ui.layout.editor_x, ui.layout.content_y, gutter_w, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_view    = (Rect){ui.layout.editor_x + gutter_w, ui.layout.content_y, fb.width - (ui.layout.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_vscroll = (Rect){fb.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_hscroll = (Rect){ui.layout.editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, fb.width - ui.layout.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
+    ui.layout.status_bar     = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
+
+    // Update virtual line buffer only when editor_view height changes
+    if (ui.layout.editor_view.h > 0 && ui.layout.editor_view.h != editor.lastSeenEditorViewH)
+    {
+        editor.lastSeenEditorViewH = ui.layout.editor_view.h;
+        editor.virtualCount = (ui.layout.editor_view.h + font_state.line_height - 1) / font_state.line_height;
+        free(editor.cachedLines);
+        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
+    }
+
+    ui.layout.editor_area = (Rect){
+        ui.layout.gutter.x,
+        ui.layout.gutter.y,
+        fb.width - ui.layout.gutter.x,
+        ui.layout.gutter.h + ui.layout.editor_hscroll.h
+    };
+
+    ui.layout.ed_content_h = editor.line_ends_count * font_state.line_height;
+    ui.layout.ed_content_w = editor.max_line_length * font_state.char_width;
+
+    if (ui.layout.editor_view.h != editor.lastSeenEditorViewH) {
+        editor.lastSeenEditorViewH = ui.layout.editor_view.h;
+        free_cached_lines();
+        //editor.virtualCount = ((ui.layout.editor_view.h + font_state.line_height - 1) / font_state.line_height) + 1;
+        editor.virtualCount = ceil((double)ui.layout.editor_view.h / font_state.line_height);
+        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
+    }
+    if (ui.layout.editor_view.w != editor.lastSeenEditorViewW) {
+        editor.lastSeenEditorViewW = ui.layout.editor_view.w;
+        editor.visible_cols = (ui.layout.editor_view.w / font_state.char_width) + 2;
+    }
 }

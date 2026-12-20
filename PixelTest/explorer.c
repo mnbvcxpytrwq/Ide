@@ -355,5 +355,23 @@ void explorerRender(void) {
 }
 
 void explorerLayout(void) {
+    if (ui.show_explorer) {
+        ui.layout.explorer_list = (Rect){0, ui.layout.content_y, ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_h};
+        ui.layout.explorer_vscroll = (Rect){ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+        ui.layout.editor_x = ui.explorer_width;
+    }
+    else {
+        ui.layout.explorer_list = (Rect){0};
+        ui.layout.explorer_vscroll = (Rect){0};
+        ui.layout.editor_x = 0;
+    }
 
+    ui.layout.explorer_area = (Rect){
+        0,
+        ui.layout.explorer_list.y,
+        ui.explorer_width,
+        ui.layout.explorer_list.h};
+
+    ui.layout.exp_list_h = ui.layout.explorer_vscroll.h - (font_state.line_height + 4);
+    ui.layout.exp_content_h = explorer.count * font_state.line_height;
 }
