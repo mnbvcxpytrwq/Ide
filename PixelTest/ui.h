@@ -38,6 +38,9 @@ typedef struct ExplorerIsland {
     Rect area;
     Rect explorer_list;
     Rect explorer_vscroll;
+
+    size_t exp_list_h;
+    size_t exp_content_h;
 } ExplorerIsland;
 
 typedef struct EditorIsland {
@@ -46,6 +49,10 @@ typedef struct EditorIsland {
     Rect editor_view;
     Rect editor_vscroll;
     Rect editor_hscroll;
+
+    int editor_x;
+    size_t ed_content_h;
+    size_t ed_content_w;
 } EditorIsland;
 
 typedef struct FooterIsland {
@@ -58,17 +65,10 @@ typedef struct EditorLayout {
     ExplorerIsland explorer;
     FooterIsland footer;
     
-    int content_y;
-    int content_h;
-    int editor_x;
+    int app_content_y;
+    int app_content_h;
     
     Rect app_area;
-
-    size_t exp_list_h;
-    size_t exp_content_h;
-
-    size_t ed_content_h;
-    size_t ed_content_w;
 } EditorLayout;
 
 typedef enum FocusContextKind {
@@ -124,11 +124,11 @@ void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip);
 bool ui_button(Rect r, const char *label);
 bool ui_checkbox(Rect r, const char *label, bool *checked);
 
-void ui_vscrollbar(int id, Rect track, int content_h, int viewport_h, int scroll_top);
+void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scroll_top);
 void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scroll_left);
 
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
-bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
+bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int app_content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
 bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 

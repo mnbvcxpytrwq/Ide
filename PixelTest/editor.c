@@ -472,8 +472,8 @@ bool editor_load_file(const char *path)
     editor.line_ending_kind     = line_ending_kind;
     editor.max_line_length      = max_line_length;
 
-    ui.layout.ed_content_h = editor.line_ends_count * font_state.line_height;
-    ui.layout.ed_content_w = editor.max_line_length * font_state.char_width;
+    ui.layout.editor.ed_content_h = editor.line_ends_count * font_state.line_height;
+    ui.layout.editor.ed_content_w = editor.max_line_length * font_state.char_width;
 
     // Reset cursor and scroll
     editor.cursor_line          = 0;
@@ -564,18 +564,18 @@ void init_editor(void)
     );
 }
 
-void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect editorView)
+void render_scrollbars_editor(int editor_x, int app_content_y, int app_content_h, Rect editorView)
 {
     // 2. Editor right scrollbar (uses ui.layout.editor_vscroll directly)
     int prev_scroll_top = editor.scroll_top;
-    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.editor_vscroll, ui.layout.ed_content_h, editorView.h, editor.scroll_top);
+    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.editor_vscroll, ui.layout.editor.ed_content_h, editorView.h, editor.scroll_top);
     if (editor.scroll_top != prev_scroll_top)
     {
         decode_when_opening_file_callback();
     }
 
     // Bottom horizontal scrollbar (uses ui.layout.editor_hscroll directly)
-    ui_hscrollbar(3, ui.layout.editor.editor_hscroll, ui.layout.ed_content_w, editorView.w, &editor.scroll_left);
+    ui_hscrollbar(3, ui.layout.editor.editor_hscroll, ui.layout.editor.ed_content_w, editorView.w, &editor.scroll_left);
 
     // Bottom-right corner dead-zone square between vertical & horizontal scrollbars
     draw_rect((Rect){ ui.layout.editor.editor_vscroll.x, ui.layout.editor.editor_hscroll.y, SCROLLBAR_SIZE, SCROLLBAR_SIZE }, 0x00252526);
@@ -961,13 +961,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor.editor_vscroll))
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_vscroll, ui.layout.editor.ed_content_h, ui.layout.editor.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_hscroll, ui.layout.editor.ed_content_w, ui.layout.editor.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
     {
 
     }
@@ -1068,10 +1068,10 @@ void editorRender(void) {
 
 void editorLayout(void) {
     int gutter_w = get_gutter_width();
-    ui.layout.editor.gutter         = (Rect){ui.layout.editor_x, ui.layout.content_y, gutter_w, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor.editor_view    = (Rect){ui.layout.editor_x + gutter_w, ui.layout.content_y, frameBuffer.width - (ui.layout.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor.editor_vscroll = (Rect){frameBuffer.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor.editor_hscroll = (Rect){ui.layout.editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, frameBuffer.width - ui.layout.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
+    ui.layout.editor.gutter         = (Rect){ui.layout.editor.editor_x, ui.layout.app_content_y, gutter_w, ui.layout.app_content_h - SCROLLBAR_SIZE};
+    ui.layout.editor.editor_view    = (Rect){ui.layout.editor.editor_x + gutter_w, ui.layout.app_content_y, frameBuffer.width - (ui.layout.editor.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
+    ui.layout.editor.editor_vscroll = (Rect){frameBuffer.width - SCROLLBAR_SIZE, ui.layout.app_content_y, SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
+    ui.layout.editor.editor_hscroll = (Rect){ui.layout.editor.editor_x, ui.layout.app_content_y + ui.layout.app_content_h - SCROLLBAR_SIZE, frameBuffer.width - ui.layout.editor.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
 
     // Update virtual line buffer only when editor_view height changes
     if (ui.layout.editor.editor_view.h > 0 && ui.layout.editor.editor_view.h != editor.lastSeenEditorViewH)
@@ -1089,8 +1089,8 @@ void editorLayout(void) {
         ui.layout.editor.gutter.h + ui.layout.editor.editor_hscroll.h
     };
 
-    ui.layout.ed_content_h = editor.line_ends_count * font_state.line_height;
-    ui.layout.ed_content_w = editor.max_line_length * font_state.char_width;
+    ui.layout.editor.ed_content_h = editor.line_ends_count * font_state.line_height;
+    ui.layout.editor.ed_content_w = editor.max_line_length * font_state.char_width;
 
     if (ui.layout.editor.editor_view.h != editor.lastSeenEditorViewH) {
         editor.lastSeenEditorViewH = ui.layout.editor.editor_view.h;

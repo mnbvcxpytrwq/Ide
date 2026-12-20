@@ -52,17 +52,17 @@ static inline bool point_in_rect_aaa(Rect r)
     return ui.mouseX >= r.x && ui.mouseX < r.x + r.w && ui.mouseY >= r.y && ui.mouseY < r.y + r.h;
 }
 
-static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int content_h, int viewport_h, int scroll_top)
+static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int app_content_h, int viewport_h, int scroll_top)
 {
     ScrollbarThumbInfo info = {0};
     if (track.h <= 0 || viewport_h <= 0)
         return info;
 
-    int max_scroll = max_int(0, content_h - viewport_h + font_state.line_height);
+    int max_scroll = max_int(0, app_content_h - viewport_h + font_state.line_height);
     if (max_scroll == 0)
         return info;
 
-    int total_h = content_h + font_state.line_height;
+    int total_h = app_content_h + font_state.line_height;
     int thumb_h = clamp_int((track.h * viewport_h) / total_h, 24, track.h);
     int scrollable_track = track.h - thumb_h;
     int thumb_y = track.y + (int)(((long long)scroll_top * scrollable_track) / max_scroll);

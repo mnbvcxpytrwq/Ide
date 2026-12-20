@@ -239,11 +239,11 @@ BOOL scrollbarIdDoesCapture(int id)
     }
 }
 
-void ui_vscrollbar(int id, Rect track, int content_h, int viewport_h, int scroll_top)
+void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scroll_top)
 {
     draw_rect(track, 0x002B2B2B);
 
-    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, content_h, viewport_h, scroll_top);
+    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, scroll_top);
     if (!info.valid)
         return;
 
@@ -269,9 +269,9 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
     draw_rect(info.thumb, thumb_color);
 }
 
-bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
+bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int app_content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
 {
-    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, content_h, viewport_h, *scroll_top);
+    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, *scroll_top);
     if (!info.valid)
         return false;
 
