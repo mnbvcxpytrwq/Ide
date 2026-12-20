@@ -24,43 +24,41 @@ void layout(void) {
     explorerLayout();
     editorLayout();
     
-    mark_dirty(DIRTY_ALL, ui.layout.app_area);
+    mark_dirty(DirtyKind_All, ui.layout.app_area);
 }
 
-/// 1. Missing Status Bar Redraw (DIRTY_STATUS)
-/// - In WindowProc, clicking in the editor calls mark_dirty(DIRTY_STATUS, ui.layout.status_bar);, yet render never checks dirty & (DIRTY_ALL | DIRTY_STATUS) or calls a dirty_so_draw_status_bar() function.
-/// - Because ui.dirtyFlags is wiped to DIRTY_NONE at the top of render, DIRTY_STATUS is discarded without ever drawing the status bar.
+/// 1. Missing Status Bar Redraw (DirtyKind_Status)
+/// - In WindowProc, clicking in the editor calls mark_dirty(DirtyKind_Status, ui.layout.status_bar);, yet render never checks dirty & (DirtyKind_All | DirtyKind_Status) or calls a dirty_so_draw_status_bar() function.
+/// - Because ui.dirtyFlags is wiped to DirtyKind_None at the top of render, DirtyKind_Status is discarded without ever drawing the status bar.
 /// 
-/// 2. Missing Cursor Redraw Flag (DIRTY_CURSOR)
-/// - If DIRTY_CURSOR is a separate flag from DIRTY_EDITOR (as seen in your commented-out ui.dirtyFlags |= (DIRTY_CURSOR | DIRTY_STATUS) in WindowProc), render currently ignores DIRTY_CURSOR unless DIRTY_EDITOR or DIRTY_ALL is also set.
+/// 2. Missing Cursor Redraw Flag (DirtyKind_Cursor)
+/// - If DirtyKind_Cursor is a separate flag from DirtyKind_Editor (as seen in your commented-out ui.dirtyFlags |= (DirtyKind_Cursor | DirtyKind_Status) in WindowProc), render currently ignores DirtyKind_Cursor unless DirtyKind_Editor or DirtyKind_All is also set.
 ///
 /// 
 /// 3. ui.mouse_clicked Is Only Cleared When Something Is Dirty
-/// - Because render() returns early if ui.dirtyFlags == DIRTY_NONE, a click on a non-interactive area that doesn't call mark_dirty(...) leaves ui.mouse_clicked == true lingering until the next dirty frame.
+/// - Because render() returns early if ui.dirtyFlags == DirtyKind_None, a click on a non-interactive area that doesn't call mark_dirty(...) leaves ui.mouse_clicked == true lingering until the next dirty frame.
 /// - If dirty_so_draw_toolbar() or dirty_so_draw_explorer() checks ui.mouse_clicked for button hit-testing, a stale click could fire later when the mouse moves over a button and triggers a redraw. Clear ui.mouse_clicked = false; unconditionally at the end of the frame in WinMain (after render()), or ensure every click path clears it.
 ///
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
-/// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DIRTY_TOOLBAR or DIRTY_ALL on WM_LBUTTONDOWN.
+/// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
 ///
 void render(void) {
-    if (!fb.pixels || ui.dirtyFlags == DIRTY_NONE)
+    if (!fb.pixels || ui.dirtyFlags == DirtyKind_None)
         return;
 
     uint32_t dirty = ui.dirtyFlags;
-    ui.dirtyFlags = DIRTY_NONE; // Reset immediately
+    ui.dirtyFlags = DirtyKind_None; // Reset immediately
 
-    if (dirty & (DIRTY_ALL | DIRTY_TOOLBAR)) // mark_dirty(DIRTY_TOOLBAR, layout.toolbar);
+    if (dirty & (DirtyKind_All | DirtyKind_Toolbar)) // mark_dirty(DirtyKind_Toolbar, layout.toolbar);
         headerRender();
 
-    if (ui.show_explorer && (dirty & (DIRTY_ALL | DIRTY_EXPLORER)))
+    if (ui.show_explorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
         explorerRender();
 
-    if (dirty & (DIRTY_ALL | DIRTY_EDITOR | DIRTY_CURSOR))
+    if (dirty & (DirtyKind_All | DirtyKind_Editor | DirtyKind_Cursor))
         editorRender();
 
-    ui.mouse_clicked = false; // Must happen AFTER buttons are checked!
-
-    if (dirty & (DIRTY_FOCUS))
+    if (dirty & (DirtyKind_Focus))
     {
         switch (ui.focus.focusContext)
         {
@@ -75,6 +73,8 @@ void render(void) {
                 break;
         }
     }
+
+    ui.mouse_clicked = false; // Must happen AFTER buttons are checked!
 }
 
 /// present_dirty_rect has a classic GDI StretchDIBits Y-origin bug for top-down DIBs.
@@ -218,7 +218,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
         if (explorer.scroll_top < 0) explorer.scroll_top = 0;
         if (explorer.scroll_top > max_scroll) explorer.scroll_top = max_scroll;
 
-        mark_dirty(DIRTY_EXPLORER, ui.layout.explorer_area);
+        mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
     }
     else
     {
@@ -229,8 +229,8 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
         if (editor.scroll_top < 0) editor.scroll_top = 0;
         if (editor.scroll_top > max_scroll) editor.scroll_top = max_scroll;
 
-        //ui.dirtyFlags |= DIRTY_EDITOR;
-        mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
+        //ui.dirtyFlags |= DirtyKind_Editor;
+        mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
     }
 
     scroll_determine_scrolled_into_view();
@@ -252,16 +252,16 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
     {
         case DRAG_EXPLORER_VSCROLL:
             if (ui.show_explorer) {
-                vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DIRTY_EXPLORER, ui.layout.explorer_area, NULL /*hwnd*/);
+                vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
             }
             return 0;
         case DRAG_EDITOR_VSCROLL:
-            if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/)) {
+            if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
         case DRAG_EDITOR_HSCROLL:
-            hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/);
+            hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -329,15 +329,15 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
 {
     if (ui.active_id)
     {
-        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/))
+        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
         {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DIRTY_EDITOR, ui.layout.editor_area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
 
         if (ui.show_explorer)
         {
-            vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DIRTY_EXPLORER, ui.layout.explorer_area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
         }
     }
 
@@ -374,9 +374,9 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 /// - Because your new decoder clips tokens to [firstVisibleCol, lastVisibleCol] based on scrollLeft, dragging the horizontal scrollbar will scroll horizontally into blank space until a vertical scroll happens.
 ///
 /// 
-/// 2. Clicking in the Editor Doesn't Mark DIRTY_EDITOR (Cursor Won't Redraw)
-/// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DIRTY_STATUS, ui.layout.status_bar);, leaving DIRTY_CURSOR / DIRTY_EDITOR commented out.
-/// - In WinMain, render() only runs when ui.dirtyFlags != DIRTY_NONE and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DIRTY_EDITOR.
+/// 2. Clicking in the Editor Doesn't Mark DirtyKind_Editor (Cursor Won't Redraw)
+/// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DirtyKind_Status, ui.layout.status_bar);, leaving DirtyKind_Cursor / DirtyKind_Editor commented out.
+/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
 /// 
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DRAG_EDITOR_VSCROLL Before vscrollbar_handle_mouse
@@ -418,8 +418,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 /// Here are the issues that stand out in WinMain:
-/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(fb.width, fb.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DIRTY_NONE) block).
-/// - 100% CPU busy-spin loop: PeekMessageA in a tight while (running) loop with no Sleep(1) or MsgWaitForMultipleObjects when ui.dirtyFlags == DIRTY_NONE pegs a CPU core continuously.
+/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(fb.width, fb.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DirtyKind_None) block).
+/// - 100% CPU busy-spin loop: PeekMessageA in a tight while (running) loop with no Sleep(1) or MsgWaitForMultipleObjects when ui.dirtyFlags == DirtyKind_None pegs a CPU core continuously.
 /// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resize_framebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, fb, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
 /// - dirtyFlags cleared after vs. before render(): ui.dirtyRect is saved and cleared before render(), whereas ui.dirtyFlags is presumably cleared inside render(). If render() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
 /// - Client area vs. outer window size mismatch: Passing fb.width and fb.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than fb.width x fb.height until WM_SIZE fixes it.
@@ -461,7 +461,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             DispatchMessageA(&msg);
         }
 
-        if (ui.dirtyFlags != DIRTY_NONE)
+        if (ui.dirtyFlags != DirtyKind_None)
         {
             Rect to_blit = ui.dirtyRect;
             ui.dirtyRect = (Rect){0};

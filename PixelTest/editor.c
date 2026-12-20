@@ -193,7 +193,7 @@ void editor_editEvent_insert_rendering(char ch) {
     //editor.insert_buffer[editor.insert_buffer_count] = ch;
     //editor.insert_buffer_count++;
 
-    mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
+    mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
 
     // k I gotta go anyway I gotta get ready
 }
@@ -949,7 +949,7 @@ void setEditorAsFocusContext(void)
     
     ui.focus.focusContext = FOCUS_EDITOR;
     ui.focus.focusTarget = 0;
-    mark_dirty(DIRTY_FOCUS, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }
 
 void editorRender_explicitlyFocused(void)
@@ -974,19 +974,19 @@ void editorLButtonDown(HWND hwnd, UINT msg)
 
             editor.cursor_line   = clicked_line;
             editor.cursor_column = clicked_col;
-            mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
-            mark_dirty(DIRTY_STATUS, ui.layout.status_bar);
+            mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
+            mark_dirty(DirtyKind_Status, ui.layout.status_bar);
         }
     }
     else if (point_in_rect_aaa(ui.layout.editor_vscroll))
     {
-        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DIRTY_EDITOR, ui.layout.editor_area, hwnd))
+        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
-        // Update editor.scroll_top & set ui.dirty_flags |= DIRTY_EDITOR
+        // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DIRTY_EDITOR, ui.layout.editor_area, hwnd))
+    else if (hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, hwnd))
     {
 
     }
@@ -1004,23 +1004,23 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
         case VK_LEFT:
             if (editor.cursor_column > 0) {
                 editor.cursor_column--;
-                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+                mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
             }
             else if (editor.cursor_line) {
                 editor.cursor_line--;
                 editor.cursor_column = getLine_lastValidColumn(editor.cursor_line);
-                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+                mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
             }
             break;
         case VK_RIGHT:
             if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line)) {
                 editor.cursor_column++;
-                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+                mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
             }
             else if (editor.cursor_line < editor.line_ends_count - 1) {
                 editor.cursor_line++;
                 editor.cursor_column = 0;
-                mark_dirty(DIRTY_CURSOR, ui.layout.editor_area);
+                mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
             }
             break;
         case VK_UP:
@@ -1029,7 +1029,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 
                 if (next_scroll_top != editor.scroll_top) {
                     editor.scroll_top = next_scroll_top;
-                    mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
+                    mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
                     decode_when_opening_file_callback();
                 }
             }
@@ -1042,7 +1042,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 
                 if (next_scroll_top != editor.scroll_top) {
                     editor.scroll_top = next_scroll_top;
-                    mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
+                    mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
                     decode_when_opening_file_callback();
                 }
             }

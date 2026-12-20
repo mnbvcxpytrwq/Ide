@@ -300,14 +300,14 @@ void explorer_received_click(void)
                 explorer_collapse_dir(row);
             else
                 explorer_expand_dir(row);
-            mark_dirty(DIRTY_EXPLORER, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
         }
         else
         {
             editor_load_file(explorer.entries[row].full_path);
-            mark_dirty(DIRTY_EXPLORER, ui.layout.explorer_area);
-            mark_dirty(DIRTY_EDITOR, ui.layout.editor_area);
-            mark_dirty(DIRTY_STATUS, ui.layout.status_bar);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
+            mark_dirty(DirtyKind_Status, ui.layout.status_bar);
         }
     }
 }
@@ -319,7 +319,7 @@ void setExplorerAsFocusContext(void)
     
     ui.focus.focusContext = FOCUS_EXPLORER;
     ui.focus.focusTarget = 0;
-    mark_dirty(DIRTY_FOCUS, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }
 
 void explorerRender_explicitlyFocused(void)
@@ -335,7 +335,7 @@ void explorerLButtonDown(UINT msg)
     }
     else if (ui.show_explorer)
     {
-        vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DIRTY_EXPLORER, ui.layout.explorer_area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
     }
 }
 

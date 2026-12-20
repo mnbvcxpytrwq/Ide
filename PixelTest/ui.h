@@ -9,17 +9,17 @@
 #define SCROLLBAR_SIZE 12
 
 typedef enum {
-    DIRTY_NONE      = 0,
-    // TODO: DIRTY_CURSOR needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
-    DIRTY_CURSOR    = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
-    DIRTY_LINE      = 1 << 1, // Single line edited (typing/backspace on 1 line)
-    DIRTY_EDITOR    = 1 << 2, // Scroll, multi-line edit, or file open (gutter + text + scrollbars)
-    DIRTY_STATUS    = 1 << 3, // Cursor pos or line count changed
-    DIRTY_TOOLBAR   = 1 << 4, // Button hover/click or explorer toggle
-    DIRTY_EXPLORER  = 1 << 5, // Explorer scroll or folder change
-    DIRTY_FOCUS  = 1 << 6,
-    DIRTY_ALL       = 0xFFFFFFFF // Window resize, theme switch, or initial startup
-} DirtyFlags;
+    DirtyKind_None      = 0,
+    // TODO: DirtyKind_Cursor needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
+    DirtyKind_Cursor    = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
+    DirtyKind_Line      = 1 << 1, // Single line edited (typing/backspace on 1 line)
+    DirtyKind_Editor    = 1 << 2, // Scroll, multi-line edit, or file open (gutter + text + scrollbars)
+    DirtyKind_Status    = 1 << 3, // Cursor pos or line count changed
+    DirtyKind_Toolbar   = 1 << 4, // Button hover/click or explorer toggle
+    DirtyKind_Explorer  = 1 << 5, // Explorer scroll or folder change
+    DirtyKind_Focus  = 1 << 6,
+    DirtyKind_All       = 0xFFFFFFFF // Window resize, theme switch, or initial startup
+} DirtyKind;
 
 typedef struct {
     int x, y, w, h;
@@ -77,7 +77,7 @@ typedef struct {
     bool mouse_clicked; // True for 1 frame on WM_LBUTTONDOWN
     int active_id;     // ID of widget currently being dragged (0 = none)
     int drag_offset;   // Mouse Y offset inside the thumb when drag started
-    DirtyFlags dirtyFlags;
+    DirtyKind dirtyFlags;
     Rect dirtyRect;
     EditorLayout layout;
     Focus focus;

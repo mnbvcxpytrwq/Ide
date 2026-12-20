@@ -10,7 +10,7 @@
 UIState ui = {
     .show_explorer = true,
     .explorer_width = 240,
-    .dirtyFlags = DIRTY_ALL
+    .dirtyFlags = DirtyKind_All
 };
 
 void draw_rect_outline(Rect r, uint32_t color, int thickness)
@@ -381,7 +381,7 @@ void headerLButtonDown(HWND hwnd)
     if (point_in_rect_aaa(ui.layout.chk_explorer))
     {
         ui.show_explorer = !ui.show_explorer;
-        layout(); // Recalculates editor_view & sets DIRTY_ALL
+        layout(); // Recalculates editor_view & sets DirtyKind_All
     }
     else if (point_in_rect_aaa(ui.layout.btn_open_folder))
     {
@@ -390,7 +390,7 @@ void headerLButtonDown(HWND hwnd)
         {
             SetWindowTextA(hwnd, folder_path);
             explorer_open_folder(folder_path);
-            mark_dirty(DIRTY_EXPLORER, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
         }
     }
 }
@@ -402,7 +402,7 @@ void setHeaderAsFocusContext(void)
     
     ui.focus.focusContext = FOCUS_HEADER;
     ui.focus.focusTarget = 0;
-    mark_dirty(DIRTY_FOCUS, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }
 
 void headerMouseMove()
