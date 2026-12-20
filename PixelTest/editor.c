@@ -127,6 +127,7 @@ void editor_editEvent_insert_rendering(char ch) {
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
+    int tokenIndex = 0;
     Token* token = NULL;
     int goalColumn = editor.cursor_column;
     int runningColumn = 0;
@@ -135,6 +136,7 @@ void editor_editEvent_insert_rendering(char ch) {
     for (int i = 0; i < line->tokensCount; i++) {
         Token* checkToken = &line->tokens[i];
         if (goalColumn <= runningColumn + checkToken->textLength) {
+            tokenIndex = i;
             token = checkToken;
             relativeIndex = goalColumn - runningColumn;
             break;
@@ -142,11 +144,9 @@ void editor_editEvent_insert_rendering(char ch) {
         runningColumn += checkToken->textLength;
     }
 
-    if (token == NULL) {
-        return; // The horizontal scroll doesn't have this in view for the given line. A scroll event will trigger and scroll your cursor into view and do the render then.
+    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+        line->tokens[i].column++;
     }
-
-    // Every line 
 
     int requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
     if (requiredBytes > token->textCapacity)
@@ -165,10 +165,7 @@ void editor_editEvent_insert_rendering(char ch) {
             token->text + relativeIndex,
             token->textLength - relativeIndex);
 
-    // 2. Write the new character into the opened slot
     token->text[relativeIndex] = ch;
-
-    // 3. Update the token's length
     token->textLength++;
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
