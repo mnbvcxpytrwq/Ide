@@ -76,7 +76,8 @@ I decided this a few days ago I forgot to mention that
 
 I'm gonna melanie martinez copy cat so hard
 
-
+It's gonna be written in C
+and I'm gonna investigate what it means to be cross platform at a lower level where it isn't just kinda "done for you"
 
 
 
