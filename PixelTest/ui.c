@@ -371,11 +371,6 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
     return false;
 }
 
-void headerRender_explicitlyFocused(void)
-{
-    draw_rect_outline(ui.layout.toolbar, 0x00D946EF, 2);
-}
-
 void headerLButtonDown(HWND hwnd)
 {
     if (point_in_rect_aaa(ui.layout.chk_explorer))
@@ -410,16 +405,6 @@ void headerMouseMove()
 
 }
 
-void headerRender(void) {
-    draw_rect(ui.layout.toolbar, 0x00252526);
-    ui_button(ui.layout.btn_settings, "Settings");
-    draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
-    ui_checkbox(ui.layout.chk_explorer, "ShowExplorer", &ui.show_explorer);
-    draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
-    ui_button(ui.layout.btn_open_folder, "OpFoOrWo");
-    ui_button(ui.layout.btn_action2, "FusRoDah");
-}
-
 void headerLayout(void) {
     ui.layout.toolbar         = (Rect){0, 0, fb.width, TOOLBAR_HEIGHT};
     ui.layout.btn_settings    = (Rect){6, 5, 76, 24};
@@ -431,4 +416,34 @@ void headerLayout(void) {
     ui.layout.content_h = fb.height - TOOLBAR_HEIGHT - STATUS_HEIGHT;
 
     ui.layout.app_area = (Rect){0, 0, fb.width, fb.height};
+}
+
+void headerRender(void) {
+    draw_rect(ui.layout.toolbar, 0x00252526);
+    ui_button(ui.layout.btn_settings, "Settings");
+    draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
+    ui_checkbox(ui.layout.chk_explorer, "ShowExplorer", &ui.show_explorer);
+    draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
+    ui_button(ui.layout.btn_open_folder, "OpFoOrWo");
+    ui_button(ui.layout.btn_action2, "FusRoDah");
+}
+
+void headerRender_explicitlyFocused(void)
+{
+    draw_rect_outline(ui.layout.toolbar, 0x00D946EF, 2);
+}
+
+void footerLayout(void) {
+    ui.layout.status_bar = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
+}
+
+void footerRender(void) {
+    Rect footerRect = {0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
+    draw_rect(footerRect, 0x00181818);
+    drawStatusText(STATUS_HEIGHT);
+}
+    
+
+void footerRender_explicitlyFocused(void) {
+
 }

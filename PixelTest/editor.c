@@ -619,13 +619,8 @@ static void free_cached_lines(void)
     editor.cachedLines = NULL;
 }
 
-void render_editor_and_status(Rect editorView, int gutter_w, int status_h)
+void render_editor_and_status(Rect editorView, int gutter_w)
 {
-    // 6. Status Bar (only when cursor moved, line count changed, or resize)
-    Rect status_rect = {0, fb.height - status_h, fb.width, status_h};
-    draw_rect(status_rect, 0x00181818);
-    drawStatusText(status_h);
-
     if (editorView.w <= 0 || editorView.h <= 0) return;
 
     if (ui.mouse_clicked &&
@@ -1082,7 +1077,7 @@ void editorRender(void) {
 
     // Render all visible lines & gutter numbers...
     render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
-    render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w, ui.layout.status_bar.h);
+    render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w);
 }
 
 void editorLayout(void) {
@@ -1091,7 +1086,6 @@ void editorLayout(void) {
     ui.layout.editor_view    = (Rect){ui.layout.editor_x + gutter_w, ui.layout.content_y, fb.width - (ui.layout.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
     ui.layout.editor_vscroll = (Rect){fb.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
     ui.layout.editor_hscroll = (Rect){ui.layout.editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, fb.width - ui.layout.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
-    ui.layout.status_bar     = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
 
     // Update virtual line buffer only when editor_view height changes
     if (ui.layout.editor_view.h > 0 && ui.layout.editor_view.h != editor.lastSeenEditorViewH)

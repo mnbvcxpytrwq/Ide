@@ -20,6 +20,7 @@ static int running = 1;
 
 void layout(void) {
     headerLayout();
+    footerLayout();
     explorerLayout();
     editorLayout();
     
@@ -30,9 +31,6 @@ void layout(void) {
 /// - In WindowProc, clicking in the editor calls mark_dirty(DirtyKind_Status, ui.layout.status_bar);, yet render never checks dirty & (DirtyKind_All | DirtyKind_Status) or calls a dirty_so_draw_status_bar() function.
 /// - Because ui.dirtyFlags is wiped to DirtyKind_None at the top of render, DirtyKind_Status is discarded without ever drawing the status bar.
 /// 
-/// 2. Missing Cursor Redraw Flag (DirtyKind_Cursor)
-/// - If DirtyKind_Cursor is a separate flag from DirtyKind_Editor (as seen in your commented-out ui.dirtyFlags |= (DirtyKind_Cursor | DirtyKind_Status) in WindowProc), render currently ignores DirtyKind_Cursor unless DirtyKind_Editor or DirtyKind_All is also set.
-///
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
 /// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
 ///
@@ -41,8 +39,11 @@ void render(void) {
         uint32_t dirty = ui.dirtyFlags;
         ui.dirtyFlags = DirtyKind_None;
 
-        if (dirty & (DirtyKind_All | DirtyKind_Toolbar)) // mark_dirty(DirtyKind_Toolbar, layout.toolbar);
+        if (dirty & (DirtyKind_All | DirtyKind_Header))
             headerRender();
+
+        if (dirty & (DirtyKind_All | DirtyKind_Footer))
+            footerRender();
 
         if (ui.show_explorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
             explorerRender();
@@ -50,12 +51,13 @@ void render(void) {
         if (dirty & (DirtyKind_All | DirtyKind_Editor | DirtyKind_Cursor))
             editorRender();
 
-        if (dirty & (DirtyKind_Focus))
-        {
-            switch (ui.focus.focusContext)
-            {
+        if (dirty & (DirtyKind_Focus)) {
+            switch (ui.focus.focusContext) {
                 case FocusContextKind_Header:
                     headerRender_explicitlyFocused();
+                    break;
+                case FocusContextKind_Footer:
+                    footerRender_explicitlyFocused();
                     break;
                 case FocusContextKind_Explorer:
                     explorerRender_explicitlyFocused();

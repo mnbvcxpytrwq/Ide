@@ -9,16 +9,17 @@
 #define SCROLLBAR_SIZE 12
 
 typedef enum {
-    DirtyKind_None      = 0,
+    DirtyKind_None = 0,
     // TODO: DirtyKind_Cursor needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
-    DirtyKind_Cursor    = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
-    DirtyKind_Line      = 1 << 1, // Single line edited (typing/backspace on 1 line)
-    DirtyKind_Editor    = 1 << 2, // Scroll, multi-line edit, or file open (gutter + text + scrollbars)
-    DirtyKind_Status    = 1 << 3, // Cursor pos or line count changed
-    DirtyKind_Toolbar   = 1 << 4, // Button hover/click or explorer toggle
-    DirtyKind_Explorer  = 1 << 5, // Explorer scroll or folder change
-    DirtyKind_Focus  = 1 << 6,
-    DirtyKind_All       = 0xFFFFFFFF // Window resize, theme switch, or initial startup
+    DirtyKind_Cursor = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
+    DirtyKind_Line = 1 << 1, // Single line edited (typing/backspace on 1 line)
+    DirtyKind_Editor = 1 << 2, // Scroll, multi-line edit, or file open (gutter + text + scrollbars)
+    DirtyKind_Status = 1 << 3, // Cursor pos or line count changed
+    DirtyKind_Header = 1 << 4, // Button hover/click or explorer toggle
+    DirtyKind_Footer = 1 << 5, // Button hover/click or explorer toggle
+    DirtyKind_Explorer = 1 << 6, // Explorer scroll or folder change
+    DirtyKind_Focus = 1 << 7,
+    DirtyKind_All = 0xFFFFFFFF // Window resize, theme switch, or initial startup
 } DirtyKind;
 
 typedef struct {
@@ -58,6 +59,7 @@ typedef struct {
 
 typedef enum {
     FocusContextKind_Header,
+    FocusContextKind_Footer,
     FocusContextKind_Explorer,
     FocusContextKind_Editor
 } FocusContextKind;
@@ -115,11 +117,16 @@ bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
 bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 
-void headerRender_explicitlyFocused(void);
+
 void headerLButtonDown(HWND hwnd);
 void setHeaderAsFocusContext(void);
 
 void headerMouseMove();
 
-void headerRender(void);
 void headerLayout(void);
+void headerRender(void);
+void headerRender_explicitlyFocused(void);
+
+void footerLayout(void);
+void footerRender(void);
+void footerRender_explicitlyFocused(void);
