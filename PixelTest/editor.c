@@ -110,6 +110,9 @@ static inline int toRingBufferIndex(int lineIndex) {
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
+
+    if (editor.scroll_left > 0) { return; }
+
     int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
