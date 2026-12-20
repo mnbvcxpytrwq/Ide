@@ -26,9 +26,8 @@ extern ExplorerState explorer;
 void explorer_open_folder(const char *folder_path);
 void explorer_render(Rect area);
 void explorer_received_click(void);
-void dirty_so_draw_explorer(void);
 void setExplorerAsFocusContext(void);
-void renderExplorerFocused(void);
+void explorerRender_explicitlyFocused(void);
 void explorerLButtonDown(UINT msg);
 
 void explorerMouseMove();

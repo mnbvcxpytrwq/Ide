@@ -269,17 +269,6 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
     draw_rect(info.thumb, thumb_color);
 }
 
-void dirty_so_draw_toolbar(void)
-{
-    draw_rect(ui.layout.toolbar, 0x00252526);
-    ui_button(ui.layout.btn_settings, "Settings");
-    draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
-    ui_checkbox(ui.layout.chk_explorer, "ShowExplorer", &ui.show_explorer);
-    draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
-    ui_button(ui.layout.btn_open_folder, "OpFoOrWo");
-    ui_button(ui.layout.btn_action2, "FusRoDah");
-}
-
 bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
 {
     ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, content_h, viewport_h, *scroll_top);
@@ -382,7 +371,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
     return false;
 }
 
-void renderHeaderFocused(void)
+void headerRender_explicitlyFocused(void)
 {
     draw_rect_outline(ui.layout.toolbar, 0x00D946EF, 2);
 }
@@ -392,7 +381,7 @@ void headerLButtonDown(HWND hwnd)
     if (point_in_rect_aaa(ui.layout.chk_explorer))
     {
         ui.show_explorer = !ui.show_explorer;
-        update_layout(); // Recalculates editor_view & sets DIRTY_ALL
+        layout(); // Recalculates editor_view & sets DIRTY_ALL
     }
     else if (point_in_rect_aaa(ui.layout.btn_open_folder))
     {
@@ -422,7 +411,13 @@ void headerMouseMove()
 }
 
 void headerRender(void) {
-
+    draw_rect(ui.layout.toolbar, 0x00252526);
+    ui_button(ui.layout.btn_settings, "Settings");
+    draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
+    ui_checkbox(ui.layout.chk_explorer, "ShowExplorer", &ui.show_explorer);
+    draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
+    ui_button(ui.layout.btn_open_folder, "OpFoOrWo");
+    ui_button(ui.layout.btn_action2, "FusRoDah");
 }
 
 void headerLayout(void) {

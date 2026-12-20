@@ -19,8 +19,7 @@ BOOL dark = TRUE;
 
 static int running = 1;
 
-void update_layout(void)
-{
+void layout(void) {
     headerLayout();
     explorerLayout();
     editorLayout();
@@ -29,22 +28,21 @@ void update_layout(void)
 }
 
 /// 1. Missing Status Bar Redraw (DIRTY_STATUS)
-/// - In WindowProc, clicking in the editor calls mark_dirty(DIRTY_STATUS, ui.layout.status_bar);, yet render_frame never checks dirty & (DIRTY_ALL | DIRTY_STATUS) or calls a dirty_so_draw_status_bar() function.
-/// - Because ui.dirtyFlags is wiped to DIRTY_NONE at the top of render_frame, DIRTY_STATUS is discarded without ever drawing the status bar.
+/// - In WindowProc, clicking in the editor calls mark_dirty(DIRTY_STATUS, ui.layout.status_bar);, yet render never checks dirty & (DIRTY_ALL | DIRTY_STATUS) or calls a dirty_so_draw_status_bar() function.
+/// - Because ui.dirtyFlags is wiped to DIRTY_NONE at the top of render, DIRTY_STATUS is discarded without ever drawing the status bar.
 /// 
 /// 2. Missing Cursor Redraw Flag (DIRTY_CURSOR)
-/// - If DIRTY_CURSOR is a separate flag from DIRTY_EDITOR (as seen in your commented-out ui.dirtyFlags |= (DIRTY_CURSOR | DIRTY_STATUS) in WindowProc), render_frame currently ignores DIRTY_CURSOR unless DIRTY_EDITOR or DIRTY_ALL is also set.
+/// - If DIRTY_CURSOR is a separate flag from DIRTY_EDITOR (as seen in your commented-out ui.dirtyFlags |= (DIRTY_CURSOR | DIRTY_STATUS) in WindowProc), render currently ignores DIRTY_CURSOR unless DIRTY_EDITOR or DIRTY_ALL is also set.
 ///
 /// 
 /// 3. ui.mouse_clicked Is Only Cleared When Something Is Dirty
-/// - Because render_frame() returns early if ui.dirtyFlags == DIRTY_NONE, a click on a non-interactive area that doesn't call mark_dirty(...) leaves ui.mouse_clicked == true lingering until the next dirty frame.
-/// - If dirty_so_draw_toolbar() or dirty_so_draw_explorer() checks ui.mouse_clicked for button hit-testing, a stale click could fire later when the mouse moves over a button and triggers a redraw. Clear ui.mouse_clicked = false; unconditionally at the end of the frame in WinMain (after render_frame()), or ensure every click path clears it.
+/// - Because render() returns early if ui.dirtyFlags == DIRTY_NONE, a click on a non-interactive area that doesn't call mark_dirty(...) leaves ui.mouse_clicked == true lingering until the next dirty frame.
+/// - If dirty_so_draw_toolbar() or dirty_so_draw_explorer() checks ui.mouse_clicked for button hit-testing, a stale click could fire later when the mouse moves over a button and triggers a redraw. Clear ui.mouse_clicked = false; unconditionally at the end of the frame in WinMain (after render()), or ensure every click path clears it.
 ///
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
 /// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DIRTY_TOOLBAR or DIRTY_ALL on WM_LBUTTONDOWN.
 ///
-void render_frame(void)
-{
+void render(void) {
     if (!fb.pixels || ui.dirtyFlags == DIRTY_NONE)
         return;
 
@@ -52,13 +50,13 @@ void render_frame(void)
     ui.dirtyFlags = DIRTY_NONE; // Reset immediately
 
     if (dirty & (DIRTY_ALL | DIRTY_TOOLBAR)) // mark_dirty(DIRTY_TOOLBAR, layout.toolbar);
-        dirty_so_draw_toolbar();
+        headerRender();
 
     if (ui.show_explorer && (dirty & (DIRTY_ALL | DIRTY_EXPLORER)))
-        dirty_so_draw_explorer();
+        explorerRender();
 
     if (dirty & (DIRTY_ALL | DIRTY_EDITOR | DIRTY_CURSOR))
-        dirty_so_draw_editor();
+        editorRender();
 
     ui.mouse_clicked = false; // Must happen AFTER buttons are checked!
 
@@ -67,13 +65,13 @@ void render_frame(void)
         switch (ui.focus.focusContext)
         {
             case FOCUS_HEADER:
-                renderHeaderFocused();
+                headerRender_explicitlyFocused();
                 break;
             case FOCUS_EXPLORER:
-                renderExplorerFocused();
+                explorerRender_explicitlyFocused();
                 break;
             case FOCUS_EDITOR:
-                renderEditorFocused();
+                editorRender_explicitlyFocused();
                 break;
         }
     }
@@ -182,7 +180,7 @@ LRESULT WindowProc_CLOSE_DESTROY()
 LRESULT WindowProc_SIZE(LPARAM lParam)
 {
     resize_framebuffer(LOWORD(lParam), HIWORD(lParam));
-    update_layout();
+    layout();
     return 0;
 }
 
@@ -378,7 +376,7 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 /// 
 /// 2. Clicking in the Editor Doesn't Mark DIRTY_EDITOR (Cursor Won't Redraw)
 /// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DIRTY_STATUS, ui.layout.status_bar);, leaving DIRTY_CURSOR / DIRTY_EDITOR commented out.
-/// - In WinMain, render_frame() only runs when ui.dirtyFlags != DIRTY_NONE and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render_frame()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DIRTY_EDITOR.
+/// - In WinMain, render() only runs when ui.dirtyFlags != DIRTY_NONE and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DIRTY_EDITOR.
 /// 
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DRAG_EDITOR_VSCROLL Before vscrollbar_handle_mouse
@@ -423,7 +421,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 /// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(fb.width, fb.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DIRTY_NONE) block).
 /// - 100% CPU busy-spin loop: PeekMessageA in a tight while (running) loop with no Sleep(1) or MsgWaitForMultipleObjects when ui.dirtyFlags == DIRTY_NONE pegs a CPU core continuously.
 /// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resize_framebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, fb, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
-/// - dirtyFlags cleared after vs. before render_frame(): ui.dirtyRect is saved and cleared before render_frame(), whereas ui.dirtyFlags is presumably cleared inside render_frame(). If render_frame() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
+/// - dirtyFlags cleared after vs. before render(): ui.dirtyRect is saved and cleared before render(), whereas ui.dirtyFlags is presumably cleared inside render(). If render() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
 /// - Client area vs. outer window size mismatch: Passing fb.width and fb.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than fb.width x fb.height until WM_SIZE fixes it.
 ///
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
@@ -468,7 +466,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             Rect to_blit = ui.dirtyRect;
             ui.dirtyRect = (Rect){0};
 
-            render_frame();
+            render();
 
             HDC hdc = GetDC(ui.hwnd);
             present_dirty_rect(hdc, to_blit);

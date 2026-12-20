@@ -1,3 +1,3 @@
 #pragma once
 
-void update_layout(void);
+void layout(void);

@@ -110,14 +110,12 @@ bool ui_checkbox(Rect r, const char *label, bool *checked);
 void ui_vscrollbar(int id, Rect track, int content_h, int viewport_h, int scroll_top);
 void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scroll_left);
 
-void dirty_so_draw_toolbar(void);
-
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
 bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
 bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 
-void renderHeaderFocused(void);
+void headerRender_explicitlyFocused(void);
 void headerLButtonDown(HWND hwnd);
 void setHeaderAsFocusContext(void);
 

@@ -143,10 +143,8 @@ void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect e
 void scroll_determine_scrolled_into_view(void);
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 
-void dirty_so_draw_editor(void);
-
 void setEditorAsFocusContext(void);
-void renderEditorFocused(void);
+void editorRender_explicitlyFocused(void);
 void editorLButtonDown(HWND hwnd, UINT msg);
 
 void editorMouseMove(void);

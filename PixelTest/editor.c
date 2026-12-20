@@ -942,18 +942,6 @@ void scroll_determine_scrolled_into_view(void) {
     }
 }
 
-void dirty_so_draw_editor(void)
-{
-    // Clear ONLY the gutter and editor view (not the toolbar, explorer, or status bar)
-    draw_rect(ui.layout.gutter, settings.appColors.gutterBackgroundColor);
-    draw_rect((Rect){ui.layout.editor_view.x + ui.layout.gutter.w - 1, ui.layout.toolbar.h, 1, ui.layout.gutter.h}, 0x002B2B2B);
-    draw_rect(ui.layout.editor_view, settings.appColors.editorBackgroundColor);
-
-    // Render all visible lines & gutter numbers...
-    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
-    render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w, ui.layout.status_bar.h);
-}
-
 void setEditorAsFocusContext(void)
 {
     if (ui.focus.focusContext == FOCUS_EDITOR)
@@ -964,7 +952,7 @@ void setEditorAsFocusContext(void)
     mark_dirty(DIRTY_FOCUS, (Rect){0, 0, fb.width, fb.height});
 }
 
-void renderEditorFocused(void)
+void editorRender_explicitlyFocused(void)
 {
     draw_rect_outline(ui.layout.editor_area, 0x00D946EF, 2);
 }
@@ -1087,7 +1075,14 @@ LRESULT editorEventChar(WPARAM wParam) {
 }
 
 void editorRender(void) {
+    // Clear ONLY the gutter and editor view (not the toolbar, explorer, or status bar)
+    draw_rect(ui.layout.gutter, settings.appColors.gutterBackgroundColor);
+    draw_rect((Rect){ui.layout.editor_view.x + ui.layout.gutter.w - 1, ui.layout.toolbar.h, 1, ui.layout.gutter.h}, 0x002B2B2B);
+    draw_rect(ui.layout.editor_view, settings.appColors.editorBackgroundColor);
 
+    // Render all visible lines & gutter numbers...
+    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
+    render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w, ui.layout.status_bar.h);
 }
 
 void editorLayout(void) {

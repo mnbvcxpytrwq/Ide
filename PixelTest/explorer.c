@@ -312,12 +312,6 @@ void explorer_received_click(void)
     }
 }
 
-void dirty_so_draw_explorer(void)
-{
-    explorer_render(ui.layout.explorer_list);
-    ui_vscrollbar(1, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, explorer.scroll_top);
-}
-
 void setExplorerAsFocusContext(void)
 {
     if (ui.focus.focusContext == FOCUS_EXPLORER)
@@ -328,7 +322,7 @@ void setExplorerAsFocusContext(void)
     mark_dirty(DIRTY_FOCUS, (Rect){0, 0, fb.width, fb.height});
 }
 
-void renderExplorerFocused(void)
+void explorerRender_explicitlyFocused(void)
 {
     draw_rect_outline(ui.layout.explorer_area, 0x00D946EF, 2);
 }
@@ -351,7 +345,8 @@ void explorerMouseMove()
 }
 
 void explorerRender(void) {
-
+    explorer_render(ui.layout.explorer_list);
+    ui_vscrollbar(1, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, explorer.scroll_top);
 }
 
 void explorerLayout(void) {
