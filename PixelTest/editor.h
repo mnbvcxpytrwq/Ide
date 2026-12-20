@@ -104,6 +104,8 @@ struct EditorState {
     uint32_t editLine;
     uint32_t editColumn;
     uint32_t editLength;
+    uint32_t editEventCountOccurred;
+    uint32_t editEventCountDrawn;
 
     uint8_t* insert_buffer;
     size_t insert_buffer_count;

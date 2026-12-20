@@ -69,6 +69,8 @@ void edi_finalizeEdit(void) {
     editor.editColumn = 0;
     editor.editPosition = 0;
     editor.editLength = 0;
+    editor.editEventCountOccurred = 0;
+    editor.editEventCountDrawn = 0;
 }
 
 int get_gutter_width(void)
@@ -118,7 +120,8 @@ void editor_editEvent_insert_rendering(char ch) {
 
     int tokenIndex = 0;
     Token* token = NULL;
-    int goalColumn = editor.cursor_column;
+    int goalColumn = editor.editColumn + editor.editEventCountDrawn;
+    editor.editEventCountDrawn++;
     int runningColumn = 0;
     int relativeIndex = 0;
 
@@ -138,8 +141,7 @@ void editor_editEvent_insert_rendering(char ch) {
     }
 
     int requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
-    if (requiredBytes > token->textCapacity)
-    {
+    if (requiredBytes > token->textCapacity) {
         int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
         char* newText = realloc(token->text, (size_t)newTextCap);
         if (!newText) {
@@ -152,8 +154,8 @@ void editor_editEvent_insert_rendering(char ch) {
 
     memmove(token->text + relativeIndex + 1,
             token->text + relativeIndex,
-            token->textLength - relativeIndex + 1); // +1 to ensure '\0' always shifts
-
+            token->textLength - relativeIndex + 1);
+    
     token->text[relativeIndex] = ch;
     token->textLength++;
 
@@ -173,6 +175,7 @@ void editor_editEvent_insert(char ch) {
     editor.insert_buffer_count++;
 
     editor.cursor_column++;
+    editor.editEventCountOccurred++;
     
     editor_editEvent_insert_rendering(ch);
 }
