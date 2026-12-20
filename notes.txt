@@ -112,7 +112,7 @@ And then you don't have native specificity issues.
 You literally could click the app to run it, and then immediately one time generate native assemblies you even are
 distributing a non-native app and then it just generates immediately
 
-
+Does Java JIT I have no idea I haven't written Java since freshman year of college dude
 
 
 
