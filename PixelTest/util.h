@@ -49,7 +49,7 @@ static inline bool point_in_rect(int x, int y, Rect r)
 static inline bool point_in_rect_aaa(Rect r)
 {
     // 0 pointer chasing ui is a "pinned value" so to speak
-    return ui.mouse_x >= r.x && ui.mouse_x < r.x + r.w && ui.mouse_y >= r.y && ui.mouse_y < r.y + r.h;
+    return ui.mouseX >= r.x && ui.mouseX < r.x + r.w && ui.mouseY >= r.y && ui.mouseY < r.y + r.h;
 }
 
 static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int content_h, int viewport_h, int scroll_top)

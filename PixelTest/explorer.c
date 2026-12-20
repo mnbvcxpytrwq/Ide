@@ -118,7 +118,7 @@ static void explorer_expand_dir(int index)
 // Helper to map a mouse Y coordinate to an explorer row index (-1 if none)
 static int explorer_hit_test_row(int mx, int my)
 {
-    if (!ui.show_explorer || explorer.root_path[0] == '\0')
+    if (!ui.showExplorer || explorer.root_path[0] == '\0')
         return -1;
 
     int header_h = font_state.line_height + 4;
@@ -232,7 +232,7 @@ void explorer_render(Rect area)
 {
     // Always clear the explorer panel background (including before a folder is opened,
     // and when collapsing folders reduces explorer.count)
-    Rect full_panel = { area.x, area.y, ui.explorer_width, area.h };
+    Rect full_panel = { area.x, area.y, ui.explorerWidth, area.h };
     draw_rect(full_panel, 0x001E1E1E);
     draw_rect((Rect){ full_panel.x + full_panel.w - 1, full_panel.y, 1, full_panel.h }, 0x002B2B2B);
 
@@ -290,7 +290,7 @@ void explorer_render(Rect area)
 
 void explorer_received_click(void)
 {
-    int row = explorer_hit_test_row(ui.mouse_x, ui.mouse_y);
+    int row = explorer_hit_test_row(ui.mouseX, ui.mouseY);
     if (row >= 0)
     {
         explorer.selected_index = row;
@@ -314,10 +314,10 @@ void explorer_received_click(void)
 
 void setExplorerAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FocusContextKind_Explorer)
+    if (ui.focus.focusContextKind == FocusContextKind_Explorer)
         return;
     
-    ui.focus.focusContext = FocusContextKind_Explorer;
+    ui.focus.focusContextKind = FocusContextKind_Explorer;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
@@ -333,9 +333,9 @@ void explorerLButtonDown(UINT msg)
     {
         explorer_received_click();
     }
-    else if (ui.show_explorer)
+    else if (ui.showExplorer)
     {
-        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
     }
 }
 
@@ -350,10 +350,10 @@ void explorerRender(void) {
 }
 
 void explorerLayout(void) {
-    if (ui.show_explorer) {
-        ui.layout.explorer_list = (Rect){0, ui.layout.content_y, ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_h};
-        ui.layout.explorer_vscroll = (Rect){ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-        ui.layout.editor_x = ui.explorer_width;
+    if (ui.showExplorer) {
+        ui.layout.explorer_list = (Rect){0, ui.layout.content_y, ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_h};
+        ui.layout.explorer_vscroll = (Rect){ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+        ui.layout.editor_x = ui.explorerWidth;
     }
     else {
         ui.layout.explorer_list = (Rect){0};
@@ -364,7 +364,7 @@ void explorerLayout(void) {
     ui.layout.explorer_area = (Rect){
         0,
         ui.layout.explorer_list.y,
-        ui.explorer_width,
+        ui.explorerWidth,
         ui.layout.explorer_list.h};
 
     ui.layout.exp_list_h = ui.layout.explorer_vscroll.h - (font_state.line_height + 4);

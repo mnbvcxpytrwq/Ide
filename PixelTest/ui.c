@@ -8,8 +8,8 @@
 #include "main.h"
 
 UIState ui = {
-    .show_explorer = true,
-    .explorer_width = 240,
+    .showExplorer = true,
+    .explorerWidth = 240,
     .dirtyFlags = DirtyKind_All
 };
 
@@ -248,7 +248,7 @@ void ui_vscrollbar(int id, Rect track, int content_h, int viewport_h, int scroll
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.active_id == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.activeId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -263,7 +263,7 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.active_id == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.activeId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -282,21 +282,21 @@ bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
             SetCapture(hwnd);
         }
 
-        ui.active_id = id;
-        ui.drag_offset = point_in_rect(mx, my, info.thumb) ? (my - info.thumb.y) : (info.thumb.h / 2);
+        ui.activeId = id;
+        ui.dragOffset = point_in_rect(mx, my, info.thumb) ? (my - info.thumb.y) : (info.thumb.h / 2);
 
         if (info.scrollable_track > 0)
         {
-            int new_thumb_y = clamp_int(my - ui.drag_offset, track.y, track.y + info.scrollable_track);
+            int new_thumb_y = clamp_int(my - ui.dragOffset, track.y, track.y + info.scrollable_track);
             *scroll_top = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.active_id == id && info.scrollable_track > 0)
+    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0)
     {
-        int new_thumb_y = clamp_int(my - ui.drag_offset, track.y, track.y + info.scrollable_track);
+        int new_thumb_y = clamp_int(my - ui.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scroll_top)
         {
@@ -306,14 +306,14 @@ bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.active_id == id)
+    if (msg == WM_LBUTTONUP && ui.activeId == id)
     {
         if (scrollbarIdDoesCapture(id))
         {
             ReleaseCapture();
         }
         
-        ui.active_id = 0;
+        ui.activeId = 0;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -333,21 +333,21 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
             SetCapture(hwnd);
         }
 
-        ui.active_id = id;
-        ui.drag_offset = point_in_rect(mx, my, info.thumb) ? (mx - info.thumb.x) : (info.thumb.w / 2);
+        ui.activeId = id;
+        ui.dragOffset = point_in_rect(mx, my, info.thumb) ? (mx - info.thumb.x) : (info.thumb.w / 2);
 
         if (info.scrollable_track > 0)
         {
-            int new_thumb_x = clamp_int(mx - ui.drag_offset, track.x, track.x + info.scrollable_track);
+            int new_thumb_x = clamp_int(mx - ui.dragOffset, track.x, track.x + info.scrollable_track);
             *scroll_left = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.active_id == id && info.scrollable_track > 0)
+    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0)
     {
-        int new_thumb_x = clamp_int(mx - ui.drag_offset, track.x, track.x + info.scrollable_track);
+        int new_thumb_x = clamp_int(mx - ui.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scroll_left)
         {
@@ -357,14 +357,14 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.active_id == id)
+    if (msg == WM_LBUTTONUP && ui.activeId == id)
     {
         if (scrollbarIdDoesCapture(id))
         {
             ReleaseCapture();
         }
 
-        ui.active_id = 0;
+        ui.activeId = 0;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -373,12 +373,12 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
 
 void headerLButtonDown(HWND hwnd)
 {
-    if (point_in_rect_aaa(ui.layout.chk_explorer))
+    if (point_in_rect_aaa(ui.layout.header.chk_explorer))
     {
-        ui.show_explorer = !ui.show_explorer;
+        ui.showExplorer = !ui.showExplorer;
         layout(); // Recalculates editor_view & sets DirtyKind_All
     }
-    else if (point_in_rect_aaa(ui.layout.btn_open_folder))
+    else if (point_in_rect_aaa(ui.layout.header.btn_open_folder))
     {
         char folder_path[MAX_PATH];
         if (open_folder_dialog(hwnd, folder_path, sizeof(folder_path)))
@@ -392,10 +392,10 @@ void headerLButtonDown(HWND hwnd)
 
 void setHeaderAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FocusContextKind_Header)
+    if (ui.focus.focusContextKind == FocusContextKind_Header)
         return;
     
-    ui.focus.focusContext = FocusContextKind_Header;
+    ui.focus.focusContextKind = FocusContextKind_Header;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
@@ -406,26 +406,26 @@ void headerMouseMove()
 }
 
 void headerLayout(void) {
-    ui.layout.toolbar         = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
-    ui.layout.btn_settings    = (Rect){6, 5, 76, 24};
-    ui.layout.chk_explorer    = (Rect){98, 5, 130, 24};
-    ui.layout.btn_open_folder = (Rect){242, 5, 86, 24};
-    ui.layout.btn_action2     = (Rect){336, 5, 86, 24};
+    ui.layout.header.area         = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
+    ui.layout.header.btn_settings    = (Rect){6, 5, 76, 24};
+    ui.layout.header.chk_explorer    = (Rect){98, 5, 130, 24};
+    ui.layout.header.btn_open_folder = (Rect){242, 5, 86, 24};
+    ui.layout.header.btn_action2     = (Rect){336, 5, 86, 24};
 }
 
 void headerRender(void) {
-    draw_rect(ui.layout.toolbar, 0x00252526);
-    ui_button(ui.layout.btn_settings, "Settings");
+    draw_rect(ui.layout.header.area, 0x00252526);
+    ui_button(ui.layout.header.btn_settings, "Settings");
     draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
-    ui_checkbox(ui.layout.chk_explorer, "ShowExplorer", &ui.show_explorer);
+    ui_checkbox(ui.layout.header.chk_explorer, "ShowExplorer", &ui.showExplorer);
     draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
-    ui_button(ui.layout.btn_open_folder, "OpFoOrWo");
-    ui_button(ui.layout.btn_action2, "FusRoDah");
+    ui_button(ui.layout.header.btn_open_folder, "OpFoOrWo");
+    ui_button(ui.layout.header.btn_action2, "FusRoDah");
 }
 
 void headerRender_explicitlyFocused(void)
 {
-    draw_rect_outline(ui.layout.toolbar, 0x00D946EF, 2);
+    draw_rect_outline(ui.layout.header.area, 0x00D946EF, 2);
 }
 
 void footerLayout(void) {

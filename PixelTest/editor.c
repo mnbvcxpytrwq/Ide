@@ -610,17 +610,17 @@ void render_editor(Rect editorView, int gutter_w)
     if (editorView.w <= 0 || editorView.h <= 0) return;
 
     if (ui.mouseClicked &&
-        ui.mouse_x >= editorView.x && ui.mouse_x < editorView.x + editorView.w &&
-        ui.mouse_y >= editorView.y && ui.mouse_y < editorView.y + editorView.h)
+        ui.mouseX >= editorView.x && ui.mouseX < editorView.x + editorView.w &&
+        ui.mouseY >= editorView.y && ui.mouseY < editorView.y + editorView.h)
     {
         if (editor.line_ends_count > 0)
         {
             // 1. Convert mouse Y to line index and clamp to [0, line_ends_count - 1]
-            int rel_y = (ui.mouse_y - editorView.y) + editor.scroll_top;
+            int rel_y = (ui.mouseY - editorView.y) + editor.scroll_top;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
 
             // 2. Convert mouse X to column index (add half char_width to snap to nearest edge)
-            int rel_x = (ui.mouse_x - editorView.x) + editor.scroll_left + (font_state.char_width / 2);
+            int rel_x = (ui.mouseX - editorView.x) + editor.scroll_left + (font_state.char_width / 2);
             int max_col =  getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
@@ -925,10 +925,10 @@ void scroll_determine_scrolled_into_view(void) {
 
 void setEditorAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FocusContextKind_Editor)
+    if (ui.focus.focusContextKind == FocusContextKind_Editor)
         return;
     
-    ui.focus.focusContext = FocusContextKind_Editor;
+    ui.focus.focusContextKind = FocusContextKind_Editor;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
@@ -946,10 +946,10 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     {
         if (editor.line_ends_count > 0)
         {
-            int rel_y = (ui.mouse_y - ui.layout.editor_view.y) + editor.scroll_top;
+            int rel_y = (ui.mouseY - ui.layout.editor_view.y) + editor.scroll_top;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
 
-            int rel_x = (ui.mouse_x - ui.layout.editor_view.x) + editor.scroll_left + (font_state.char_width / 2);
+            int rel_x = (ui.mouseX - ui.layout.editor_view.x) + editor.scroll_left + (font_state.char_width / 2);
             int max_col = getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
@@ -961,13 +961,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor_vscroll))
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, hwnd))
     {
 
     }
@@ -1056,13 +1056,13 @@ LRESULT editorEventChar(WPARAM wParam) {
 }
 
 void editorRender(void) {
-    // Clear ONLY the gutter and editor view (not the toolbar, explorer, or status bar)
+    // Clear ONLY the gutter and editor view (not the header, explorer, or status bar)
     draw_rect(ui.layout.gutter, settings.appColors.gutterBackgroundColor);
-    draw_rect((Rect){ui.layout.editor_view.x + ui.layout.gutter.w - 1, ui.layout.toolbar.h, 1, ui.layout.gutter.h}, 0x002B2B2B);
+    draw_rect((Rect){ui.layout.editor_view.x + ui.layout.gutter.w - 1, ui.layout.header.area.h, 1, ui.layout.gutter.h}, 0x002B2B2B);
     draw_rect(ui.layout.editor_view, settings.appColors.editorBackgroundColor);
 
     // Render all visible lines & gutter numbers...
-    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
+    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.header.area.h, ui.layout.editor_view.h, ui.layout.editor_view);
     render_editor(ui.layout.editor_view, ui.layout.gutter.w);
 }
 

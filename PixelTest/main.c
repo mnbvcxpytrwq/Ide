@@ -14,6 +14,8 @@
 #include "settings.h"
 #include "file_dialog.h"
 
+void presentDirtyRect(HDC hdc, Rect r);
+
 BOOL dark = TRUE;
 
 static int running = 1;
@@ -36,7 +38,7 @@ void layout(void) {
 /// - Because ui.dirtyFlags is wiped to DirtyKind_None at the top of render, DirtyKind_Status is discarded without ever drawing the status bar.
 /// 
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
-/// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
+/// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a header button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
 ///
 void render(void) {
     if (frameBuffer.pixels && ui.dirtyFlags != DirtyKind_None) {
@@ -49,14 +51,14 @@ void render(void) {
         if (dirty & (DirtyKind_All | DirtyKind_Footer))
             footerRender();
 
-        if (ui.show_explorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
+        if (ui.showExplorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
             explorerRender();
 
         if (dirty & (DirtyKind_All | DirtyKind_Editor | DirtyKind_Cursor))
             editorRender();
 
         if (dirty & (DirtyKind_Focus)) {
-            switch (ui.focus.focusContext) {
+            switch (ui.focus.focusContextKind) {
                 case FocusContextKind_Header:
                     headerRender_explicitlyFocused();
                     break;
@@ -110,7 +112,7 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam)
     bool ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     bool shift = (GetKeyState(VK_SHIFT)   & 0x8000) != 0;
 
-    switch (ui.focus.focusContext)
+    switch (ui.focus.focusContextKind)
     {
         case FocusContextKind_Editor:
             return editorKeyDown(wParam, ctrl);
@@ -127,9 +129,9 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 {
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
-    int viewport_h  = frameBuffer.height - 70; // Subtract toolbar (34) + status bar (24) + bottom scrollbar (12)
+    int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
 
-    if (ui.show_explorer && ui.mouse_x < ui.explorer_width)
+    if (ui.showExplorer && ui.mouseX < ui.explorerWidth)
     {
         explorer.scroll_top -= scroll_step;
 
@@ -160,7 +162,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 
 LRESULT WindowProc_CHAR(WPARAM wParam)
 {
-    switch (ui.focus.focusContext) {
+    switch (ui.focus.focusContextKind) {
         case FocusContextKind_Editor:
             return editorEventChar(wParam);
     }
@@ -169,20 +171,20 @@ LRESULT WindowProc_CHAR(WPARAM wParam)
 
 LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
 {
-    switch (ui.active_id)
+    switch (ui.activeId)
     {
         case DragKind_Explorer_VerticalScroll:
-            if (ui.show_explorer) {
-                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+            if (ui.showExplorer) {
+                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
             }
             return 0;
         case DragKind_Editor_VerticalScroll:
-            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
+            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
         case DragKind_Editor_HorizontalScroll:
-            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -207,10 +209,10 @@ LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO()
 
 LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam)
 {
-    ui.mouse_x = GET_X_LPARAM(lParam);
-    ui.mouse_y = GET_Y_LPARAM(lParam);
+    ui.mouseX = GET_X_LPARAM(lParam);
+    ui.mouseY = GET_Y_LPARAM(lParam);
 
-    if (ui.active_id)
+    if (ui.activeId)
     {
         return WindowProc_MOUSEMOVE_activeId(msg);
     }
@@ -222,9 +224,9 @@ LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam)
 
 LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam)
 {
-    ui.mouse_x = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
-    ui.mouse_y = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
-    ui.mouse_down = true;
+    ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
+    ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
+    ui.mouseDown = true;
     ui.mouseClicked = true;
 
     if (point_in_rect_aaa(ui.layout.editor_area))
@@ -248,28 +250,28 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam)
 
 LRESULT WindowProc_LBUTTONUP(UINT msg)
 {
-    if (ui.active_id)
+    if (ui.activeId)
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
         {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
 
-        if (ui.show_explorer)
+        if (ui.showExplorer)
         {
-            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
         }
     }
 
     // l-button-up still runs nonId after handling the id (contrary to l-button-down)
-    if (ui.active_id != 0)
+    if (ui.activeId != 0)
     {
         ReleaseCapture();
-        ui.active_id = 0;
+        ui.activeId = 0;
     }
     
-    ui.mouse_down = false;
+    ui.mouseDown = false;
     return 0;
 }
 
@@ -285,16 +287,16 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
 /// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and presentDirtyRect only blits to_blit (footer). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (frameBuffer) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
 /// 
 /// 
-/// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
-/// - In WM_LBUTTONDOWN, you manually set ui.active_id = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
-/// - Depending on how vscrollbar_handle_mouse checks ui.active_id on WM_LBUTTONDOWN (e.g., if it checks if (ui.active_id == 0) to initiate a drag and compute drag_offset), pre-setting ui.active_id can either prevent drag_offset from being captured (causing the thumb to jump to the mouse Y) or leave active_id stuck if the user clicked the track instead of the thumb.
+/// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.activeId = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
+/// - In WM_LBUTTONDOWN, you manually set ui.activeId = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
+/// - Depending on how vscrollbar_handle_mouse checks ui.activeId on WM_LBUTTONDOWN (e.g., if it checks if (ui.activeId == 0) to initiate a drag and compute dragOffset), pre-setting ui.activeId can either prevent dragOffset from being captured (causing the thumb to jump to the mouse Y) or leave activeId stuck if the user clicked the track instead of the thumb.
 ///
 /// 4. WM_MOUSEWHEEL Uses Hardcoded frameBuffer.height - 70 Instead of ui.layout
 /// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.editor_view.h and ui.layout.explorer_vscroll.h - (font_state.line_height + 4).
 /// - Even more importantly, WM_MOUSEWHEEL allows scrolling + font_state.line_height past the bottom (max_scroll = ... + font_state.line_height), whereas vscrollbar_handle_mouse clamps against ed_content_h and ui.layout.editor_view.h—meaning the scrollbar thumb and wheel scroll have two different max_scroll ceilings.
 ///
-/// 5. WM_LBUTTONUP Doesn't Update ui.mouse_x / ui.mouse_y from lParam
-/// - WM_LBUTTONUP passes the stale ui.mouse_x / ui.mouse_y from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
+/// 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
+/// - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
 ///
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
@@ -384,7 +386,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     init_editor();
     decode_when_opening_file_callback = scroll_determine_scrolled_into_view;
 
-    ui.focus.focusContext = FocusContextKind_Header;
+    ui.focus.focusContextKind = FocusContextKind_Header;
 
     while (running)
     {
@@ -413,7 +415,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
 /// presentDirtyRect has a classic GDI StretchDIBits Y-origin bug for top-down DIBs.
 ///
-/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = frameBuffer.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the toolbar or top lines), and vice versa.
+/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = frameBuffer.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the header or top lines), and vice versa.
 ///
 /// What to Change
 ///

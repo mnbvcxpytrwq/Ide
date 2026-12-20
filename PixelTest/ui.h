@@ -27,11 +27,15 @@ typedef struct {
 } Rect;
 
 typedef struct {
-    Rect toolbar;
+    Rect area;
     Rect btn_settings;
     Rect chk_explorer;
     Rect btn_open_folder;
     Rect btn_action2;
+} HeaderIsland;
+
+typedef struct {
+    HeaderIsland header;
     
     int content_y;
     int content_h;
@@ -65,20 +69,21 @@ typedef enum {
 } FocusContextKind;
 
 typedef struct {
-    FocusContextKind focusContext;
+    FocusContextKind focusContextKind;
     /// @brief any meaning the 'FocusContextKind' decides upon.
     int focusTarget;
 } Focus;
 
 typedef struct {
     HWND hwnd;
-    bool show_explorer;
-    int explorer_width;
-    int mouse_x, mouse_y;
-    bool mouse_down;
+    bool showExplorer;
+    int explorerWidth;
+    int mouseX;
+    int mouseY;
+    bool mouseDown;
     bool mouseClicked; // True for 1 frame on WM_LBUTTONDOWN
-    int active_id;     // ID of widget currently being dragged (0 = none)
-    int drag_offset;   // Mouse Y offset inside the thumb when drag started
+    int activeId;     // ID of widget currently being dragged (0 = none)
+    int dragOffset;   // Mouse Y offset inside the thumb when drag started
     DirtyKind dirtyFlags;
     Rect dirtyRect;
     EditorLayout layout;
