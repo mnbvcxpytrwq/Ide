@@ -52,6 +52,10 @@ typedef struct CachedLine {
     int tokensCapacity;
 } CachedLine;
 
+typedef struct EditLine {
+    CachedLine line;
+} EditLine;
+
 struct EditorState {
     int cursor_line;
     int cursor_column;

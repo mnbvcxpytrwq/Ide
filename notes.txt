@@ -416,25 +416,66 @@ I can show you the fastest way to structure your glyph-drawing loop for that spe
 
 
 
+===========
 
 
 
 
+>
+in C does int overflow just wrap around without an exception?
 
 
 
 
+<
+No—signed int overflow in C does not raise a hardware exception by default, nor is it guaranteed to wrap around; it is strictly Undefined Behavior (UB).
+
+Unsigned integers (uint32_t, size_t) are guaranteed by the C standard to wrap around modulo \(2^{N}\), whereas signed int overflow lets the optimizer assume it never happens.
+
+How Signed vs. Unsigned Overflow Behaves in C
 
 
+Type                        | Standard Behavior        | Practical Reality (GCC / Clang / MSVC on x86-64)
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Signed (int, int64_t)       | Undefined Behavior (UB)  | The CPU ADD instruction wraps two's complement bits without throwing an exception, but with optimizations enabled (-O2), GCC/Clang may optimize away overflow checks (e.g., x + 1 > x becomes always true) or break loops.
+Unsigned (uint32_t, size_t) | Well-defined wrap-around | Safely wraps modulo \(2^{N}\) (e.g., UINT32_MAX + 1 == 0) with zero UB and no exceptions.
 
+Why It Can Break Your Editor Code at -O2
 
+If you write a bounds or capacity check using signed int:
+```c
+int newCap = oldCap * 2;
+if (newCap < oldCap) { // Optimizer can delete this entire check!
+    FATAL();
+}
+```
 
+Because signed overflow is UB, GCC/Clang legally assumes oldCap * 2 can never wrap negative, deletes the if block completely,
+and passes a negative newCap (which converts to a massive size_t like 18446744073709551614ULL) straight into realloc().
 
+Safe Ways to Handle Overflow in C
+1. Check before the math happens (most portable):
+```c
+if (oldCap > INT_MAX / 2) {
+    FATAL();
+}
+int newCap = oldCap * 2;
+```
 
+2. Use GCC/Clang's built-in overflow intrinsics (zero overhead, compiles to a single JO jump-on-overflow instruction):
+```c
+int newCap;
+if (__builtin_mul_overflow(oldCap, 2, &newCap)) {
+    FATAL();
+}
+```
 
+3. Compile debug builds with -ftrapv or -fsanitize=undefined:
+Since you're compiling with MinGW GCC, passing -fsanitize=undefined (or -ftrapv) makes signed int overflow immediately trap/abort at runtime so you
+catch it right away instead of silent corruption.
 
-
-
+Are you checking for overflow inside your buffer capacity growth (like ensure_capacity_uint8_t_buffer) or line/column offset math?
+I can show you the cleanest guard pattern for that specific calculation.
 
 
 
