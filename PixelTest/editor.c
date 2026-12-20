@@ -116,7 +116,15 @@ void editor_editEvent_insert_rendering(char ch) {
 
     int ringBufferIndex = toRingBufferIndex(editor.editLine);
 
-    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    EditLine* editLine = &editor.editLines[ringBufferIndex];
+    if (editLine->editId != editor.editId) {
+        forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
+    }
+    CachedLine* line = editLine->line;
+    //CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    //if (ringBufferIndex) {
+//
+    //}
 
     int tokenIndex = 0;
     Token* token = NULL;
@@ -550,22 +558,21 @@ static void free_cached_lines(void)
         return;
     }
 
-    for (int i = 0; i < editor.virtualCount; i++)
-    {
+    for (int i = 0; i < editor.virtualCount; i++) {
         CachedLine* line = &editor.visibleLines[i];
-        if (line->tokens)
-        {
+        if (line->tokens) {
             // Loop up to tokensCapacity (not tokensCount) so pooled buffers from earlier frames are freed
-            for (int j = 0; j < line->tokensCapacity; j++)
-            {
+            for (int j = 0; j < line->tokensCapacity; j++) {
                 free(line->tokens[j].text);
             }
             free(line->tokens);
         }
     }
-
     free(editor.visibleLines);
     editor.visibleLines = NULL;
+
+    free(editor.editLines);
+    editor.editLines = NULL;
 }
 
 void render_editor(Rect editorView, int gutter_w)
@@ -686,26 +693,17 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
 
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
 {
-    const int* local_lineEndPositionList_data = editor.line_ends;
-    const int local_lineEndPositionList_count = editor.line_ends_count;
-
     int new_lineStart = 0;
     int new_lineEnd = -1;
-    if (new_lowerBound < local_lineEndPositionList_count && new_lowerBound != 0) {
-        new_lineEnd = local_lineEndPositionList_data[new_lowerBound - 1];
+    if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
+        new_lineEnd = editor.line_ends[new_lowerBound - 1];
     }
-
-    const int new_loopLimit = loopLimit_argument;
-    const int local_virtualCount = editor.virtualCount;
-    const uint8_t* local_bytes = (const uint8_t*)editor.text_buffer;
-    const uint8_t* local_styles = (const uint8_t*)editor.style_buffer;
-    const int maxStyleLen = editor.style_buffer_count;
 
     char local_charBuffer[2048];
 
     int ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
-    if (ringBufferIndex >= local_virtualCount) {
-        ringBufferIndex -= local_virtualCount;
+    if (ringBufferIndex >= editor.virtualCount) {
+        ringBufferIndex -= editor.virtualCount;
     }
 
     const int local_characterWidth = font_state.char_width;
@@ -716,10 +714,10 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
     }
     const int lastVisibleCol = ((scrollLeft + viewportWidth + local_characterWidth - 1) / local_characterWidth) + 1;
 
-    for (int indexLine = new_lowerBound; indexLine < new_loopLimit; indexLine++)
+    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++)
     {
         ringBufferIndex++;
-        if (ringBufferIndex >= local_virtualCount) {
+        if (ringBufferIndex >= editor.virtualCount) {
             ringBufferIndex = 0;
         }
 
@@ -727,15 +725,15 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
         line->tokensCount = 0; // Keep allocated token text buffers alive for reuse
 
         new_lineStart = new_lineEnd + 1;
-        if (indexLine < local_lineEndPositionList_count) {
-            new_lineEnd = local_lineEndPositionList_data[indexLine];
+        if (indexLine < editor.line_ends_count) {
+            new_lineEnd = editor.line_ends[indexLine];
         } else {
             new_lineEnd = new_lineStart;
         }
 
         if (new_lineStart != new_lineEnd)
         {
-            const int safeLineEnd = new_lineEnd < maxStyleLen ? new_lineEnd : maxStyleLen;
+            const int safeLineEnd = new_lineEnd < editor.style_buffer_count ? new_lineEnd : editor.style_buffer_count;
 
             int innerI = new_lineStart;
             int col = 0;
@@ -743,7 +741,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             // Fast-skip leading indentation AND everything left of firstVisibleCol
             while (innerI < safeLineEnd)
             {
-                const uint8_t byte = local_bytes[innerI];
+                const uint8_t byte = editor.text_buffer[innerI];
 
                 if (byte == 0x20) {
                     col++;
@@ -754,7 +752,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
                 } else if (col < firstVisibleCol) {
                     col++;
                     innerI++;
-                    while (innerI < safeLineEnd && (local_bytes[innerI] & 0xC0) == 0x80) {
+                    while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
                         innerI++;
                     }
                 } else {
@@ -771,13 +769,13 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             while (innerI < safeLineEnd && col < lastVisibleCol)
             {
                 int bufIdx = 0;
-                const uint8_t initialStyleId = local_styles[innerI];
+                const uint8_t initialStyleId = editor.style_buffer[innerI];
 
                 while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
                 {
-                    const uint8_t byte = local_bytes[innerI];
+                    const uint8_t byte = editor.text_buffer[innerI];
 
-                    if (local_styles[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
+                    if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
                         break;
                     }
 
@@ -801,8 +799,8 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
                     local_charBuffer[bufIdx++] = (char)byte;
                     if ((byte & 0x80) != 0) {
-                        while (innerI < safeLineEnd && (local_bytes[innerI] & 0xC0) == 0x80) {
-                            local_charBuffer[bufIdx++] = (char)local_bytes[innerI++];
+                        while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                            local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
                         }
                     }
 
@@ -845,6 +843,144 @@ Two Details to Watch For
                 0,
                 0 // default style ID
             );
+        }
+    }
+}
+
+void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
+{
+    int new_lineStart = 0;
+    int new_lineEnd = -1;
+    if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
+        new_lineEnd = editor.line_ends[new_lowerBound - 1];
+    }
+
+    char local_charBuffer[2048];
+
+    int ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
+    if (ringBufferIndex >= editor.virtualCount) {
+        ringBufferIndex -= editor.virtualCount;
+    }
+
+    const int local_characterWidth = font_state.char_width;
+
+    int firstVisibleCol = (scrollLeft / local_characterWidth) - 1;
+    if (firstVisibleCol < 0) {
+        firstVisibleCol = 0;
+    }
+    const int lastVisibleCol = ((scrollLeft + viewportWidth + local_characterWidth - 1) / local_characterWidth) + 1;
+
+    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++)
+    {
+        ringBufferIndex++;
+        if (ringBufferIndex >= editor.virtualCount) {
+            ringBufferIndex = 0;
+        }
+
+        CachedLine* line = &editor.visibleLines[ringBufferIndex];
+        line->tokensCount = 0; // Keep allocated token text buffers alive for reuse
+
+        new_lineStart = new_lineEnd + 1;
+        if (indexLine < editor.line_ends_count) {
+            new_lineEnd = editor.line_ends[indexLine];
+        } else {
+            new_lineEnd = new_lineStart;
+        }
+
+        if (new_lineStart != new_lineEnd)
+        {
+            const int safeLineEnd = new_lineEnd < editor.style_buffer_count ? new_lineEnd : editor.style_buffer_count;
+
+            int innerI = new_lineStart;
+            int col = 0;
+
+            // Fast-skip leading indentation AND everything left of firstVisibleCol
+            while (innerI < safeLineEnd)
+            {
+                const uint8_t byte = editor.text_buffer[innerI];
+
+                if (byte == 0x20) {
+                    col++;
+                    innerI++;
+                } else if (byte == 0x09) {
+                    col += 4 - (col & 3);
+                    innerI++;
+                } else if (col < firstVisibleCol) {
+                    col++;
+                    innerI++;
+                    while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                        innerI++;
+                    }
+                } else {
+                    break;
+                }
+            }
+
+            if (innerI >= safeLineEnd || col >= lastVisibleCol) {
+                continue;
+            }
+
+            int countDrawnCharacters = col;
+
+            while (innerI < safeLineEnd && col < lastVisibleCol)
+            {
+                int bufIdx = 0;
+                const uint8_t initialStyleId = editor.style_buffer[innerI];
+
+                while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
+                {
+                    const uint8_t byte = editor.text_buffer[innerI];
+
+                    if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
+                        break;
+                    }
+
+                    innerI++;
+
+                    if (byte == 0x20) {
+                        col++;
+                        local_charBuffer[bufIdx++] = ' ';
+                        continue;
+                    }
+
+                    if (byte == 0x09) {
+                        const int spacesNeeded = 4 - (col & 3);
+                        col += spacesNeeded;
+
+                        for (int s = 0; s < spacesNeeded; s++) {
+                            local_charBuffer[bufIdx++] = ' ';
+                        }
+                        continue;
+                    }
+
+                    local_charBuffer[bufIdx++] = (char)byte;
+                    if ((byte & 0x80) != 0) {
+                        while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                            local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
+                        }
+                    }
+
+                    col++;
+                }
+
+                while (bufIdx > 0 && local_charBuffer[bufIdx - 1] == ' ') {
+                    bufIdx--;
+                }
+
+                if (bufIdx > 0) {
+                    append_cached_token(
+                        line,
+                        local_charBuffer,
+                        bufIdx,
+                        countDrawnCharacters,
+                        initialStyleId
+                    );
+                }
+
+                countDrawnCharacters = col;
+            }
+        }
+        else {
         }
     }
 }
@@ -1050,6 +1186,7 @@ void editorLayout(void) {
         free_cached_lines();
         editor.virtualCount = (ui.layout.editor.text.h + font_state.line_height - 1) / font_state.line_height;
         editor.visibleLines = calloc(editor.virtualCount, sizeof(CachedLine));
+        editor.editLines = calloc(editor.virtualCount, sizeof(EditLine));
     }
     
     if (ui.layout.editor.text.w != editor.lastSeenEditorViewW) {

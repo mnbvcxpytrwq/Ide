@@ -479,3 +479,98 @@ I can show you the cleanest guard pattern for that specific calculation.
 
 
 
+
+====
+
+>
+is this stack allocating a 2048 array every invocation?
+
+```c
+void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
+{
+    int new_lineStart = 0;
+    int new_lineEnd = -1;
+    if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
+        new_lineEnd = editor.line_ends[new_lowerBound - 1];
+    }
+
+    char local_charBuffer[2048];
+    
+    // ...
+}
+```
+
+
+
+
+<
+Yes, char local_charBuffer[2048]; is allocated on the stack every time new_decodeLineTokens is called, and it costs virtually nothing.
+
+In C, stack allocation is not a heap request or a function call—it is just subtracting 2048 from the CPU's stack pointer register (RSP)
+when entering the function and adding it back when returning. That single assembly instruction (sub rsp, 2048) takes less than
+1 nanosecond and produces zero garbage collection or memory fragmentation.
+
+
+Key Details to Keep in Mind
+• No automatic zeroing: C does not clear those 2048 bytes on entry. Only the bytes you actually write (bufIdx) are touched, so it won't even dirty unused CPU cache lines.
+• Stack size safety: The default thread stack on Windows is 1 MB (1,048,576 bytes). A 2 KB buffer uses less than 0.2% of your stack,
+  so unless new_decodeLineTokens calls itself recursively, it is completely safe.
+• Why it beats a static or global buffer: Keeping it on the stack makes the function thread-safe and avoids global memory cache contention, while giving you the exact same raw speed.
+
+One Caveat in Your Loop
+
+In your new_decodeLineTokens code, the inner loop stops at bufIdx < 2044 (leaving 4 bytes of headroom for a multi-byte UTF-8 character or a 4-space tab).
+Make sure lines with more than 2044 visible characters inside a single color run won't cut off early—right now,
+if a single-color line has 3,000 characters, the inner while loop exits at bufIdx == 2044, flushes that 2,044-byte chunk as one token,
+and immediately starts a second token for the remaining characters at the updated countDrawnCharacters column, so it already handles ultra-long lines safely without overflowing local_charBuffer.
+
+Would you like to check how append_cached_token handles very long lines or UTF-8 multi-byte character splitting at that 2044-byte boundary?
+
+
+
+
+>
+There's no overhead associated with finding those 2048 bytes that are available for use?
+
+
+
+
+<
+Zero—the stack does not search for free space at all.
+
+Unlike a heap (malloc), which maintains free lists, buckets, or metadata headers to hunt for a gap,
+the call stack is strictly LIFO (Last-In, First-Out)—a single contiguous block of memory where everything below the current stack pointer (RSP) is guaranteed to be free.
+
+
+How It Actually Works at the Hardware Level
+1. No search, just arithmetic: The CPU keeps the boundary between "used" and "unused" stack memory in a single hardware register (RSP on x86-64).
+   To claim 2,048 bytes, the function simply executes sub rsp, 2048—moving the pointer down by 2,048 bytes in a single clock cycle.
+2. Merged with your other local variables: Your compiler doesn't even emit a separate instruction for local_charBuffer[2048]. It adds up all local variables
+   in new_decodeLineTokens (new_lineStart, new_lineEnd, local_charBuffer, etc.) at compile time and subtracts the combined total from RSP once when entering the function.
+3. Freeing is also one instruction: When the function returns, add rsp, ... moves the pointer back up, instantly "freeing" all 2,048 bytes without touching them.
+
+The Only Rare Exception: Windows Stack Guard Pages (__chkstk)
+
+Because Windows commits the 1 MB thread stack lazily in 4 KB (4,096-byte) pages as the stack grows deeper,
+if a function's total stack frame exceeds 4,096 bytes, the compiler automatically inserts a tiny helper call (__chkstk / ___chkstk_ms) to touch each new 4 KB page in order so
+Windows doesn't miss the guard page.
+• Your local_charBuffer[2048] plus your other local integers is well under 4,096 bytes (~2.1 KB total), so not even __chkstk runs—it is literally a single sub rsp instruction.
+
+Are you curious how Windows virtual memory commits stack pages behind the scenes, or would you like to look at optimizing another hot path in your rendering or lexer loop?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
