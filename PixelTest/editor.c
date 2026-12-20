@@ -944,10 +944,10 @@ void scroll_determine_scrolled_into_view(void) {
 
 void setEditorAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FOCUS_EDITOR)
+    if (ui.focus.focusContext == FocusContextKind_Editor)
         return;
     
-    ui.focus.focusContext = FOCUS_EDITOR;
+    ui.focus.focusContext = FocusContextKind_Editor;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }

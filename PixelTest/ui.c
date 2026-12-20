@@ -397,10 +397,10 @@ void headerLButtonDown(HWND hwnd)
 
 void setHeaderAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FOCUS_HEADER)
+    if (ui.focus.focusContext == FocusContextKind_Header)
         return;
     
-    ui.focus.focusContext = FOCUS_HEADER;
+    ui.focus.focusContext = FocusContextKind_Header;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }

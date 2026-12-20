@@ -57,14 +57,14 @@ typedef struct {
 } EditorLayout;
 
 typedef enum {
-    FOCUS_HEADER,
-    FOCUS_EXPLORER,
-    FOCUS_EDITOR
-} FocusContext_;
+    FocusContextKind_Header,
+    FocusContextKind_Explorer,
+    FocusContextKind_Editor
+} FocusContextKind;
 
 typedef struct {
-    FocusContext_ focusContext;
-    /// @brief any meaning the 'FocusContext_' decides upon.
+    FocusContextKind focusContext;
+    /// @brief any meaning the 'FocusContextKind' decides upon.
     int focusTarget;
 } Focus;
 

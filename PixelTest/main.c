@@ -62,13 +62,13 @@ void render(void) {
     {
         switch (ui.focus.focusContext)
         {
-            case FOCUS_HEADER:
+            case FocusContextKind_Header:
                 headerRender_explicitlyFocused();
                 break;
-            case FOCUS_EXPLORER:
+            case FocusContextKind_Explorer:
                 explorerRender_explicitlyFocused();
                 break;
-            case FOCUS_EDITOR:
+            case FocusContextKind_Editor:
                 editorRender_explicitlyFocused();
                 break;
         }
@@ -191,11 +191,11 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam)
 
     switch (ui.focus.focusContext)
     {
-        case FOCUS_EDITOR:
+        case FocusContextKind_Editor:
             return editorKeyDown(wParam, ctrl);
-        case FOCUS_EXPLORER:
+        case FocusContextKind_Explorer:
             break;
-        case FOCUS_HEADER:
+        case FocusContextKind_Header:
             break;
     }
 
@@ -240,7 +240,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 LRESULT WindowProc_CHAR(WPARAM wParam)
 {
     switch (ui.focus.focusContext) {
-        case FOCUS_EDITOR:
+        case FocusContextKind_Editor:
             return editorEventChar(wParam);
     }
     return 0;
@@ -450,7 +450,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     init_editor();
     decode_when_opening_file_callback = scroll_determine_scrolled_into_view;
 
-    ui.focus.focusContext = FOCUS_HEADER;
+    ui.focus.focusContext = FocusContextKind_Header;
 
     while (running)
     {

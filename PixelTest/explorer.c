@@ -314,10 +314,10 @@ void explorer_received_click(void)
 
 void setExplorerAsFocusContext(void)
 {
-    if (ui.focus.focusContext == FOCUS_EXPLORER)
+    if (ui.focus.focusContext == FocusContextKind_Explorer)
         return;
     
-    ui.focus.focusContext = FOCUS_EXPLORER;
+    ui.focus.focusContext = FocusContextKind_Explorer;
     ui.focus.focusTarget = 0;
     mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
 }
