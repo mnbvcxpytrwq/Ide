@@ -119,18 +119,16 @@ void editor_editEvent_insert_rendering(char ch) {
     
     int ringBufferIndex = toRingBufferIndex(editor.editLine);
 
-
-    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    if (ringBufferIndex < 0) {
+        TODO(); // The line of text is not vertically within view.
+    }
 
     EditLine* editLine = &editor.editLines[ringBufferIndex];
     if (editLine->editId != editor.editId) {
         forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
     }
-    //CachedLine* line = editLine->line;
-    //CachedLine* line = &editor.visibleLines[ringBufferIndex];
-    //if (ringBufferIndex) {
-//
-    //}
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    editLine->line = line;
 
     int tokenIndex = 0;
     Token* token = NULL;
@@ -853,8 +851,7 @@ Two Details to Watch For
     }
 }
 
-void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
-{
+void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
     if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
@@ -900,8 +897,8 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
             int innerI = new_lineStart;
             int col = 0;
 
-            // Fast-skip leading indentation AND everything left of firstVisibleCol
-            while (innerI < safeLineEnd)
+            // 1. Only skip characters strictly to the LEFT of firstVisibleCol (keep visible indentation!)
+            while (innerI < safeLineEnd && col < firstVisibleCol)
             {
                 const uint8_t byte = editor.text_buffer[innerI];
 
@@ -909,84 +906,100 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                     col++;
                     innerI++;
                 } else if (byte == 0x09) {
-                    col += 4 - (col & 3);
+                    const int nextCol = col + (4 - (col & 3));
+                    // If a tab crosses firstVisibleCol, stop here so its visible spaces are emitted
+                    if (nextCol > firstVisibleCol) {
+                        break;
+                    }
+                    col = nextCol;
                     innerI++;
-                } else if (col < firstVisibleCol) {
+                } else {
                     col++;
                     innerI++;
                     while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
                         innerI++;
                     }
-                } else {
-                    break;
                 }
             }
 
-            if (innerI >= safeLineEnd || col >= lastVisibleCol) {
-                continue;
-            }
-
-            int countDrawnCharacters = col;
-
-            while (innerI < safeLineEnd && col < lastVisibleCol)
+            if (innerI < safeLineEnd && col < lastVisibleCol)
             {
-                int bufIdx = 0;
-                const uint8_t initialStyleId = editor.style_buffer[innerI];
+                int countDrawnCharacters = col;
 
-                while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
+                while (innerI < safeLineEnd && col < lastVisibleCol)
                 {
-                    const uint8_t byte = editor.text_buffer[innerI];
+                    int bufIdx = 0;
+                    const uint8_t initialStyleId = editor.style_buffer[innerI];
 
-                    if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
-                        break;
-                    }
+                    while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
+                    {
+                        const uint8_t byte = editor.text_buffer[innerI];
 
-                    innerI++;
+                        if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
+                            break;
+                        }
 
-                    if (byte == 0x20) {
-                        col++;
-                        local_charBuffer[bufIdx++] = ' ';
-                        continue;
-                    }
+                        innerI++;
 
-                    if (byte == 0x09) {
-                        const int spacesNeeded = 4 - (col & 3);
-                        col += spacesNeeded;
-
-                        for (int s = 0; s < spacesNeeded; s++) {
+                        if (byte == 0x20) {
+                            col++;
                             local_charBuffer[bufIdx++] = ' ';
+                            continue;
                         }
-                        continue;
+
+                        if (byte == 0x09) {
+                            const int spacesNeeded = 4 - (col & 3);
+                            // If scrolled mid-tab, only emit the portion of the tab at or after firstVisibleCol
+                            for (int s = 0; s < spacesNeeded; s++) {
+                                if (col >= firstVisibleCol) {
+                                    local_charBuffer[bufIdx++] = ' ';
+                                }
+                                col++;
+                            }
+                            if (countDrawnCharacters < firstVisibleCol) {
+                                countDrawnCharacters = firstVisibleCol;
+                            }
+                            continue;
+                        }
+
+                        local_charBuffer[bufIdx++] = (char)byte;
+                        if ((byte & 0x80) != 0) {
+                            while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                                local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
+                            }
+                        }
+
+                        col++;
                     }
 
-                    local_charBuffer[bufIdx++] = (char)byte;
-                    if ((byte & 0x80) != 0) {
-                        while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
-                            local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
-                        }
+                    // 2. Do NOT trim trailing spaces (`while (bufIdx > 0 && local_charBuffer[bufIdx - 1] == ' ') bufIdx--;` removed)
+
+                    if (bufIdx > 0) {
+                        append_cached_token(
+                            line,
+                            local_charBuffer,
+                            bufIdx,
+                            countDrawnCharacters,
+                            initialStyleId
+                        );
                     }
 
-                    col++;
+                    countDrawnCharacters = col;
                 }
-
-                while (bufIdx > 0 && local_charBuffer[bufIdx - 1] == ' ') {
-                    bufIdx--;
-                }
-
-                if (bufIdx > 0) {
-                    append_cached_token(
-                        line,
-                        local_charBuffer,
-                        bufIdx,
-                        countDrawnCharacters,
-                        initialStyleId
-                    );
-                }
-
-                countDrawnCharacters = col;
             }
         }
-        else {
+
+        // 3. Fallback: Ensure blank lines (or lines scrolled completely past their end) always have 1 token
+        if (line->tokensCount == 0) {
+            char emptyBuf[1] = { '\0' };
+            int startCol = firstVisibleCol;
+            append_cached_token(
+                line,
+                emptyBuf,
+                0,
+                startCol,
+                0 // default style ID
+            );
         }
     }
 }
