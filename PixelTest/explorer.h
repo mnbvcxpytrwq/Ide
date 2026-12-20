@@ -3,7 +3,7 @@
 #include <stdbool.h>
 #include "ui.h"
 
-typedef struct {
+typedef struct ExplorerEntry {
     char name[MAX_PATH];
     char full_path[MAX_PATH];
     bool is_dir;
@@ -11,7 +11,7 @@ typedef struct {
     int depth;
 } ExplorerEntry;
 
-typedef struct {
+typedef struct ExplorerState {
     char root_path[MAX_PATH];
     ExplorerEntry *entries;
     int count;

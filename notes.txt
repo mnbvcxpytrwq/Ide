@@ -323,3 +323,58 @@ The C compiler itself has zero trouble with typedef struct { ... } HeaderIsland;
 
 Would you like to see how C11 anonymous inner structs and unions work (where you can access fields like token.start directly without even typing .span), which is great
 for building compact AST nodes or UI layout structs?
+
+
+
+
+>
+How about for enums?
+
+
+
+
+<
+Yes, the exact same grammar rule applies to enum, though anonymous enums are actually much more common and useful in C than anonymous structs.
+
+Because C treats enum values as plain int constants dumped directly into the surrounding scope—and because C has zero type safety around enums anyway—you often don't need an enum type name at all.
+
+1. Why Anonymous Enums Exist
+
+Just like struct, C's grammar allows enum { ... } variableName; or typedef enum { ... } TypeName; simply because typedef works on any declaration.
+However, unlike a struct, an enum doesn't define a multi-field memory layout—it just defines integer constants.
+
+As a result, an anonymous enum with no typedef and no variable is a standard, idiomatic C pattern for grouping related constants:
+```c
+enum {
+    MAX_LINE_LENGTH = 4096,
+    TAB_WIDTH = 4,
+    INITIAL_BUFFER_CAP = 1024
+};
+```
+
+2. Why Developers Prefer Anonymous Enums Over #define
+
+In C codebases (especially systems programming and text editors), developers frequently use anonymous enums instead of #define for integer constants because:
+• Debugger Visibility: TAB_WIDTH shows up by name in your debugger's symbol table, whereas #define TAB_WIDTH 4 is erased before the compiler ever sees it.
+• Automatic Numbering: If you have a list of flags, error codes, or buffer indices, the compiler auto-increments them for you without manual renumbering when you insert a new item in the middle.
+• Block Scoping: You can put an anonymous enum inside a single .c file or even inside a function without leaking macros across headers.
+
+3. Does Omitting the Tag Hurt VS Code LSP for Enums?
+Generally, no—not nearly as much as it does for structs:
+• No Member Access (. or ->): Since enum values are global/file-level identifiers rather than fields accessed through a variable (island.buttonSettings),
+  the language server doesn't have to resolve a variable's type to find references to SyntaxKind_IdentifierToken.
+• When Naming the Tag Still Helps: Writing typedef enum SyntaxKind { ... } SyntaxKind; is still
+  good practice if you want clean type names in debugger hover tooltips or want to avoid <unnamed-enum> clutter in VS Code's Outline view.
+
+Are you seeing any reference or rename glitches on your SyntaxKind enum right now, or were those only happening on your structs?
+
+
+
+
+
+
+
+
+
+
+

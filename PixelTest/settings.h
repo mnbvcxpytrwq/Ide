@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stdbool.h> // Required for bool, true, false
 
-typedef struct {
+typedef struct AppColors {
     uint32_t standardText;
     uint32_t commentText;
     uint32_t cursor_hasFocus_backgroundColor;
@@ -13,7 +13,7 @@ typedef struct {
     // uint32_t editorForegroundColor;
 } AppColors;
 
-typedef struct {
+typedef struct Settings {
     bool isDark;
     /// @brief You don't have to cache a local copy if you keep this as a value than a pointer since the address will be fixed.
     uint32_t tokenColors[9];

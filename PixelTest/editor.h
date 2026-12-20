@@ -5,7 +5,7 @@
 #include <stdbool.h>
 #include "ui.h"
 
-typedef enum {
+typedef enum TokenColorKind {
     TokenColorKind_PlainText = 0,
     TokenColorKind_String = 1,
     TokenColorKind_Comment = 2,
@@ -18,13 +18,13 @@ typedef enum {
     TokenColorKind_Count = 9 // Replaces your hardcoded 9
 } TokenColorKind;
 
-typedef enum {
+typedef enum LineEndingKind {
     LineEndingKind_Cr   = 1, // '\r'
     LineEndingKind_Lf   = 2, // '\n'
     LineEndingKind_Crlf = 3  // "\r\n"
 } LineEndingKind;
 
-typedef enum {
+typedef enum EditKind {
     EditKind_None = 0,
     EditKind_InsertLtr = 1,
     EditKind_DeleteLtr = 2,
@@ -38,7 +38,7 @@ typedef enum {
     EditKind_Duplicate = 10
 } EditKind;
 
-typedef struct {
+typedef struct Token {
     char* text;
     int textCapacity; // Tracks allocated bytes (including '\0')
     int column;
@@ -46,7 +46,7 @@ typedef struct {
     uint32_t colorId;
 } Token;
 
-typedef struct {
+typedef struct CachedLine {
     Token* tokens;
     int tokensCount;
     int tokensCapacity;
@@ -99,7 +99,7 @@ struct EditorState {
     size_t insert_buffer_capacity;
 };
 
-typedef struct {
+typedef struct LineSpan {
     uint32_t start;
     uint32_t end;
 } LineSpan; // Or LineBounds / LineRange

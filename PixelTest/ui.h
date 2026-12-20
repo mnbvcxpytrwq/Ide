@@ -8,7 +8,7 @@
 #define FOOTER_HEIGHT 24
 #define SCROLLBAR_SIZE 12
 
-typedef enum {
+typedef enum DirtyKind {
     DirtyKind_None = 0,
     // TODO: DirtyKind_Cursor needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
     DirtyKind_Cursor = 1 << 0, // Cursor moved or blinked (repaint old & new cursor lines only)
@@ -22,11 +22,11 @@ typedef enum {
     DirtyKind_All = 0xFFFFFFFF // Window resize, theme switch, or initial startup
 } DirtyKind;
 
-typedef struct {
+typedef struct Rect {
     int x, y, w, h;
 } Rect;
 
-typedef struct {
+typedef struct HeaderIsland {
     Rect area;
     Rect buttonSettings;
     Rect checkboxToggleExplorer;
@@ -34,7 +34,7 @@ typedef struct {
     Rect btn_action2;
 } HeaderIsland;
 
-typedef struct {
+typedef struct EditorLayout {
     HeaderIsland header;
     
     int content_y;
@@ -61,20 +61,20 @@ typedef struct {
     size_t ed_content_w;
 } EditorLayout;
 
-typedef enum {
+typedef enum FocusContextKind {
     FocusContextKind_Header,
     FocusContextKind_Footer,
     FocusContextKind_Explorer,
     FocusContextKind_Editor
 } FocusContextKind;
 
-typedef struct {
+typedef struct Focus {
     FocusContextKind focusContextKind;
     /// @brief any meaning the 'FocusContextKind' decides upon.
     int focusTarget;
 } Focus;
 
-typedef struct {
+typedef struct UIState {
     HWND hwnd;
     bool showExplorer;
     int explorerWidth;
@@ -98,7 +98,7 @@ typedef enum {
     DragKind_Editor_HorizontalScroll = 3,
 } DragKind;
 
-typedef struct {
+typedef struct ScrollbarThumbInfo {
     bool valid;
     int max_scroll;
     int scrollable_track;

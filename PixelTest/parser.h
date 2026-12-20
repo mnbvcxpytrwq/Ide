@@ -83,7 +83,7 @@ typedef enum {
 //    int childListCount;
 //} GlobalNode;
 
-typedef struct {
+typedef struct SyntaxToken {
     int positionIndex;
     int length;
     SyntaxKind syntaxKind;
