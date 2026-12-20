@@ -21,33 +21,26 @@ static int running = 1;
 
 void update_layout(void)
 {
-    const int toolbar_h = 34;
-    const int status_h  = 24;
-    const int sb_size   = 12;
+    headerLayout();
+    explorerLayout();
+    editorLayout();
 
-    ui.layout.toolbar         = (Rect){0, 0, fb.width, toolbar_h};
-    ui.layout.btn_settings    = (Rect){6, 5, 76, 24};
-    ui.layout.chk_explorer    = (Rect){98, 5, 130, 24};
-    ui.layout.btn_open_folder = (Rect){242, 5, 86, 24};
-    ui.layout.btn_action2     = (Rect){336, 5, 86, 24};
-
-    int content_y = toolbar_h;
-    int content_h = fb.height - toolbar_h - status_h;
+    
     int editor_x  = 0;
 
     if (ui.show_explorer)
     {
-        ui.layout.explorer_list    = (Rect){0, content_y, ui.explorer_width - sb_size, content_h};
-        ui.layout.explorer_vscroll = (Rect){ui.explorer_width - sb_size, content_y, sb_size, content_h - sb_size};
+        ui.layout.explorer_list    = (Rect){0, ui.layout.content_y, ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_h};
+        ui.layout.explorer_vscroll = (Rect){ui.explorer_width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
         editor_x = ui.explorer_width;
     }
 
     int gutter_w = get_gutter_width();
-    ui.layout.gutter         = (Rect){editor_x, content_y, gutter_w, content_h - sb_size};
-    ui.layout.editor_view    = (Rect){editor_x + gutter_w, content_y, fb.width - (editor_x + gutter_w) - sb_size, content_h - sb_size};
-    ui.layout.editor_vscroll = (Rect){fb.width - sb_size, content_y, sb_size, content_h - sb_size};
-    ui.layout.editor_hscroll = (Rect){editor_x, content_y + content_h - sb_size, fb.width - editor_x - sb_size, sb_size};
-    ui.layout.status_bar     = (Rect){0, fb.height - status_h, fb.width, status_h};
+    ui.layout.gutter         = (Rect){editor_x, ui.layout.content_y, gutter_w, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_view    = (Rect){editor_x + gutter_w, ui.layout.content_y, fb.width - (editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_vscroll = (Rect){fb.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_hscroll = (Rect){editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, fb.width - editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
+    ui.layout.status_bar     = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
 
     // Update virtual line buffer only when editor_view height changes
     if (ui.layout.editor_view.h > 0 && ui.layout.editor_view.h != editor.lastSeenEditorViewH)

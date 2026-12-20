@@ -567,7 +567,7 @@ void init_editor(void)
     );
 }
 
-void render_scrollbars_editor(int editor_x, int content_y, int content_h, int sb_size, Rect editorView)
+void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect editorView)
 {
     // 2. Editor right scrollbar (uses ui.layout.editor_vscroll directly)
     int prev_scroll_top = editor.scroll_top;
@@ -581,7 +581,7 @@ void render_scrollbars_editor(int editor_x, int content_y, int content_h, int sb
     ui_hscrollbar(3, ui.layout.editor_hscroll, ui.layout.ed_content_w, editorView.w, &editor.scroll_left);
 
     // Bottom-right corner dead-zone square between vertical & horizontal scrollbars
-    draw_rect((Rect){ ui.layout.editor_vscroll.x, ui.layout.editor_hscroll.y, sb_size, sb_size }, 0x00252526);
+    draw_rect((Rect){ ui.layout.editor_vscroll.x, ui.layout.editor_hscroll.y, SCROLLBAR_SIZE, SCROLLBAR_SIZE }, 0x00252526);
 }
 
 void drawStatusText(int status_h)
@@ -950,7 +950,7 @@ void dirty_so_draw_editor(void)
     draw_rect(ui.layout.editor_view, settings.appColors.editorBackgroundColor);
 
     // Render all visible lines & gutter numbers...
-    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, 12 /*sb_size*/, ui.layout.editor_view);
+    render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
     render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w, ui.layout.status_bar.h);
 }
 
@@ -1087,5 +1087,9 @@ LRESULT editorEventChar(WPARAM wParam) {
 }
 
 void editorRender(void) {
+
+}
+
+void editorLayout(void) {
     
 }

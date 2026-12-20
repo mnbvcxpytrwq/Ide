@@ -422,9 +422,16 @@ void headerMouseMove()
 }
 
 void headerRender(void) {
-    
+
 }
 
 void headerLayout(void) {
+    ui.layout.toolbar         = (Rect){0, 0, fb.width, TOOLBAR_HEIGHT};
+    ui.layout.btn_settings    = (Rect){6, 5, 76, 24};
+    ui.layout.chk_explorer    = (Rect){98, 5, 130, 24};
+    ui.layout.btn_open_folder = (Rect){242, 5, 86, 24};
+    ui.layout.btn_action2     = (Rect){336, 5, 86, 24};
 
+    ui.layout.content_y = TOOLBAR_HEIGHT;
+    ui.layout.content_h = fb.height - TOOLBAR_HEIGHT - STATUS_HEIGHT;
 }

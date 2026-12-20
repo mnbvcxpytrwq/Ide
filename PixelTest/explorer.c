@@ -349,3 +349,11 @@ void explorerMouseMove()
 {
 
 }
+
+void explorerRender(void) {
+
+}
+
+void explorerLayout(void) {
+
+}

@@ -4,6 +4,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#define TOOLBAR_HEIGHT 34
+#define STATUS_HEIGHT 24
+#define SCROLLBAR_SIZE 12
+
 typedef enum {
     DIRTY_NONE      = 0,
     // TODO: DIRTY_CURSOR needs to ONLY redraw the cursor (make sure you update the corresponding dirty rects as well later on)
@@ -27,6 +31,9 @@ typedef struct {
     Rect chk_explorer;
     Rect btn_open_folder;
     Rect btn_action2;
+
+    int content_y;
+    int content_h;
 
     Rect explorer_list;
     Rect explorer_vscroll;
