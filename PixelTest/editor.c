@@ -114,7 +114,7 @@ static inline int toRingBufferIndex(int lineIndex) {
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scroll_left > 0) { TODO(); }
 
-    int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
+    int ringBufferIndex = toRingBufferIndex(editor.editLine);
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
