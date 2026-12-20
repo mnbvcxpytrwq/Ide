@@ -170,12 +170,12 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
             }
             return 0;
         case DragKind_Editor_VerticalScroll:
-            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
         case DragKind_Editor_HorizontalScroll:
-            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -235,10 +235,10 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
 
 LRESULT WindowProc_LBUTTONUP(UINT msg) {
     if (ui.activeId) {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
 
         if (ui.showExplorer) {
             vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
@@ -266,8 +266,8 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
 /// - Depending on how vscrollbar_handle_mouse checks ui.activeId on WM_LBUTTONDOWN (e.g., if it checks if (ui.activeId == 0) to initiate a drag and compute dragOffset), pre-setting ui.activeId can either prevent dragOffset from being captured (causing the thumb to jump to the mouse Y) or leave activeId stuck if the user clicked the track instead of the thumb.
 ///
 /// 4. WM_MOUSEWHEEL Uses Hardcoded frameBuffer.height - 70 Instead of ui.layout
-/// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.view.h and ui.layout.verticalScroll.h - (font_state.line_height + 4).
-/// - Even more importantly, WM_MOUSEWHEEL allows scrolling + font_state.line_height past the bottom (max_scroll = ... + font_state.line_height), whereas vscrollbar_handle_mouse clamps against contentHeight and ui.layout.view.h—meaning the scrollbar thumb and wheel scroll have two different max_scroll ceilings.
+/// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.text.h and ui.layout.verticalScroll.h - (font_state.line_height + 4).
+/// - Even more importantly, WM_MOUSEWHEEL allows scrolling + font_state.line_height past the bottom (max_scroll = ... + font_state.line_height), whereas vscrollbar_handle_mouse clamps against contentHeight and ui.layout.text.h—meaning the scrollbar thumb and wheel scroll have two different max_scroll ceilings.
 ///
 /// 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
 /// - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).

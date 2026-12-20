@@ -98,7 +98,7 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     }
 }
 
-/// @brief -1 (if lineIndex is NOT in view), otherwise a valid ringBuffer index.
+/// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
 static inline int toRingBufferIndex(int lineIndex) {
     int virtualIndex = lineIndex - editor.virtualIndexLine;
     if (virtualIndex >= editor.virtualCount || virtualIndex < 0) {
@@ -942,14 +942,14 @@ void editorLButtonDown(HWND hwnd, UINT msg)
 {
     FINALIZE_EDIT_IF_PENDING();
 
-    if (point_in_rect_aaa(ui.layout.editor.view))
+    if (point_in_rect_aaa(ui.layout.editor.text))
     {
         if (editor.line_ends_count > 0)
         {
-            int rel_y = (ui.mouseY - ui.layout.editor.view.y) + editor.scroll_top;
+            int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scroll_top;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
 
-            int rel_x = (ui.mouseX - ui.layout.editor.view.x) + editor.scroll_left + (font_state.char_width / 2);
+            int rel_x = (ui.mouseX - ui.layout.editor.text.x) + editor.scroll_left + (font_state.char_width / 2);
             int max_col = getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
@@ -961,13 +961,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor.verticalScroll))
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
     {
 
     }
@@ -1018,7 +1018,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
         case VK_DOWN:
             if (ctrl) {
                 int total_content_h = editor.line_ends_count * font_state.line_height;
-                int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.view.h);
+                int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
                 int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
 
                 if (next_scroll_top != editor.scroll_top) {
@@ -1056,51 +1056,41 @@ LRESULT editorEventChar(WPARAM wParam) {
 }
 
 void editorRender(void) {
-    // Clear ONLY the gutter and editor view (not the header, explorer, or status bar)
+    // Clear ONLY the gutter and editor text (not the header, explorer, or status bar)
     draw_rect(ui.layout.editor.gutter, settings.appColors.gutterBackgroundColor);
-    draw_rect((Rect){ui.layout.editor.view.x + ui.layout.editor.gutter.w - 1, ui.layout.header.area.h, 1, ui.layout.editor.gutter.h}, 0x002B2B2B);
-    draw_rect(ui.layout.editor.view, settings.appColors.editorBackgroundColor);
+    draw_rect((Rect){ui.layout.editor.text.x + ui.layout.editor.gutter.w - 1, ui.layout.header.area.h, 1, ui.layout.editor.gutter.h}, 0x002B2B2B);
+    draw_rect(ui.layout.editor.text, settings.appColors.editorBackgroundColor);
 
     // Render all visible lines & gutter numbers...
-    render_scrollbars_editor(ui.layout.editor.view.x, ui.layout.header.area.h, ui.layout.editor.view.h, ui.layout.editor.view);
-    render_editor(ui.layout.editor.view, ui.layout.editor.gutter.w);
+    render_scrollbars_editor(ui.layout.editor.text.x, ui.layout.header.area.h, ui.layout.editor.text.h, ui.layout.editor.text);
+    render_editor(ui.layout.editor.text, ui.layout.editor.gutter.w);
 }
 
 void editorLayout(void) {
     int gutter_w = get_gutter_width();
-    ui.layout.editor.gutter         = (Rect){ui.layout.editor.x, ui.layout.app_content_y, gutter_w, ui.layout.app_content_h - SCROLLBAR_SIZE};
-    ui.layout.editor.view    = (Rect){ui.layout.editor.x + gutter_w, ui.layout.app_content_y, frameBuffer.width - (ui.layout.editor.x + gutter_w) - SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
+    ui.layout.editor.gutter = (Rect){ui.layout.editor.x, ui.layout.app_content_y, gutter_w, ui.layout.app_content_h - SCROLLBAR_SIZE};
+    ui.layout.editor.text = (Rect){ui.layout.editor.x + gutter_w, ui.layout.app_content_y, frameBuffer.width - (ui.layout.editor.x + gutter_w) - SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
     ui.layout.editor.verticalScroll = (Rect){frameBuffer.width - SCROLLBAR_SIZE, ui.layout.app_content_y, SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
     ui.layout.editor.horizontalScroll = (Rect){ui.layout.editor.x, ui.layout.app_content_y + ui.layout.app_content_h - SCROLLBAR_SIZE, frameBuffer.width - ui.layout.editor.x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
-
-    // Update virtual line buffer only when view height changes
-    if (ui.layout.editor.view.h > 0 && ui.layout.editor.view.h != editor.lastSeenEditorViewH)
-    {
-        editor.lastSeenEditorViewH = ui.layout.editor.view.h;
-        editor.virtualCount = (ui.layout.editor.view.h + font_state.line_height - 1) / font_state.line_height;
-        free(editor.cachedLines);
-        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
-    }
 
     ui.layout.editor.area = (Rect){
         ui.layout.editor.gutter.x,
         ui.layout.editor.gutter.y,
         frameBuffer.width - ui.layout.editor.gutter.x,
-        ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h
-    };
+        ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h};
 
     ui.layout.editor.contentHeight = editor.line_ends_count * font_state.line_height;
     ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
 
-    if (ui.layout.editor.view.h != editor.lastSeenEditorViewH) {
-        editor.lastSeenEditorViewH = ui.layout.editor.view.h;
+    if (editor.lastSeenEditorViewH != ui.layout.editor.text.h) {
+        editor.lastSeenEditorViewH = ui.layout.editor.text.h;
         free_cached_lines();
-        //editor.virtualCount = ((ui.layout.view.h + font_state.line_height - 1) / font_state.line_height) + 1;
-        editor.virtualCount = ceil((double)ui.layout.editor.view.h / font_state.line_height);
+        editor.virtualCount = (ui.layout.editor.text.h + font_state.line_height - 1) / font_state.line_height;
         editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
     }
-    if (ui.layout.editor.view.w != editor.lastSeenEditorViewW) {
-        editor.lastSeenEditorViewW = ui.layout.editor.view.w;
-        editor.visible_cols = (ui.layout.editor.view.w / font_state.char_width) + 2;
+    
+    if (ui.layout.editor.text.w != editor.lastSeenEditorViewW) {
+        editor.lastSeenEditorViewW = ui.layout.editor.text.w;
+        editor.visible_cols = (ui.layout.editor.text.w / font_state.char_width) + 2;
     }
 }

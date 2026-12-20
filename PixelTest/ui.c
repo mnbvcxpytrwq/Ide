@@ -376,7 +376,7 @@ void headerLButtonDown(HWND hwnd)
     if (point_in_rect_aaa(ui.layout.header.checkboxToggleExplorer))
     {
         ui.showExplorer = !ui.showExplorer;
-        layout(); // Recalculates view & sets DirtyKind_All
+        layout(); // Recalculates text & sets DirtyKind_All
     }
     else if (point_in_rect_aaa(ui.layout.header.buttonOpenFolder))
     {

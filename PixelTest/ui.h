@@ -45,7 +45,7 @@ typedef struct ExplorerIsland {
 typedef struct EditorIsland {
     Rect area;
     Rect gutter;
-    Rect view;
+    Rect text;
     Rect verticalScroll;
     Rect horizontalScroll;
 
