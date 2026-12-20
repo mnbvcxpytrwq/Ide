@@ -168,6 +168,7 @@ void editor_editEvent_insert(char ch) {
         editor.editLine = editor.cursor_line;
         editor.editColumn = editor.cursor_column;
         editor.editPosition = getPositionIndex_cursor();
+        editor.editId++;
     }
 
     edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);

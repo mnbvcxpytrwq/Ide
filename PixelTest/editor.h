@@ -46,14 +46,21 @@ typedef struct Token {
     uint32_t colorId;
 } Token;
 
+/// @brief Ring buffer indexed
 typedef struct CachedLine {
     Token* tokens;
     int tokensCount;
     int tokensCapacity;
 } CachedLine;
 
+/// @brief Ring buffer indexed
+/// This struct contains "only the visible text" similar to CachedLine, but it is less strict about what "visible" means.
+/// That is to say, ever visible and occupied column equates to 1 char in a token. (whereas lots of whitespace is skipped for CachedLine)
 typedef struct EditLine {
-    CachedLine line;
+    uint32_t editId;
+    Token* tokens;
+    int tokensCount;
+    int tokensCapacity;
 } EditLine;
 
 struct EditorState {
@@ -112,6 +119,7 @@ struct EditorState {
     uint32_t editLength;
     uint32_t editEventCountOccurred;
     uint32_t editEventCountDrawn;
+    uint32_t editId;
 
     uint8_t* insert_buffer;
     size_t insert_buffer_count;
