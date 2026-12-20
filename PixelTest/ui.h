@@ -28,9 +28,9 @@ typedef struct {
 
 typedef struct {
     Rect area;
-    Rect btn_settings;
-    Rect chk_explorer;
-    Rect btn_open_folder;
+    Rect buttonSettings;
+    Rect checkboxToggleExplorer;
+    Rect buttonOpenFolder;
     Rect btn_action2;
 } HeaderIsland;
 

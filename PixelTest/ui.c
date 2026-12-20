@@ -373,12 +373,12 @@ bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
 
 void headerLButtonDown(HWND hwnd)
 {
-    if (point_in_rect_aaa(ui.layout.header.chk_explorer))
+    if (point_in_rect_aaa(ui.layout.header.checkboxToggleExplorer))
     {
         ui.showExplorer = !ui.showExplorer;
         layout(); // Recalculates editor_view & sets DirtyKind_All
     }
-    else if (point_in_rect_aaa(ui.layout.header.btn_open_folder))
+    else if (point_in_rect_aaa(ui.layout.header.buttonOpenFolder))
     {
         char folder_path[MAX_PATH];
         if (open_folder_dialog(hwnd, folder_path, sizeof(folder_path)))
@@ -407,19 +407,19 @@ void headerMouseMove()
 
 void headerLayout(void) {
     ui.layout.header.area         = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
-    ui.layout.header.btn_settings    = (Rect){6, 5, 76, 24};
-    ui.layout.header.chk_explorer    = (Rect){98, 5, 130, 24};
-    ui.layout.header.btn_open_folder = (Rect){242, 5, 86, 24};
+    ui.layout.header.buttonSettings    = (Rect){6, 5, 76, 24};
+    ui.layout.header.checkboxToggleExplorer    = (Rect){98, 5, 130, 24};
+    ui.layout.header.buttonOpenFolder = (Rect){242, 5, 86, 24};
     ui.layout.header.btn_action2     = (Rect){336, 5, 86, 24};
 }
 
 void headerRender(void) {
     draw_rect(ui.layout.header.area, 0x00252526);
-    ui_button(ui.layout.header.btn_settings, "Settings");
+    ui_button(ui.layout.header.buttonSettings, "Settings");
     draw_rect((Rect){90, 6, 1, 22}, 0x00555555); // Divider
-    ui_checkbox(ui.layout.header.chk_explorer, "ShowExplorer", &ui.showExplorer);
+    ui_checkbox(ui.layout.header.checkboxToggleExplorer, "ShowExplorer", &ui.showExplorer);
     draw_rect((Rect){234, 6, 1, 22}, 0x00555555); // Divider
-    ui_button(ui.layout.header.btn_open_folder, "OpFoOrWo");
+    ui_button(ui.layout.header.buttonOpenFolder, "OpFoOrWo");
     ui_button(ui.layout.header.btn_action2, "FusRoDah");
 }
 
