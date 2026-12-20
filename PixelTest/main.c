@@ -13,6 +13,7 @@
 #include "ui.h"
 #include "settings.h"
 #include "file_dialog.h"
+#include "math.h"
 
 BOOL dark = TRUE;
 
@@ -76,6 +77,18 @@ void update_layout(void)
 
     ui.layout.exp_list_h = ui.layout.explorer_vscroll.h - (font_state.line_height + 4);
     ui.layout.exp_content_h = explorer.count * font_state.line_height;
+
+    if (ui.layout.editor_view.h != editor.lastSeenEditorViewH) {
+        editor.lastSeenEditorViewH = ui.layout.editor_view.h;
+        free_cached_lines();
+        //editor.virtualCount = ((ui.layout.editor_view.h + font_state.line_height - 1) / font_state.line_height) + 1;
+        editor.virtualCount = ceil((double)ui.layout.editor_view.h / font_state.line_height);
+        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
+    }
+    if (ui.layout.editor_view.w != editor.lastSeenEditorViewW) {
+        editor.lastSeenEditorViewW = ui.layout.editor_view.w;
+        editor.visible_cols = (ui.layout.editor_view.w / font_state.char_width) + 2;
+    }
 
     mark_dirty(DIRTY_ALL, (Rect){0, 0, fb.width, fb.height});
 }

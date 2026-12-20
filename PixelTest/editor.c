@@ -595,7 +595,7 @@ void drawStatusText(int status_h)
     draw_text(status_rect.x + 8, status_rect.y + 3, status_text, 0x00CCCCCC);
 }
 
-static void free_cached_lines(void)
+void free_cached_lines(void)
 {
     if (!editor.cachedLines) {
         return;
@@ -627,17 +627,6 @@ void render_editor_and_status(Rect editorView, int gutter_w, int status_h)
     drawStatusText(status_h);
 
     if (editorView.w <= 0 || editorView.h <= 0) return;
-    if (editorView.h != editor.lastSeenEditorViewH) {
-        editor.lastSeenEditorViewH = editorView.h;
-        free_cached_lines();
-        //editor.virtualCount = ((editorView.h + font_state.line_height - 1) / font_state.line_height) + 1;
-        editor.virtualCount = ceil((double)editorView.h / font_state.line_height);
-        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
-    }
-    if (editorView.w != editor.lastSeenEditorViewW) {
-        editor.lastSeenEditorViewW = editorView.w;
-        editor.visible_cols = (editorView.w / font_state.char_width) + 2;
-    }
 
     if (ui.mouse_clicked &&
         ui.mouse_x >= editorView.x && ui.mouse_x < editorView.x + editorView.w &&
