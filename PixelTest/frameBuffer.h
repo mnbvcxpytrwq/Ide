@@ -11,6 +11,6 @@ struct FrameBuffer
     BITMAPINFO bitmap_info;
 };
 
-extern struct FrameBuffer fb;
+extern struct FrameBuffer frameBuffer;
 
 void resize_framebuffer(int width, int height);

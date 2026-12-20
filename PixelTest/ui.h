@@ -4,8 +4,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define TOOLBAR_HEIGHT 34
-#define STATUS_HEIGHT 24
+#define HEADER_HEIGHT 34
+#define FOOTER_HEIGHT 24
 #define SCROLLBAR_SIZE 12
 
 typedef enum {
@@ -44,7 +44,7 @@ typedef struct {
     Rect editor_view;
     Rect editor_vscroll;
     Rect editor_hscroll;
-    Rect status_bar;
+    Rect footer;
     
     Rect app_area;
     Rect editor_area;

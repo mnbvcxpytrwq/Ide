@@ -137,8 +137,7 @@ size_t getLineStart_pos(size_t indexLine);
 size_t getLine_lastValidColumn(size_t indexLine);
 size_t getPositionIndex_cursor();
 
-void render_editor_and_status(Rect editorView, int gutter_w);
-void drawStatusText(int status_h);
+void render_editor(Rect editorView, int gutter_w);
 void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect editorView);
 void scroll_determine_scrolled_into_view(void);
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);

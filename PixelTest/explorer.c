@@ -168,7 +168,7 @@ static void explorer_collapse_dir(int index)
     explorer.entries[index].expanded = false;
 
     // Clamp scroll_top so collapsing a large folder doesn't leave us scrolled past the end
-    int viewport_h = fb.height - 70; // Toolbar (34) + status bar (24) + scrollbar (12)
+    int viewport_h = frameBuffer.height - 70; // Toolbar (34) + status bar (24) + scrollbar (12)
     int list_h     = viewport_h - (font_state.line_height + 4); // Subtract "+Folder" header
     int max_scroll = (explorer.count * font_state.line_height) - list_h + font_state.line_height;
 
@@ -307,7 +307,7 @@ void explorer_received_click(void)
             editor_load_file(explorer.entries[row].full_path);
             mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
             mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
-            mark_dirty(DirtyKind_Status, ui.layout.status_bar);
+            mark_dirty(DirtyKind_Status, ui.layout.footer);
         }
     }
 }
@@ -319,7 +319,7 @@ void setExplorerAsFocusContext(void)
     
     ui.focus.focusContext = FocusContextKind_Explorer;
     ui.focus.focusTarget = 0;
-    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
 
 void explorerRender_explicitlyFocused(void)

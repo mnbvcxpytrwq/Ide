@@ -19,8 +19,8 @@ void draw_rect_outline(Rect r, uint32_t color, int thickness)
 
     int x0 = max_int(0, r.x);
     int y0 = max_int(0, r.y);
-    int x1 = min_int(fb.width, r.x + r.w);
-    int y1 = min_int(fb.height, r.y + r.h);
+    int x1 = min_int(frameBuffer.width, r.x + r.w);
+    int y1 = min_int(frameBuffer.height, r.y + r.h);
 
     if (x0 >= x1 || y0 >= y1) return;
 
@@ -29,7 +29,7 @@ void draw_rect_outline(Rect r, uint32_t color, int thickness)
 
     for (int y = y0; y < y1; y++)
     {
-        uint32_t *row = fb.pixels + y * fb.width;
+        uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
         if (y < r.y + thickness || y >= r.y + r.h - thickness)
         {
             for (int x = x0; x < x1; x++)
@@ -55,12 +55,12 @@ void draw_rect(Rect r, uint32_t color)
 {
     int x0 = max_int(0, r.x);
     int y0 = max_int(0, r.y);
-    int x1 = min_int(fb.width, r.x + r.w);
-    int y1 = min_int(fb.height, r.y + r.h);
+    int x1 = min_int(frameBuffer.width, r.x + r.w);
+    int y1 = min_int(frameBuffer.height, r.y + r.h);
 
     for (int y = y0; y < y1; y++)
     {
-        uint32_t *row = fb.pixels + y * fb.width;
+        uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
         for (int x = x0; x < x1; x++)
         {
             row[x] = color;
@@ -72,12 +72,12 @@ void draw_rect_clipped(Rect r, uint32_t color, Rect clip)
 {
     int x0 = max_int(max_int(0, clip.x), r.x);
     int y0 = max_int(max_int(0, clip.y), r.y);
-    int x1 = min_int(min_int(fb.width, clip.x + clip.w), r.x + r.w);
-    int y1 = min_int(min_int(fb.height, clip.y + clip.h), r.y + r.h);
+    int x1 = min_int(min_int(frameBuffer.width, clip.x + clip.w), r.x + r.w);
+    int y1 = min_int(min_int(frameBuffer.height, clip.y + clip.h), r.y + r.h);
 
     for (int y = y0; y < y1; y++)
     {
-        uint32_t *row = fb.pixels + y * fb.width;
+        uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
         for (int x = x0; x < x1; x++)
             row[x] = color;
     }
@@ -143,16 +143,16 @@ void draw_text(int x, int y, const char *str, uint32_t color)
             for (int row = 0; row < g->height; row++)
             {
                 int py = dst_y0 + row;
-                if (py < 0 || py >= fb.height)
+                if (py < 0 || py >= frameBuffer.height)
                     continue;
 
                 uint8_t  *src_row = g->bitmap + row * g->pitch;
-                uint32_t *dst_row = fb.pixels + py * fb.width;
+                uint32_t *dst_row = frameBuffer.pixels + py * frameBuffer.width;
 
                 for (int col = 0; col < g->width; col++)
                 {
                     int px = dst_x0 + col;
-                    if (px < 0 || px >= fb.width)
+                    if (px < 0 || px >= frameBuffer.width)
                         continue;
 
                     uint8_t alpha = src_row[col]; // 0..64 from GGO_GRAY8_BITMAP
@@ -182,8 +182,8 @@ void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip)
     // Intersect clip rect with framebuffer bounds
     int clip_x0 = max_int(0, clip.x);
     int clip_y0 = max_int(0, clip.y);
-    int clip_x1 = min_int(fb.width,  clip.x + clip.w);
-    int clip_y1 = min_int(fb.height, clip.y + clip.h);
+    int clip_x1 = min_int(frameBuffer.width,  clip.x + clip.w);
+    int clip_y1 = min_int(frameBuffer.height, clip.y + clip.h);
 
     // Clamp glyph destination rect to the clip box
     int start_x = max_int(dst_x0, clip_x0);
@@ -198,7 +198,7 @@ void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip)
     for (int py = start_y; py < end_y; py++)
     {
         uint8_t  *src_row = g->bitmap + (py - dst_y0) * g->pitch;
-        uint32_t *dst_row = fb.pixels + py * fb.width;
+        uint32_t *dst_row = frameBuffer.pixels + py * frameBuffer.width;
 
         for (int px = start_x; px < end_x; px++)
         {
@@ -397,7 +397,7 @@ void setHeaderAsFocusContext(void)
     
     ui.focus.focusContext = FocusContextKind_Header;
     ui.focus.focusTarget = 0;
-    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
 
 void headerMouseMove()
@@ -406,16 +406,11 @@ void headerMouseMove()
 }
 
 void headerLayout(void) {
-    ui.layout.toolbar         = (Rect){0, 0, fb.width, TOOLBAR_HEIGHT};
+    ui.layout.toolbar         = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
     ui.layout.btn_settings    = (Rect){6, 5, 76, 24};
     ui.layout.chk_explorer    = (Rect){98, 5, 130, 24};
     ui.layout.btn_open_folder = (Rect){242, 5, 86, 24};
     ui.layout.btn_action2     = (Rect){336, 5, 86, 24};
-
-    ui.layout.content_y = TOOLBAR_HEIGHT;
-    ui.layout.content_h = fb.height - TOOLBAR_HEIGHT - STATUS_HEIGHT;
-
-    ui.layout.app_area = (Rect){0, 0, fb.width, fb.height};
 }
 
 void headerRender(void) {
@@ -434,15 +429,16 @@ void headerRender_explicitlyFocused(void)
 }
 
 void footerLayout(void) {
-    ui.layout.status_bar = (Rect){0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
+    ui.layout.footer = (Rect){0, frameBuffer.height - FOOTER_HEIGHT, frameBuffer.width, FOOTER_HEIGHT};
 }
 
 void footerRender(void) {
-    Rect footerRect = {0, fb.height - STATUS_HEIGHT, fb.width, STATUS_HEIGHT};
-    draw_rect(footerRect, 0x00181818);
-    drawStatusText(STATUS_HEIGHT);
+    draw_rect(ui.layout.footer, 0x00181818);
+    char status_text[128];
+    snprintf(status_text, sizeof(status_text), "(%d, %d) | (%d) | (0) | (0)",
+            editor.cursor_line + 1, editor.cursor_column + 1, editor.line_ends_count);
+    draw_text(ui.layout.footer.x + 8, ui.layout.footer.y + 3, status_text, 0x00CCCCCC);
 }
-    
 
 void footerRender_explicitlyFocused(void) {
 

@@ -242,10 +242,10 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)
     for (int row = 0; row < g->height; row++)
     {
         int py = start_y + row;
-        if (py < 0 || py >= fb.height)
+        if (py < 0 || py >= frameBuffer.height)
             continue;
 
-        uint32_t *fb_row = fb.pixels + (py * fb.width);
+        uint32_t *fb_row = frameBuffer.pixels + (py * frameBuffer.width);
         uint8_t *src_row = g->bitmap + (row * g->pitch);
 
         for (int col = 0; col < g->width; col++)
@@ -255,7 +255,7 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)
                 continue;
 
             int px = start_x + col;
-            if (px < 0 || px >= fb.width)
+            if (px < 0 || px >= frameBuffer.width)
                 continue;
 
             if (alpha >= 64)
@@ -584,17 +584,6 @@ void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect e
     draw_rect((Rect){ ui.layout.editor_vscroll.x, ui.layout.editor_hscroll.y, SCROLLBAR_SIZE, SCROLLBAR_SIZE }, 0x00252526);
 }
 
-void drawStatusText(int status_h)
-{
-    // 5. Bottom Status Bar
-    Rect status_rect = {0, fb.height - status_h, fb.width, status_h};
-    draw_rect(status_rect, 0x00181818);
-    char status_text[128];
-    snprintf(status_text, sizeof(status_text), "(%d, %d) | (%d) | (0) | (0)",
-            editor.cursor_line + 1, editor.cursor_column + 1, editor.line_ends_count);
-    draw_text(status_rect.x + 8, status_rect.y + 3, status_text, 0x00CCCCCC);
-}
-
 static void free_cached_lines(void)
 {
     if (!editor.cachedLines) {
@@ -619,7 +608,7 @@ static void free_cached_lines(void)
     editor.cachedLines = NULL;
 }
 
-void render_editor_and_status(Rect editorView, int gutter_w)
+void render_editor(Rect editorView, int gutter_w)
 {
     if (editorView.w <= 0 || editorView.h <= 0) return;
 
@@ -944,7 +933,7 @@ void setEditorAsFocusContext(void)
     
     ui.focus.focusContext = FocusContextKind_Editor;
     ui.focus.focusTarget = 0;
-    mark_dirty(DirtyKind_Focus, (Rect){0, 0, fb.width, fb.height});
+    mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
 }
 
 void editorRender_explicitlyFocused(void)
@@ -970,7 +959,7 @@ void editorLButtonDown(HWND hwnd, UINT msg)
             editor.cursor_line   = clicked_line;
             editor.cursor_column = clicked_col;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor_area);
-            mark_dirty(DirtyKind_Status, ui.layout.status_bar);
+            mark_dirty(DirtyKind_Status, ui.layout.footer);
         }
     }
     else if (point_in_rect_aaa(ui.layout.editor_vscroll))
@@ -1077,15 +1066,15 @@ void editorRender(void) {
 
     // Render all visible lines & gutter numbers...
     render_scrollbars_editor(ui.layout.editor_view.x, ui.layout.toolbar.h, ui.layout.editor_view.h, ui.layout.editor_view);
-    render_editor_and_status(ui.layout.editor_view, ui.layout.gutter.w);
+    render_editor(ui.layout.editor_view, ui.layout.gutter.w);
 }
 
 void editorLayout(void) {
     int gutter_w = get_gutter_width();
     ui.layout.gutter         = (Rect){ui.layout.editor_x, ui.layout.content_y, gutter_w, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_view    = (Rect){ui.layout.editor_x + gutter_w, ui.layout.content_y, fb.width - (ui.layout.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_vscroll = (Rect){fb.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
-    ui.layout.editor_hscroll = (Rect){ui.layout.editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, fb.width - ui.layout.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
+    ui.layout.editor_view    = (Rect){ui.layout.editor_x + gutter_w, ui.layout.content_y, frameBuffer.width - (ui.layout.editor_x + gutter_w) - SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_vscroll = (Rect){frameBuffer.width - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+    ui.layout.editor_hscroll = (Rect){ui.layout.editor_x, ui.layout.content_y + ui.layout.content_h - SCROLLBAR_SIZE, frameBuffer.width - ui.layout.editor_x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
 
     // Update virtual line buffer only when editor_view height changes
     if (ui.layout.editor_view.h > 0 && ui.layout.editor_view.h != editor.lastSeenEditorViewH)
@@ -1099,7 +1088,7 @@ void editorLayout(void) {
     ui.layout.editor_area = (Rect){
         ui.layout.gutter.x,
         ui.layout.gutter.y,
-        fb.width - ui.layout.gutter.x,
+        frameBuffer.width - ui.layout.gutter.x,
         ui.layout.gutter.h + ui.layout.editor_hscroll.h
     };
 

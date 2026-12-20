@@ -19,6 +19,10 @@ BOOL dark = TRUE;
 static int running = 1;
 
 void layout(void) {
+    ui.layout.app_area = (Rect){0, 0, frameBuffer.width, frameBuffer.height};
+    ui.layout.content_y = HEADER_HEIGHT;
+    ui.layout.content_h = frameBuffer.height - HEADER_HEIGHT - FOOTER_HEIGHT;
+
     headerLayout();
     footerLayout();
     explorerLayout();
@@ -28,14 +32,14 @@ void layout(void) {
 }
 
 /// 1. Missing Status Bar Redraw (DirtyKind_Status)
-/// - In WindowProc, clicking in the editor calls mark_dirty(DirtyKind_Status, ui.layout.status_bar);, yet render never checks dirty & (DirtyKind_All | DirtyKind_Status) or calls a dirty_so_draw_status_bar() function.
+/// - In WindowProc, clicking in the editor calls mark_dirty(DirtyKind_Status, ui.layout.footer);, yet render never checks dirty & (DirtyKind_All | DirtyKind_Status) or calls a dirty_so_draw_status_bar() function.
 /// - Because ui.dirtyFlags is wiped to DirtyKind_None at the top of render, DirtyKind_Status is discarded without ever drawing the status bar.
 /// 
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
 /// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
 ///
 void render(void) {
-    if (fb.pixels && ui.dirtyFlags != DirtyKind_None) {
+    if (frameBuffer.pixels && ui.dirtyFlags != DirtyKind_None) {
         uint32_t dirty = ui.dirtyFlags;
         ui.dirtyFlags = DirtyKind_None;
 
@@ -74,68 +78,68 @@ void render(void) {
 
 /// present_dirty_rect has a classic GDI StretchDIBits Y-origin bug for top-down DIBs.
 ///
-/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = fb.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the toolbar or top lines), and vice versa.
+/// When biHeight is negative (a top-down DIB), GDI treats YSrc as top-down (distance from the top edge of the DIB), not bottom-up. Passing src_y = frameBuffer.height - (y + h) flips the vertical source slice upside-down relative to the window—blitting the bottom of the framebuffer when you invalidate the top (such as the toolbar or top lines), and vice versa.
 ///
 /// What to Change
 ///
-/// Pass y directly as YSrc instead of fb.height - (y + h):
+/// Pass y directly as YSrc instead of frameBuffer.height - (y + h):
 /// ```c
 /// // Top-down DIB (negative biHeight) uses top-down YSrc in StretchDIBits
 /// StretchDIBits(
 ///     hdc,
 ///     x, y, w, h,
 ///     x, y, w, h,
-///     fb.pixels, &fb.bitmap_info,
+///     frameBuffer.pixels, &frameBuffer.bitmap_info,
 ///     DIB_RGB_COLORS, SRCCOPY
 /// );
 /// ```
 ///
-/// (Note: When y == 0 and h == fb.height—such as during a full-window WM_PAINT—fb.height - (0 + fb.height) happened to equal 0, which masked the bug on full redraws while breaking every partial dirty-rect blit!)
+/// (Note: When y == 0 and h == frameBuffer.height—such as during a full-window WM_PAINT—frameBuffer.height - (0 + frameBuffer.height) happened to equal 0, which masked the bug on full redraws while breaking every partial dirty-rect blit!)
 ///
 //void present_dirty_rect(HDC hdc, Rect r)
 //{
-//    if (!fb.pixels || r.w <= 0 || r.h <= 0)
+//    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
 //        return;
 //
 //    // Clamp to framebuffer bounds
 //    int x = max_int(0, r.x);
 //    int y = max_int(0, r.y);
-//    int w = min_int(fb.width - x, r.w - (x - r.x));
-//    int h = min_int(fb.height - y, r.h - (y - r.y));
+//    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
+//    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
 //    if (w <= 0 || h <= 0)
 //        return;
 //
 //    //// Top-down DIB (negative biHeight) still expects bottom-up YSrc in StretchDIBits
-//    //int src_y = fb.height - (y + h);
+//    //int src_y = frameBuffer.height - (y + h);
 //    int src_y = y;
 //
 //    /*
-//    Google AI: Use int src_y = fb.height - (y + h); with positive h (or src_y = y with negative -h).
+//    Google AI: Use int src_y = frameBuffer.height - (y + h); with positive h (or src_y = y with negative -h).
 //    */
 //
 //    StretchDIBits(
 //        hdc,
 //        x, y, w, h,
 //        x, src_y, w, h,
-//        fb.pixels, &fb.bitmap_info,
+//        frameBuffer.pixels, &frameBuffer.bitmap_info,
 //        DIB_RGB_COLORS, SRCCOPY
 //    );
 //}
 
 void present_dirty_rect(HDC hdc, Rect r)
 {
-    if (!fb.pixels || r.w <= 0 || r.h <= 0)
+    if (!frameBuffer.pixels || r.w <= 0 || r.h <= 0)
         return;
 
     int x = max_int(0, r.x);
     int y = max_int(0, r.y);
-    int w = min_int(fb.width - x, r.w - (x - r.x));
-    int h = min_int(fb.height - y, r.h - (y - r.y));
+    int w = min_int(frameBuffer.width - x, r.w - (x - r.x));
+    int h = min_int(frameBuffer.height - y, r.h - (y - r.y));
     if (w <= 0 || h <= 0)
         return;
 
     // Ensure BITMAPINFOHEADER matches current framebuffer dimensions
-    int dib_height = abs(fb.bitmap_info.bmiHeader.biHeight);
+    int dib_height = abs(frameBuffer.bitmap_info.bmiHeader.biHeight);
     int src_y = dib_height - (y + h);
 
 
@@ -159,8 +163,8 @@ void present_dirty_rect(HDC hdc, Rect r)
         x, src_y,           // Source lower-left in DIB space
         0,                  // First scan line in array
         dib_height,         // Total scan lines in DIB
-        fb.pixels,
-        &fb.bitmap_info,
+        frameBuffer.pixels,
+        &frameBuffer.bitmap_info,
         DIB_RGB_COLORS
     );
 }
@@ -201,7 +205,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 {
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
-    int viewport_h  = fb.height - 70; // Subtract toolbar (34) + status bar (24) + bottom scrollbar (12)
+    int viewport_h  = frameBuffer.height - 70; // Subtract toolbar (34) + status bar (24) + bottom scrollbar (12)
 
     if (ui.show_explorer && ui.mouse_x < ui.explorer_width)
     {
@@ -370,16 +374,16 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 ///
 /// 
 /// 2. Clicking in the Editor Doesn't Mark DirtyKind_Editor (Cursor Won't Redraw)
-/// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DirtyKind_Status, ui.layout.status_bar);, leaving DirtyKind_Cursor / DirtyKind_Editor commented out.
-/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
+/// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DirtyKind_Status, ui.layout.footer);, leaving DirtyKind_Cursor / DirtyKind_Editor commented out.
+/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and present_dirty_rect only blits to_blit (footer). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (frameBuffer) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
 /// 
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
 /// - In WM_LBUTTONDOWN, you manually set ui.active_id = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
 /// - Depending on how vscrollbar_handle_mouse checks ui.active_id on WM_LBUTTONDOWN (e.g., if it checks if (ui.active_id == 0) to initiate a drag and compute drag_offset), pre-setting ui.active_id can either prevent drag_offset from being captured (causing the thumb to jump to the mouse Y) or leave active_id stuck if the user clicked the track instead of the thumb.
 ///
-/// 4. WM_MOUSEWHEEL Uses Hardcoded fb.height - 70 Instead of ui.layout
-/// - int viewport_h = fb.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.editor_view.h and ui.layout.explorer_vscroll.h - (font_state.line_height + 4).
+/// 4. WM_MOUSEWHEEL Uses Hardcoded frameBuffer.height - 70 Instead of ui.layout
+/// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.editor_view.h and ui.layout.explorer_vscroll.h - (font_state.line_height + 4).
 /// - Even more importantly, WM_MOUSEWHEEL allows scrolling + font_state.line_height past the bottom (max_scroll = ... + font_state.line_height), whereas vscrollbar_handle_mouse clamps against ed_content_h and ui.layout.editor_view.h—meaning the scrollbar thumb and wheel scroll have two different max_scroll ceilings.
 ///
 /// 5. WM_LBUTTONUP Doesn't Update ui.mouse_x / ui.mouse_y from lParam
@@ -413,11 +417,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 }
 
 /// Here are the issues that stand out in WinMain:
-/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(fb.width, fb.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DirtyKind_None) block).
+/// - Unmatched GetDC(ui.hwnd) leak: You call HDC hdc = GetDC(ui.hwnd); right after resize_framebuffer(frameBuffer.width, frameBuffer.height) and pass it to init_font_cache, but you never call ReleaseDC(ui.hwnd, hdc) for it (and it gets shadowed by the inner HDC hdc inside the if (ui.dirtyFlags != DirtyKind_None) block).
 /// - 100% CPU busy-spin loop: PeekMessageA in a tight while (running) loop with no Sleep(1) or MsgWaitForMultipleObjects when ui.dirtyFlags == DirtyKind_None pegs a CPU core continuously.
-/// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resize_framebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, fb, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
+/// - Initial WM_SIZE / WM_PAINT race before init_editor(): CreateWindowExA with WS_VISIBLE dispatches WM_SIZE and WM_PAINT synchronously before resize_framebuffer, SET_app_isDark, init_font_cache, and init_editor run. If WindowProc touches editor, frameBuffer, or font_state during creation, it reads uninitialized state (create the window hidden, run your init_* calls, then call ShowWindow(ui.hwnd, nCmdShow)).
 /// - dirtyFlags cleared after vs. before render(): ui.dirtyRect is saved and cleared before render(), whereas ui.dirtyFlags is presumably cleared inside render(). If render() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
-/// - Client area vs. outer window size mismatch: Passing fb.width and fb.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than fb.width x fb.height until WM_SIZE fixes it.
+/// - Client area vs. outer window size mismatch: Passing frameBuffer.width and frameBuffer.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than frameBuffer.width x frameBuffer.height until WM_SIZE fixes it.
 ///
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
 {
@@ -430,12 +434,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     ui.hwnd = CreateWindowExA(
         0, wc.lpszClassName, "Raw C Framebuffer Editor (Consolas)",
         WS_OVERLAPPEDWINDOW | WS_VISIBLE,
-        CW_USEDEFAULT, CW_USEDEFAULT, fb.width, fb.height,
+        CW_USEDEFAULT, CW_USEDEFAULT, frameBuffer.width, frameBuffer.height,
         0, 0, hInstance, 0);
     
     DwmSetWindowAttribute(ui.hwnd, 20, &dark, sizeof(dark)); // 20 = DWMWA_USE_IMMERSIVE_DARK_MODE
 
-    resize_framebuffer(fb.width, fb.height);
+    resize_framebuffer(frameBuffer.width, frameBuffer.height);
     HDC hdc = GetDC(ui.hwnd);
 
     SET_app_isDark();
