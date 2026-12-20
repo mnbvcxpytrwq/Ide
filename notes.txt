@@ -82,7 +82,11 @@ and I'm gonna investigate what it means to be cross platform at a lower level wh
 Like "why can't I just run Visual Studio on any operating system"
 I wanna know the exact line numbers
 
-
+There's not really any reason behind me doing this other than
+I just simply want to know the answer.
+Like I mean THE answer I wanna know everything about how a pixel is shown on my screen
+essentially the lowest level then just go one layer of abstraction above that that immediate
+I wanna know how operating systems do it all and how you cross platformify it all
 
 
 
