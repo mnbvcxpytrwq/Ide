@@ -111,7 +111,7 @@ static void explorer_expand_dir(int index)
     // Copy sorted children into the gap
     memcpy(&explorer.entries[index + 1], children, child_count * sizeof(ExplorerEntry));
     explorer.count += child_count;
-    ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+    ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
     free(children);
 }
 
@@ -123,10 +123,10 @@ static int explorer_hit_test_row(int mx, int my)
 
     int header_h = font_state.line_height + 4;
     Rect list_area = {
-        ui.layout.explorer.explorer_list.x,
-        ui.layout.explorer.explorer_list.y + header_h,
-        ui.layout.explorer.explorer_list.w,
-        ui.layout.explorer.explorer_list.h - header_h
+        ui.layout.explorer.listRect.x,
+        ui.layout.explorer.listRect.y + header_h,
+        ui.layout.explorer.listRect.w,
+        ui.layout.explorer.listRect.h - header_h
     };
 
     if (!point_in_rect(mx, my, list_area))
@@ -162,7 +162,7 @@ static void explorer_collapse_dir(int index)
                     tail_count * sizeof(ExplorerEntry));
         }
         explorer.count -= remove_count;
-        ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+        ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
     }
 
     explorer.entries[index].expanded = false;
@@ -187,7 +187,7 @@ static void explorer_clear(void)
     explorer.selected_index = -1;
     explorer.scroll_top = 0;
 
-    ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+    ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
 static void explorer_add_entry(const char *name, const char *full_path, bool is_dir, int depth)
@@ -208,7 +208,7 @@ static void explorer_add_entry(const char *name, const char *full_path, bool is_
     e->expanded = false;
     e->depth = depth;
 
-    ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+    ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
 void explorer_open_folder(const char *folder_path)
@@ -225,7 +225,7 @@ void explorer_open_folder(const char *folder_path)
         explorer.capacity = count;
     }
 
-    ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+    ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
 void explorer_render(Rect area)
@@ -236,7 +236,7 @@ void explorer_render(Rect area)
     draw_rect(full_panel, 0x001E1E1E);
     draw_rect((Rect){ full_panel.x + full_panel.w - 1, full_panel.y, 1, full_panel.h }, 0x002B2B2B);
 
-    // Don't draw the +Editor header or file list until a folder is chosen
+    // Don't draw the +Editor header or file listRect until a folder is chosen
     if (explorer.root_path[0] == '\0')
         return;
 
@@ -329,13 +329,13 @@ void explorerRender_explicitlyFocused(void)
 
 void explorerLButtonDown(UINT msg)
 {
-    if (point_in_rect_aaa(ui.layout.explorer.explorer_list))
+    if (point_in_rect_aaa(ui.layout.explorer.listRect))
     {
         explorer_received_click();
     }
     else if (ui.showExplorer)
     {
-        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.explorer_vscroll, ui.layout.explorer.exp_content_h, ui.layout.explorer.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
     }
 }
 
@@ -345,28 +345,28 @@ void explorerMouseMove()
 }
 
 void explorerRender(void) {
-    explorer_render(ui.layout.explorer.explorer_list);
-    ui_vscrollbar(1, ui.layout.explorer.explorer_vscroll, ui.layout.explorer.exp_content_h, ui.layout.explorer.exp_list_h, explorer.scroll_top);
+    explorer_render(ui.layout.explorer.listRect);
+    ui_vscrollbar(1, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, explorer.scroll_top);
 }
 
 void explorerLayout(void) {
     if (ui.showExplorer) {
-        ui.layout.explorer.explorer_list = (Rect){0, ui.layout.app_content_y, ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.app_content_h};
-        ui.layout.explorer.explorer_vscroll = (Rect){ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.app_content_y, SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
-        ui.layout.editor.editor_x = ui.explorerWidth;
+        ui.layout.explorer.listRect = (Rect){0, ui.layout.app_content_y, ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.app_content_h};
+        ui.layout.explorer.verticalScroll = (Rect){ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.app_content_y, SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
+        ui.layout.editor.x = ui.explorerWidth;
     }
     else {
-        ui.layout.explorer.explorer_list = (Rect){0};
-        ui.layout.explorer.explorer_vscroll = (Rect){0};
-        ui.layout.editor.editor_x = 0;
+        ui.layout.explorer.listRect = (Rect){0};
+        ui.layout.explorer.verticalScroll = (Rect){0};
+        ui.layout.editor.x = 0;
     }
 
     ui.layout.explorer.area = (Rect){
         0,
-        ui.layout.explorer.explorer_list.y,
+        ui.layout.explorer.listRect.y,
         ui.explorerWidth,
-        ui.layout.explorer.explorer_list.h};
+        ui.layout.explorer.listRect.h};
 
-    ui.layout.explorer.exp_list_h = ui.layout.explorer.explorer_vscroll.h - (font_state.line_height + 4);
-    ui.layout.explorer.exp_content_h = explorer.count * font_state.line_height;
+    ui.layout.explorer.listHeight = ui.layout.explorer.verticalScroll.h - (font_state.line_height + 4);
+    ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }

@@ -31,28 +31,27 @@ typedef struct HeaderIsland {
     Rect buttonSettings;
     Rect checkboxToggleExplorer;
     Rect buttonOpenFolder;
-    Rect btn_action2;
 } HeaderIsland;
 
 typedef struct ExplorerIsland {
     Rect area;
-    Rect explorer_list;
-    Rect explorer_vscroll;
+    Rect listRect;
+    Rect verticalScroll;
 
-    size_t exp_list_h;
-    size_t exp_content_h;
+    size_t listHeight;
+    size_t contentHeight;
 } ExplorerIsland;
 
 typedef struct EditorIsland {
     Rect area;
     Rect gutter;
-    Rect editor_view;
-    Rect editor_vscroll;
-    Rect editor_hscroll;
+    Rect view;
+    Rect verticalScroll;
+    Rect horizontalScroll;
 
-    int editor_x;
-    size_t ed_content_h;
-    size_t ed_content_w;
+    int x;
+    size_t contentHeight;
+    size_t contentWidth;
 } EditorIsland;
 
 typedef struct FooterIsland {
