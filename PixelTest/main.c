@@ -78,8 +78,7 @@ void render(void) {
     ui.mouseClicked = false; // Must happen AFTER buttons are checked!
 }
 
-LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
-{
+LRESULT WindowProc_PAINT(HWND hwnd, UINT msg) {
     PAINTSTRUCT ps;
     HDC hdc = BeginPaint(hwnd, &ps);
     Rect paint_rect = {
@@ -93,27 +92,23 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
     return 0;
 }
 
-LRESULT WindowProc_CLOSE_DESTROY()
-{
+LRESULT WindowProc_CLOSE_DESTROY() {
     running = 0;
     PostQuitMessage(0);
     return 0;
 }
 
-LRESULT WindowProc_SIZE(LPARAM lParam)
-{
+LRESULT WindowProc_SIZE(LPARAM lParam) {
     resizeFramebuffer(LOWORD(lParam), HIWORD(lParam));
     layout();
     return 0;
 }
 
-LRESULT WindowProc_KEYDOWN(WPARAM wParam)
-{
+LRESULT WindowProc_KEYDOWN(WPARAM wParam) {
     bool ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     bool shift = (GetKeyState(VK_SHIFT)   & 0x8000) != 0;
 
-    switch (ui.focus.focusContextKind)
-    {
+    switch (ui.focus.focusContextKind) {
         case FocusContextKind_Editor:
             return editorKeyDown(wParam, ctrl);
         case FocusContextKind_Explorer:
@@ -125,14 +120,12 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam)
     return 0;
 }
 
-LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
-{
+LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
     int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
 
-    if (ui.showExplorer && ui.mouseX < ui.explorerWidth)
-    {
+    if (ui.showExplorer && ui.mouseX < ui.explorerWidth) {
         explorer.scroll_top -= scroll_step;
 
         int explorer_list_h = viewport_h - (font_state.line_height + 4); // Subtract "+Folder" header
@@ -143,8 +136,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam)
 
         mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
     }
-    else
-    {
+    else {
         editor.scroll_top -= scroll_step;
 
         int max_scroll = (editor.line_ends_count * font_state.line_height) - viewport_h + font_state.line_height;
@@ -171,8 +163,7 @@ LRESULT WindowProc_CHAR(WPARAM wParam)
 
 LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
 {
-    switch (ui.activeId)
-    {
+    switch (ui.activeId) {
         case DragKind_Explorer_VerticalScroll:
             if (ui.showExplorer) {
                 vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
@@ -189,18 +180,14 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
     }
 }
 
-LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO()
-{
-    if (point_in_rect_aaa(ui.layout.editor_area))
-    {
+LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
+    if (point_in_rect_aaa(ui.layout.editor_area)) {
         editorMouseMove();
     }
-    else if (point_in_rect_aaa(ui.layout.explorer_area))
-    {
+    else if (point_in_rect_aaa(ui.layout.explorer_area)) {
         explorerMouseMove();
     }
-    else
-    {
+    else {
         headerMouseMove();
     }
 
@@ -212,35 +199,29 @@ LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam)
     ui.mouseX = GET_X_LPARAM(lParam);
     ui.mouseY = GET_Y_LPARAM(lParam);
 
-    if (ui.activeId)
-    {
+    if (ui.activeId) {
         return WindowProc_MOUSEMOVE_activeId(msg);
     }
-    else
-    {
+    else {
         return WindowProc_MOUSEMOVE_NOactiveIdNO(msg);
     }
 }
 
-LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam)
-{
+LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
     ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
     ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     ui.mouseDown = true;
     ui.mouseClicked = true;
 
-    if (point_in_rect_aaa(ui.layout.editor_area))
-    {
+    if (point_in_rect_aaa(ui.layout.editor_area)) {
         setEditorAsFocusContext();
         editorLButtonDown(hwnd, msg);
     }
-    else if (point_in_rect_aaa(ui.layout.explorer_area))
-    {
+    else if (point_in_rect_aaa(ui.layout.explorer_area)) {
         setExplorerAsFocusContext();
         explorerLButtonDown(msg);
     }
-    else
-    {
+    else {
         setHeaderAsFocusContext();
         headerLButtonDown(hwnd);
     }
@@ -248,25 +229,20 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam)
     return 0;
 }
 
-LRESULT WindowProc_LBUTTONUP(UINT msg)
-{
-    if (ui.activeId)
-    {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
-        {
+LRESULT WindowProc_LBUTTONUP(UINT msg) {
+    if (ui.activeId) {
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
         }
         hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
 
-        if (ui.showExplorer)
-        {
+        if (ui.showExplorer) {
             vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
         }
     }
 
     // l-button-up still runs nonId after handling the id (contrary to l-button-down)
-    if (ui.activeId != 0)
-    {
+    if (ui.activeId != 0) {
         ReleaseCapture();
         ui.activeId = 0;
     }
@@ -280,12 +256,6 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
 /// 1. Horizontal Scrolling Never Re-Decodes Lines (new_decodeLineTokens isn't called)
 /// - In WM_MOUSEMOVE, WM_LBUTTONDOWN, and WM_LBUTTONUP, hscrollbar_handle_mouse(...) updates editor.scroll_left, but nothing calls scroll_determine_scrolled_into_view() or new_decodeLineTokens(...).
 /// - Because your new decoder clips tokens to [firstVisibleCol, lastVisibleCol] based on scrollLeft, dragging the horizontal scrollbar will scroll horizontally into blank space until a vertical scroll happens.
-///
-/// 
-/// 2. Clicking in the Editor Doesn't Mark DirtyKind_Editor (Cursor Won't Redraw)
-/// - In WM_LBUTTONDOWN inside ui.layout.editor_view, you update editor.cursor_line and editor.cursor_column, and call mark_dirty(DirtyKind_Status, ui.layout.footer);, leaving DirtyKind_Cursor / DirtyKind_Editor commented out.
-/// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and presentDirtyRect only blits to_blit (footer). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (frameBuffer) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
-/// 
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.activeId = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
 /// - In WM_LBUTTONDOWN, you manually set ui.activeId = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
@@ -298,10 +268,8 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
 /// 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
 /// - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
 ///
-LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
-{
-    switch (msg)
-    {
+LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    switch (msg) {
         case WM_CLOSE:
         case WM_DESTROY:
             return WindowProc_CLOSE_DESTROY();
@@ -360,8 +328,7 @@ void presentDirtyRect(HDC hdc, Rect r) {
 /// - dirtyFlags cleared after vs. before render(): ui.dirtyRect is saved and cleared before render(), whereas ui.dirtyFlags is presumably cleared inside render(). If render() sets or leaves any flag or if WM_PAINT doesn't validate the client area (BeginPaint/EndPaint), WM_PAINT will keep firing endlessly.
 /// - Client area vs. outer window size mismatch: Passing frameBuffer.width and frameBuffer.height directly to CreateWindowExA sets the outer window size (including borders and title bar), making the client area smaller than frameBuffer.width x frameBuffer.height until WM_SIZE fixes it.
 ///
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow)
-{
+int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nCmdShow) {
     WNDCLASSA wc = {0};
     wc.lpfnWndProc = WindowProc;
     wc.hInstance = hInstance;
@@ -388,17 +355,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
     ui.focus.focusContextKind = FocusContextKind_Header;
 
-    while (running)
-    {
+    while (running) {
         MSG msg;
-        while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE))
-        {
+        while (PeekMessageA(&msg, 0, 0, 0, PM_REMOVE)) {
             TranslateMessage(&msg);
             DispatchMessageA(&msg);
         }
 
-        if (ui.dirtyFlags != DirtyKind_None)
-        {
+        if (ui.dirtyFlags != DirtyKind_None) {
             Rect to_blit = ui.dirtyRect;
             ui.dirtyRect = (Rect){0};
 
