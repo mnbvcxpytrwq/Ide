@@ -134,7 +134,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
         if (explorer.scroll_top < 0) explorer.scroll_top = 0;
         if (explorer.scroll_top > max_scroll) explorer.scroll_top = max_scroll;
 
-        mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
+        mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
     }
     else {
         editor.scroll_top -= scroll_step;
@@ -166,7 +166,7 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
     switch (ui.activeId) {
         case DragKind_Explorer_VerticalScroll:
             if (ui.showExplorer) {
-                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
             }
             return 0;
         case DragKind_Editor_VerticalScroll:
@@ -184,7 +184,7 @@ LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
     if (point_in_rect_aaa(ui.layout.editor.area)) {
         editorMouseMove();
     }
-    else if (point_in_rect_aaa(ui.layout.explorer_area)) {
+    else if (point_in_rect_aaa(ui.layout.explorer.area)) {
         explorerMouseMove();
     }
     else {
@@ -217,7 +217,7 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
         setEditorAsFocusContext();
         editorLButtonDown(hwnd, msg);
     }
-    else if (point_in_rect_aaa(ui.layout.explorer_area)) {
+    else if (point_in_rect_aaa(ui.layout.explorer.area)) {
         setExplorerAsFocusContext();
         explorerLButtonDown(msg);
     }
@@ -237,7 +237,7 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
         hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
 
         if (ui.showExplorer) {
-            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
         }
     }
 

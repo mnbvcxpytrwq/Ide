@@ -385,7 +385,7 @@ void headerLButtonDown(HWND hwnd)
         {
             SetWindowTextA(hwnd, folder_path);
             explorer_open_folder(folder_path);
-            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
         }
     }
 }

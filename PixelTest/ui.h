@@ -34,6 +34,12 @@ typedef struct HeaderIsland {
     Rect btn_action2;
 } HeaderIsland;
 
+typedef struct ExplorerIsland {
+    Rect area;
+    Rect explorer_list;
+    Rect explorer_vscroll;
+} ExplorerIsland;
+
 typedef struct EditorIsland {
     Rect area;
     Rect gutter;
@@ -49,18 +55,14 @@ typedef struct FooterIsland {
 typedef struct EditorLayout {
     HeaderIsland header;
     EditorIsland editor;
-
+    ExplorerIsland explorer;
     FooterIsland footer;
     
     int content_y;
     int content_h;
     int editor_x;
     
-    Rect explorer_list;
-    Rect explorer_vscroll;
-    
     Rect app_area;
-    Rect explorer_area;
 
     size_t exp_list_h;
     size_t exp_content_h;

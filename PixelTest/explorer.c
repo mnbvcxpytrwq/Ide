@@ -123,10 +123,10 @@ static int explorer_hit_test_row(int mx, int my)
 
     int header_h = font_state.line_height + 4;
     Rect list_area = {
-        ui.layout.explorer_list.x,
-        ui.layout.explorer_list.y + header_h,
-        ui.layout.explorer_list.w,
-        ui.layout.explorer_list.h - header_h
+        ui.layout.explorer.explorer_list.x,
+        ui.layout.explorer.explorer_list.y + header_h,
+        ui.layout.explorer.explorer_list.w,
+        ui.layout.explorer.explorer_list.h - header_h
     };
 
     if (!point_in_rect(mx, my, list_area))
@@ -300,12 +300,12 @@ void explorer_received_click(void)
                 explorer_collapse_dir(row);
             else
                 explorer_expand_dir(row);
-            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
         }
         else
         {
             editor_load_file(explorer.entries[row].full_path);
-            mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
+            mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
             mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
             mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
@@ -324,18 +324,18 @@ void setExplorerAsFocusContext(void)
 
 void explorerRender_explicitlyFocused(void)
 {
-    draw_rect_outline(ui.layout.explorer_area, 0x00D946EF, 2);
+    draw_rect_outline(ui.layout.explorer.area, 0x00D946EF, 2);
 }
 
 void explorerLButtonDown(UINT msg)
 {
-    if (point_in_rect_aaa(ui.layout.explorer_list))
+    if (point_in_rect_aaa(ui.layout.explorer.explorer_list))
     {
         explorer_received_click();
     }
     else if (ui.showExplorer)
     {
-        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
     }
 }
 
@@ -345,28 +345,28 @@ void explorerMouseMove()
 }
 
 void explorerRender(void) {
-    explorer_render(ui.layout.explorer_list);
-    ui_vscrollbar(1, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, explorer.scroll_top);
+    explorer_render(ui.layout.explorer.explorer_list);
+    ui_vscrollbar(1, ui.layout.explorer.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, explorer.scroll_top);
 }
 
 void explorerLayout(void) {
     if (ui.showExplorer) {
-        ui.layout.explorer_list = (Rect){0, ui.layout.content_y, ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_h};
-        ui.layout.explorer_vscroll = (Rect){ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
+        ui.layout.explorer.explorer_list = (Rect){0, ui.layout.content_y, ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_h};
+        ui.layout.explorer.explorer_vscroll = (Rect){ui.explorerWidth - SCROLLBAR_SIZE, ui.layout.content_y, SCROLLBAR_SIZE, ui.layout.content_h - SCROLLBAR_SIZE};
         ui.layout.editor_x = ui.explorerWidth;
     }
     else {
-        ui.layout.explorer_list = (Rect){0};
-        ui.layout.explorer_vscroll = (Rect){0};
+        ui.layout.explorer.explorer_list = (Rect){0};
+        ui.layout.explorer.explorer_vscroll = (Rect){0};
         ui.layout.editor_x = 0;
     }
 
-    ui.layout.explorer_area = (Rect){
+    ui.layout.explorer.area = (Rect){
         0,
-        ui.layout.explorer_list.y,
+        ui.layout.explorer.explorer_list.y,
         ui.explorerWidth,
-        ui.layout.explorer_list.h};
+        ui.layout.explorer.explorer_list.h};
 
-    ui.layout.exp_list_h = ui.layout.explorer_vscroll.h - (font_state.line_height + 4);
+    ui.layout.exp_list_h = ui.layout.explorer.explorer_vscroll.h - (font_state.line_height + 4);
     ui.layout.exp_content_h = explorer.count * font_state.line_height;
 }
