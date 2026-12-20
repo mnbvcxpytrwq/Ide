@@ -10,7 +10,7 @@
 #include "ui.h"
 #include "settings.h"
 
-struct EditorState editor = {0}; // Zero-initializes all fields and pointers to 0/NULL
+struct EditorState editor = {.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
 
 VoidCallbackFn decode_when_opening_file_callback = NULL;
 
@@ -73,6 +73,7 @@ void edi_finalizeEdit(void) {
     editor.editLength = 0;
     editor.editEventCountOccurred = 0;
     editor.editEventCountDrawn = 0;
+    editor.editId++;
 }
 
 int get_gutter_width(void)
@@ -126,10 +127,14 @@ void editor_editEvent_insert_rendering(char ch) {
     if (editLine->editId != editor.editId) {
         // TODO: This feels "slightly" awkward cause it felt like I shoulda gotten the right side syntax highlighting but I know the underlying decode result so it makes sense that I got the left. But since the left is a whitespace it's just awkward feeling.
         // Also it only worked for a single keypress relax buddy k I gotta see what's going on
+
+        // TODO: Type 2 characters at the end of a line causes segmentation fault question mark?
+
         forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
     }
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
     editLine->line = line;
+    editLine->editId = editor.editId;
 
     int tokenIndex = 0;
     Token* token = NULL;
@@ -181,7 +186,6 @@ void editor_editEvent_insert(char ch) {
         editor.editLine = editor.cursor_line;
         editor.editColumn = editor.cursor_column;
         editor.editPosition = getPositionIndex_cursor();
-        editor.editId++;
     }
 
     edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);
