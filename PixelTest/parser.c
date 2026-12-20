@@ -311,6 +311,177 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
                 break;
             }
             break;
+        case 2090090846U: // "auto"
+            if (span_equals(tokenPtr, length, "auto", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_AutoKeywordToken;
+            }
+            break;
+        case 2090147939U: // "char"
+            if (span_equals(tokenPtr, length, "char", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_CharKeywordToken;
+            }
+            break;
+        case 5863320U: // "do"
+            if (span_equals(tokenPtr, length, "do", 2))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_DoKeywordToken;
+                flagControlKeyword = true;
+            }
+            break;
+        case 4181547808U: // "double"
+            if (span_equals(tokenPtr, length, "double", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_DoubleKeywordToken;
+            }
+            break;
+        case 2090227002U: // "enum"
+            if (span_equals(tokenPtr, length, "enum", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_EnumKeywordToken;
+            }
+            break;
+        case 4231324027U: // "extern"
+            if (span_equals(tokenPtr, length, "extern", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_ExternKeywordToken;
+            }
+            break;
+        case 259121563U: // "float"
+            if (span_equals(tokenPtr, length, "float", 5))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_FloatKeywordToken;
+            }
+            break;
+        case 2090299934U: // "goto"
+            if (span_equals(tokenPtr, length, "goto", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_GotoKeywordToken;
+                flagControlKeyword = true;
+            }
+            break;
+        case 80755812U: // "inline"
+            if (span_equals(tokenPtr, length, "inline", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_InlineKeywordToken;
+            }
+            break;
+        case 193495088U: // "int"
+            if (span_equals(tokenPtr, length, "int", 3))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_IntKeywordToken;
+            }
+            break;
+        case 2090479413U: // "long"
+            if (span_equals(tokenPtr, length, "long", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_LongKeywordToken;
+            }
+            break;
+        case 128876170U: // "register"
+            if (span_equals(tokenPtr, length, "register", 8))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_RegisterKeywordToken;
+            }
+            break;
+        case 611498037U: // "restrict"
+            if (span_equals(tokenPtr, length, "restrict", 8))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_RestrictKeywordToken;
+            }
+            break;
+        case 274395349U: // "short"
+            if (span_equals(tokenPtr, length, "short", 5))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_ShortKeywordToken;
+            }
+            break;
+        case 466005599U: // "signed"
+            if (span_equals(tokenPtr, length, "signed", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_SignedKeywordToken;
+            }
+            break;
+
+        case 466678933U: // "sizeof"
+            if (span_equals(tokenPtr, length, "sizeof", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_SizeofKeywordToken;
+            }
+            break;
+        case 478841773U: // "static"
+            if (span_equals(tokenPtr, length, "static", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_StaticKeywordToken;
+            }
+            break;
+        case 479453610U: // "struct"
+            if (span_equals(tokenPtr, length, "struct", 6))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_StructKeywordToken;
+            }
+            break;
+        case 126298742U: // "typedef"
+            if (span_equals(tokenPtr, length, "typedef", 7))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_TypedefKeywordToken;
+            }
+            break;
+        case 276976174U: // "union"
+            if (span_equals(tokenPtr, length, "union", 5))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_UnionKeywordToken;
+            }
+            break;
+        case 2637650274U: // "unsigned"
+            if (span_equals(tokenPtr, length, "unsigned", 8))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_UnsignedKeywordToken;
+            }
+            break;
+        case 2090838615U: // "void"
+            if (span_equals(tokenPtr, length, "void", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_VoidKeywordToken;
+            }
+            break;
+        case 3314915109U: // "volatile"
+            if (span_equals(tokenPtr, length, "volatile", 8))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_VolatileKeywordToken;
+            }
+            break;
+        case 2090120081U: // "bool"
+            if (span_equals(tokenPtr, length, "bool", 4))
+            {
+                styleId = TokenColorKind_Keyword;
+                syntaxKind = SyntaxKind_BoolKeywordToken;
+            }
+            break;
         default:
             break;
     }
