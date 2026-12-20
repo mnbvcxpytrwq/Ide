@@ -97,6 +97,8 @@ struct EditorState {
     /// The complexity of which seems feasible but given the current moment in time I believe
     /// the complexity is not yet of concern.
     /// So I'm gonna just read the entire line rather than an insertion trying to edit visibleLines directly.
+    /// (I realize after looking at this for more than an hour further that the decoder is doing things like dropping indentation even in view and possible "trailing between colored tokens" idk I'm not touching this yet)
+    /// 
     CachedLine* editLines;
 
     EditKind editKind;
