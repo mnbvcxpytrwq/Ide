@@ -132,16 +132,15 @@ bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int c
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
 bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 
-
-void headerLButtonDown(HWND hwnd);
-void setHeaderAsFocusContext(void);
-
-void headerMouseMove();
-
 void headerLayout(void);
 void headerRender(void);
 void headerRender_explicitlyFocused(void);
+void setHeaderAsFocusContext(void);
+void headerLButtonDown(HWND hwnd);
+void headerMouseMove();
 
 void footerLayout(void);
 void footerRender(void);
 void footerRender_explicitlyFocused(void);
+void setFooterAsFocusContext(void);
+void footerLButtonDown(HWND hwnd);

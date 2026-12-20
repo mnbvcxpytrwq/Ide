@@ -397,7 +397,20 @@ void setHeaderAsFocusContext(void)
     
     ui.focus.focusContextKind = FocusContextKind_Header;
     ui.focus.focusTarget = 0;
-    mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
+    mark_dirty(DirtyKind_Focus, ui.layout.app_area);
+}
+
+void footerLButtonDown(HWND hwnd) {
+    
+}
+
+void setFooterAsFocusContext(void) {
+    if (ui.focus.focusContextKind == FocusContextKind_Footer)
+        return;
+    
+    ui.focus.focusContextKind = FocusContextKind_Footer;
+    ui.focus.focusTarget = 0;
+    mark_dirty(DirtyKind_Focus, ui.layout.app_area);
 }
 
 void headerMouseMove()
@@ -423,8 +436,7 @@ void headerRender(void) {
     ui_button(ui.layout.header.btn_action2, "FusRoDah");
 }
 
-void headerRender_explicitlyFocused(void)
-{
+void headerRender_explicitlyFocused(void) {
     draw_rect_outline(ui.layout.header.area, 0x00D946EF, 2);
 }
 
@@ -441,5 +453,5 @@ void footerRender(void) {
 }
 
 void footerRender_explicitlyFocused(void) {
-
+    draw_rect_outline(ui.layout.footer.area, 0x00D946EF, 2);
 }

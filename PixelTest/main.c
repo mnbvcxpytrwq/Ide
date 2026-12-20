@@ -221,9 +221,13 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
         setExplorerAsFocusContext();
         explorerLButtonDown(msg);
     }
-    else {
+    else if (point_in_rect_aaa(ui.layout.header.area)) {
         setHeaderAsFocusContext();
         headerLButtonDown(hwnd);
+    }
+    else if (point_in_rect_aaa(ui.layout.footer.area)) {
+        setFooterAsFocusContext();
+        footerLButtonDown(hwnd);
     }
     
     return 0;

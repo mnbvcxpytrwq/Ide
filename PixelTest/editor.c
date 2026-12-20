@@ -930,7 +930,7 @@ void setEditorAsFocusContext(void)
     
     ui.focus.focusContextKind = FocusContextKind_Editor;
     ui.focus.focusTarget = 0;
-    mark_dirty(DirtyKind_Focus, (Rect){0, 0, frameBuffer.width, frameBuffer.height});
+    mark_dirty(DirtyKind_Focus, ui.layout.app_area);
 }
 
 void editorRender_explicitlyFocused(void)
