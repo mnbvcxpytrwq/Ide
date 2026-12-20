@@ -123,6 +123,7 @@ void editor_editEvent_insert_rendering(char ch) {
         TODO(); // The line of text is not vertically within view.
     }
 
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
     EditLine* editLine = &editor.editLines[ringBufferIndex];
     if (editLine->editId != editor.editId) {
         // TODO: This feels "slightly" awkward cause it felt like I shoulda gotten the right side syntax highlighting but I know the underlying decode result so it makes sense that I got the left. But since the left is a whitespace it's just awkward feeling.
@@ -131,10 +132,10 @@ void editor_editEvent_insert_rendering(char ch) {
         // TODO: Type 2 characters at the end of a line causes segmentation fault question mark?
 
         forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[ringBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.editId;
     }
-    CachedLine* line = &editor.visibleLines[ringBufferIndex];
-    editLine->line = line;
-    editLine->editId = editor.editId;
 
     int tokenIndex = 0;
     Token* token = NULL;
