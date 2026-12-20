@@ -55,12 +55,12 @@ typedef struct CachedLine {
 
 /// @brief Ring buffer indexed
 /// This struct contains "only the visible text" similar to CachedLine, but it is less strict about what "visible" means.
-/// That is to say, ever visible and occupied column equates to 1 char in a token. (whereas lots of whitespace is skipped for CachedLine)
+/// That is to say, every visible and occupied column equates to 1 char in a token. (whereas lots of whitespace is skipped for CachedLine)
+///
+/// Write back into the visibleLines list the EditLine.line so you fake out the visible text to be with insertions and the scroll logic won't even think anything of it.
 typedef struct EditLine {
     uint32_t editId;
-    Token* tokens;
-    int tokensCount;
-    int tokensCapacity;
+    CachedLine* line;
 } EditLine;
 
 struct EditorState {
