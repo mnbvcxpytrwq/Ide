@@ -228,11 +228,11 @@ BOOL scrollbarIdDoesCapture(int id)
 {
     switch (id)
     {
-        case DRAG_EXPLORER_VSCROLL:
+        case DragKind_Explorer_VerticalScroll:
             return false;
-        case DRAG_EDITOR_VSCROLL:
+        case DragKind_Editor_VerticalScroll:
             return true;
-        case DRAG_EDITOR_HSCROLL:
+        case DragKind_Editor_HorizontalScroll:
             return true;
         default:
             return false;

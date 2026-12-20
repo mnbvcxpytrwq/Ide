@@ -250,18 +250,18 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
 {
     switch (ui.active_id)
     {
-        case DRAG_EXPLORER_VSCROLL:
+        case DragKind_Explorer_VerticalScroll:
             if (ui.show_explorer) {
-                vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
             }
             return 0;
-        case DRAG_EDITOR_VSCROLL:
-            if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
+        case DragKind_Editor_VerticalScroll:
+            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
-        case DRAG_EDITOR_HSCROLL:
-            hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+        case DragKind_Editor_HorizontalScroll:
+            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -329,15 +329,15 @@ LRESULT WindowProc_LBUTTONUP(UINT msg)
 {
     if (ui.active_id)
     {
-        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/))
         {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
 
         if (ui.show_explorer)
         {
-            vscrollbar_handle_mouse(DRAG_EXPLORER_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);
         }
     }
 
@@ -379,8 +379,8 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg)
 /// - In WinMain, render() only runs when ui.dirtyFlags != DirtyKind_None and present_dirty_rect only blits to_blit (status_bar). Your InvalidateRect(hwnd, NULL, FALSE) calls trigger WM_PAINT, which blits the stale framebuffer (fb) without calling render()—so clicking to move the cursor updates the status bar, but the cursor in the editor view won't visually move until something else dirties DirtyKind_Editor.
 /// 
 /// 
-/// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DRAG_EDITOR_VSCROLL Before vscrollbar_handle_mouse
-/// - In WM_LBUTTONDOWN, you manually set ui.active_id = DRAG_EDITOR_VSCROLL; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
+/// 3. WM_LBUTTONDOWN -> ui.layout.editor_vscroll Sets ui.active_id = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
+/// - In WM_LBUTTONDOWN, you manually set ui.active_id = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
 /// - Depending on how vscrollbar_handle_mouse checks ui.active_id on WM_LBUTTONDOWN (e.g., if it checks if (ui.active_id == 0) to initiate a drag and compute drag_offset), pre-setting ui.active_id can either prevent drag_offset from being captured (causing the thumb to jump to the mouse Y) or leave active_id stuck if the user clicked the track instead of the thumb.
 ///
 /// 4. WM_MOUSEWHEEL Uses Hardcoded fb.height - 70 Instead of ui.layout

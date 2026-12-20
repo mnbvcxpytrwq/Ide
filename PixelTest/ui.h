@@ -86,10 +86,10 @@ typedef struct {
 extern UIState ui;
 
 typedef enum {
-    DRAG_EXPLORER_VSCROLL = 1,
-    DRAG_EDITOR_VSCROLL = 2,
-    DRAG_EDITOR_HSCROLL = 3,
-} DRAG_IDS;
+    DragKind_Explorer_VerticalScroll = 1,
+    DragKind_Editor_VerticalScroll = 2,
+    DragKind_Editor_HorizontalScroll = 3,
+} DragKind;
 
 typedef struct {
     bool valid;

@@ -571,7 +571,7 @@ void render_scrollbars_editor(int editor_x, int content_y, int content_h, Rect e
 {
     // 2. Editor right scrollbar (uses ui.layout.editor_vscroll directly)
     int prev_scroll_top = editor.scroll_top;
-    ui_vscrollbar(DRAG_EDITOR_VSCROLL, ui.layout.editor_vscroll, ui.layout.ed_content_h, editorView.h, editor.scroll_top);
+    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor_vscroll, ui.layout.ed_content_h, editorView.h, editor.scroll_top);
     if (editor.scroll_top != prev_scroll_top)
     {
         decode_when_opening_file_callback();
@@ -980,13 +980,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor_vscroll))
     {
-        if (vscrollbar_handle_mouse(DRAG_EDITOR_VSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DRAG_EDITOR_HSCROLL, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouse_x, ui.mouse_y, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, hwnd))
     {
 
     }

@@ -1,6 +1,6 @@
 #include "util.h"
 
-void edi_throwException(ExceptionKind_ exceptionKind) {
+void edi_throwException(ExceptionKind exceptionKind) {
     // TODO: ??? somehow this will work one day
 }
 
