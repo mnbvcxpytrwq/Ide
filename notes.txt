@@ -79,7 +79,8 @@ I'm gonna melanie martinez copy cat so hard
 It's gonna be written in C
 and I'm gonna investigate what it means to be cross platform at a lower level where it isn't just kinda "done for you"
 
-
+Like "why can't I just run Visual Studio on any operating system"
+I wanna know the exact line numbers
 
 
 
