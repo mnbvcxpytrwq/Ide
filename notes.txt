@@ -100,7 +100,17 @@ JIT'ing I guess or something idk it's an idea.
 Like if there are limitations to native assemblies that we currently create.
 Could AI bridge that and fill all the gaps to make it actually just the norm instead of a virtual machine.
 
+====
 
+"I download one JVM and then can run anything"
+"you download the AI that does the native code generation and then can run anything"
+
+it's equivalent but without the JIT overhead.
+
+And then you don't have native specificity issues.
+
+You literally could click the app to run it, and then immediately one time generate native assemblies you even are
+distributing a non-native app and then it just generates immediately
 
 
 
