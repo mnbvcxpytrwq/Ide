@@ -14,6 +14,8 @@ struct EditorState editor = {0}; // Zero-initializes all fields and pointers to 
 
 VoidCallbackFn decode_when_opening_file_callback = NULL;
 
+void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
+
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
 static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len)
 {
@@ -114,13 +116,17 @@ static inline int toRingBufferIndex(int lineIndex) {
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scroll_left > 0) { TODO(); }
 
+    
     int ringBufferIndex = toRingBufferIndex(editor.editLine);
+
+
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
     EditLine* editLine = &editor.editLines[ringBufferIndex];
     if (editLine->editId != editor.editId) {
         forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
     }
-    CachedLine* line = editLine->line;
+    //CachedLine* line = editLine->line;
     //CachedLine* line = &editor.visibleLines[ringBufferIndex];
     //if (ringBufferIndex) {
 //

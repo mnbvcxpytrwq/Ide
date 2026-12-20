@@ -110,7 +110,7 @@ struct EditorState {
     /// So I'm gonna just read the entire line rather than an insertion trying to edit visibleLines directly.
     /// (I realize after looking at this for more than an hour further that the decoder is doing things like dropping indentation even in view and possible "trailing between colored tokens" idk I'm not touching this yet)
     /// 
-    CachedLine* editLines;
+    EditLine* editLines;
 
     EditKind editKind;
     uint32_t editPosition;

@@ -558,6 +558,91 @@ Windows doesn't miss the guard page.
 
 Are you curious how Windows virtual memory commits stack pages behind the scenes, or would you like to look at optimizing another hot path in your rendering or lexer loop?
 
+==========
+
+>
+(explanation of the prompt start)
+2 images 'public class JavaScriptT...'
+and the decoded tokens (the lengths of each one)
+it is tokens[0] is 12
+tokens[1] is 25
+
+"public class " would be a length of 13 so this means the decoder didn't include the space after "class" for the first token.
+
+But it didn't include it for the second token either because the first letter of the second token is "J"
+
+Thus it skipped a whitespace that came between those two points.
+(explanation of the prompt end)
+
+Yeah I do see that token[0] is a length of 12. It drops the ' ' and that's why it failed earlier. You said this I just couldn't really see it for myself. But the length says it.
+
+I know how to do it then.
+
+Because you want as much text to be skipped when scrolling.
+
+Thus on edit, I re-decode the 'CachedLine' with horizontal culling BUT, I do not discard any whitespace if it is within that visible horizontal space.
+
+I use:
+
+typedef struct EditLine {
+    uint32_t editId;
+    CachedLine* line;
+} EditLine;
+
+so I can track the 'EditLine* editLines;'
+
+This is ringBufferIndex based as well just like 'CachedLine* visibleLines;'
+
+but when editing if you are batching an edit you can know you already decoded for editing the respective CachedLine because the editId is equal to the current pending edit that you're batching into.
+
+
+
+
+<
+That's a clean, smart design—keeping the fast whitespace-skipping path for scrolling while lazily decoding a dense, whitespace-preserving CachedLine once per editId batch gives
+you the best of both worlds.
+
+Those debugger numbers (line->tokens[0].textLength = 12 for "public class" and line->tokens[1].textLength = 25 for "JavaScriptTranspilerClass") confirm the 1-space gap at column 12 completely.
+
+
+Two Things to Watch Out For with EditLine
+
+1. Invalidating editId when scrolling or moving lines:
+Because editLines is indexed by ringBufferIndex, a slot that belonged to line 10 during editId = 5 could be reused for line 50 if the user scrolls while editId is still 5
+(or if a multi-line edit touches multiple lines in the same batch). Storing int lineIndex; alongside uint32_t editId; inside EditLine guarantees you never accidentally mutate
+a recycled ring-buffer slot from a different line:
+```c
+typedef struct EditLine {
+    uint32_t editId;
+    int lineIndex;
+    CachedLine* line;
+} EditLine;
+```
+
+Then your check is simply:
+```c
+if (editLine->editId != editor.currentEditId || editLine->lineIndex != editor.cursor_line) {
+    // Decode dense line (keeping whitespace inside [firstVisibleCol, lastVisibleCol))
+    editLine->editId = editor.currentEditId;
+    editLine->lineIndex = editor.cursor_line;
+}
+```
+
+2. Keep CachedLine by value instead of a pointer (optional):
+Unless editLine->line points straight into &editor.visibleLines[ringBufferIndex], storing CachedLine line;
+directly inside EditLine avoids an extra pointer indirection and keeps its pooled Token buffers self-contained.
+(If it does point to &editor.visibleLines[ringBufferIndex], you don't even need a separate Token pool for editLines—the dense decode just overwrites that slot in visibleLines in place!)
+
+How the Dense Edit Decode Simplifies Everything
+
+When editId doesn't match and you do that one-time dense decode for the active line:
+• Keep leading indentation (from firstVisibleCol onward) and all spaces/tabs inside Token.text instead of skipping or trimming them.
+• Every visible column in [firstVisibleCol, lastVisibleCol) is now covered contiguously by a Token with zero gaps.
+• Subsequent keystrokes in the same editId batch can insert directly into token->text at goalColumn - token->column with zero boundary surprises.
+
+Does EditLine.line point directly into editor.visibleLines[ringBufferIndex] so the renderer draws the edited tokens immediately without copying,
+or are you keeping a separate CachedLine pool for editLines?
+
 
 
 
