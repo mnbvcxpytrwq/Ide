@@ -41,9 +41,26 @@ Practical Breakdown for Your C Text Editor
 
 Are you trying to decide which type to use for a specific struct or buffer in your editor (like line offsets, framebuffer indexing, or cursor positions)? If you share the snippet or struct, I can help pick the safest types and check for signed/unsigned conversion traps.
 
+=====
+
+I weighed 219.0 lbs on the dot yesterday.
+
+Food is:
+
+Breakfast:
+----------
+1 lb of 98% fat free ground chicken (I cook this fresh each time)
+1 ben's original 90 second microwaveable (basmati rice pref otherwise jasmine rice otherwise anything "rice" of similar macros)
+1 "spoonful of skippy chunky peanut butter" whatever that means, it means something to me cuz I take a spoon and then I scoop one time some peanut butter out and it always is kinda the same size so
 
 
+Lunch or Dinner:
+----------------
+1 lb of 98% fat free ground chicken (I cook this fresh each time)
+1 ben's original 90 second microwaveable (basmati rice pref otherwise jasmine rice otherwise anything "rice" of similar macros)
+1 "spoonful of skippy chunky peanut butter" whatever that means, it means something to me cuz I take a spoon and then I scoop one time some peanut butter out and it always is kinda the same size so
 
+That's it
 
 
 
