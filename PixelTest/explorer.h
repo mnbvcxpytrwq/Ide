@@ -32,3 +32,6 @@ void renderExplorerFocused(void);
 void explorerLButtonDown(UINT msg);
 
 void explorerMouseMove();
+
+void explorerRender(void);
+void explorerLayout(void);

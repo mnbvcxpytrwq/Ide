@@ -1085,3 +1085,7 @@ LRESULT editorEventChar(WPARAM wParam) {
         // TODO: this
     }
 }
+
+void editorRender(void) {
+    
+}

@@ -113,3 +113,6 @@ void headerLButtonDown(HWND hwnd);
 void setHeaderAsFocusContext(void);
 
 void headerMouseMove();
+
+void headerRender(void);
+void headerLayout(void);

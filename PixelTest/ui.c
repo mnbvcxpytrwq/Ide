@@ -420,3 +420,11 @@ void headerMouseMove()
 {
 
 }
+
+void headerRender(void) {
+    
+}
+
+void headerLayout(void) {
+
+}
