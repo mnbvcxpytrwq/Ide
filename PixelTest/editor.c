@@ -111,6 +111,16 @@ static inline int toRingBufferIndex(int lineIndex) {
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
 
+    // The difficulty is in part due to the immaturity of the code at the moment.
+    //
+    // I'm thinking "I can do such and such"
+    // But then I realize I never decided whether an empty line has a tokenCount of 0.
+    //
+    // Suddenly I am trying to solve the original problem while trying to make a more baseline decision
+    // about the editor as whole in a sense.
+    //
+    // And you just kinda go around nonstop from one immaturity to another realizing things just are very loosely decided at the moment.
+    //
     if (editor.scroll_left > 0) { TODO(); }
 
     int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
