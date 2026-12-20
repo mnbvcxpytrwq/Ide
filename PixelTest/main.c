@@ -145,7 +145,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
         if (editor.scroll_top > max_scroll) editor.scroll_top = max_scroll;
 
         //ui.dirtyFlags |= DirtyKind_Editor;
-        mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
     }
 
     scroll_determine_scrolled_into_view();
@@ -170,18 +170,18 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
             }
             return 0;
         case DragKind_Editor_VerticalScroll:
-            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
+            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
         case DragKind_Editor_HorizontalScroll:
-            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
             return 0;
     }
 }
 
 LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
-    if (point_in_rect_aaa(ui.layout.editor_area)) {
+    if (point_in_rect_aaa(ui.layout.editor.area)) {
         editorMouseMove();
     }
     else if (point_in_rect_aaa(ui.layout.explorer_area)) {
@@ -213,7 +213,7 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
     ui.mouseDown = true;
     ui.mouseClicked = true;
 
-    if (point_in_rect_aaa(ui.layout.editor_area)) {
+    if (point_in_rect_aaa(ui.layout.editor.area)) {
         setEditorAsFocusContext();
         editorLButtonDown(hwnd, msg);
     }
@@ -231,10 +231,10 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
 
 LRESULT WindowProc_LBUTTONUP(UINT msg) {
     if (ui.activeId) {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/)) {
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_vscroll, ui.layout.ed_content_h, ui.layout.editor.editor_view.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor_area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.editor_hscroll, ui.layout.ed_content_w, ui.layout.editor.editor_view.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
 
         if (ui.showExplorer) {
             vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer_vscroll, ui.layout.exp_content_h, ui.layout.exp_list_h, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer_area, NULL /*hwnd*/);

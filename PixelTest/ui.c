@@ -429,15 +429,15 @@ void headerRender_explicitlyFocused(void)
 }
 
 void footerLayout(void) {
-    ui.layout.footer = (Rect){0, frameBuffer.height - FOOTER_HEIGHT, frameBuffer.width, FOOTER_HEIGHT};
+    ui.layout.footer.area = (Rect){0, frameBuffer.height - FOOTER_HEIGHT, frameBuffer.width, FOOTER_HEIGHT};
 }
 
 void footerRender(void) {
-    draw_rect(ui.layout.footer, 0x00181818);
+    draw_rect(ui.layout.footer.area, 0x00181818);
     char status_text[128];
     snprintf(status_text, sizeof(status_text), "(%d, %d) | (%d) | (0) | (0)",
             editor.cursor_line + 1, editor.cursor_column + 1, editor.line_ends_count);
-    draw_text(ui.layout.footer.x + 8, ui.layout.footer.y + 3, status_text, 0x00CCCCCC);
+    draw_text(ui.layout.footer.area.x + 8, ui.layout.footer.area.y + 3, status_text, 0x00CCCCCC);
 }
 
 void footerRender_explicitlyFocused(void) {

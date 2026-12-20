@@ -306,8 +306,8 @@ void explorer_received_click(void)
         {
             editor_load_file(explorer.entries[row].full_path);
             mark_dirty(DirtyKind_Explorer, ui.layout.explorer_area);
-            mark_dirty(DirtyKind_Editor, ui.layout.editor_area);
-            mark_dirty(DirtyKind_Status, ui.layout.footer);
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+            mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
     }
 }
