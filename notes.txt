@@ -379,6 +379,62 @@ I'd have missed lol
 
 I'm also only on here 3 times this week which is super hype
 
+=======
+
+>
+I've made this same app as an electron app (es6 vanilla javascript). I used the canvas API. And in order to draw the canvas with any degree of performance I had to sort every visible word by the color it was being drawn with. This reduced the amount of times I told the canvas to change color and was quite effective.
+
+Is such a thing of any use in this C version?
+
+No—sorting tokens by color is generally unnecessary in a C Windows text editor, and it often adds more CPU overhead than it saves.
+
+In your Electron app, setting ctx.fillStyle triggered expensive C++ bindings, CSS color string parsing, and GPU state changes inside Chromium.
+In native C on Windows, color is just a lightweight integer (uint32_t or COLORREF).
+
+Why It Differs by Rendering Backend
+
+Whether color-batching gives you any benefit depends entirely on how you put pixels on the screen:
+• Raw Software Framebuffer (blitting glyphs to a pixel array): Changing color is literally passing a different uint32_t argument into your glyph-blitting function.
+  There is zero state machine overhead. Sorting tokens would only waste CPU cycles and scramble memory locality.
+• Win32 GDI (ExtTextOut / SetTextColor): SetTextColor(hdc, color) just updates a field in a kernel/user-mode Device Context struct.
+  Even if you only call SetTextColor when token.color != currentColor, doing that sequentially line-by-line is plenty fast without sorting.
+• DirectWrite / Direct2D (DrawTextLayout / DrawGlyphRun): Direct2D batches geometry under the hood.
+  Changing a solid color brush (SetColor) is fast, though if you use IDWriteTextLayout with SetDrawingEffect, DirectWrite handles color runs internally anyway.
+• Custom OpenGL / Direct3D / Vulkan Quad Renderer: You pass the vertex color (or a palette index) as an attribute per character quad.
+  Every glyph on screen—regardless of color—gets drawn in a single instanced draw call.
+
+When Grouping Still Helps in C
+
+While sorting tokens across the viewport isn't worth it, two lightweight patterns are still great practice in C:
+1. Sequential State Tracking: Keep a uint32_t lastColor variable as you iterate left-to-right across a line, and only call your API's color-setter when token.color != lastColor.
+2. Color Palette Lookup Table: Store a 1-byte styleId per token instead of a 4-byte RGB value, and index into a small uint32_t themeColors[32] array during rendering.
+   This keeps your token structs small and cache-friendly.
+
+Which rendering backend are you using in your C editor (e.g., a raw pixel framebuffer with StretchDIBits, Win32 GDI, Direct2D/DirectWrite, or OpenGL/Direct3D)?
+I can show you the fastest way to structure your glyph-drawing loop for that specific pipeline.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

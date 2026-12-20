@@ -2,7 +2,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h> // Required for memcmp
-#include <math.h>
 #include "editor.h"
 #include "fonts.h"
 #include "frameBuffer.h"
@@ -111,13 +110,7 @@ static inline int toRingBufferIndex(int lineIndex) {
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
-    // I have to determine whether the line being typed on is visible or not.
-    //editor.editLength
     int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
-    //printf("%d\n", ringBufferIndex);
-    //printf("%d\n", ringBufferIndex);
-
-    // I wanna confirm that I have the text that they're seeing on screen
 
     // right, there's two of these cause an empty line is null
     // although maybe there isn't in the C app cuz I don't need to group by color screen
