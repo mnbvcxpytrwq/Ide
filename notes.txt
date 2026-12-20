@@ -88,7 +88,10 @@ Like I mean THE answer I wanna know everything about how a pixel is shown on my 
 essentially the lowest level then just go one layer of abstraction above that that immediate
 I wanna know how operating systems do it all and how you cross platformify it all
 
+=====
 
+I've also been thinking that virtual machines might become extinct
+due to AI's ability to possibly one day create any missing holes in the native compilations that currently exist even now.
 
 
 
