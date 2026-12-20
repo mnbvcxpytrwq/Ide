@@ -86,7 +86,18 @@ struct EditorState {
     int visible_cols;
     int ringBuffer_indexZero;
 
-    CachedLine* cachedLines;
+    /// @brief Stores the visible text only.
+    CachedLine* visibleLines;
+    /// @brief Stores the entire line.
+    ///
+    /// TODO: I have given thought to the editing of extremely long lines...
+    /// ...I believe you can do it yes. But I think the most pressing question
+    /// is how the edit will determine what part of the line is in cache
+    /// given that there are factors such as "visual character column" and "virtualization padding".
+    /// The complexity of which seems feasible but given the current moment in time I believe
+    /// the complexity is not yet of concern.
+    /// So I'm gonna just read the entire line rather than an insertion trying to edit visibleLines directly.
+    CachedLine* editLines;
 
     EditKind editKind;
     uint32_t editPosition;

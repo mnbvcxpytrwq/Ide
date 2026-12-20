@@ -112,21 +112,16 @@ static inline int toRingBufferIndex(int lineIndex) {
 void editor_editEvent_insert_rendering(char ch) {
     int ringBufferIndex = toRingBufferIndex(editor.cursor_line);
 
-    // right, there's two of these cause an empty line is null
-    // although maybe there isn't in the C app cuz I don't need to group by color screen
-    // but maybe I could do that how does changing color in C app work?
-    CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
-    int tokenIndex = 0;
     Token* token = NULL;
     int goalColumn = editor.cursor_column;
     int runningColumn = 0;
     int relativeIndex = 0;
 
-    for (int i = 0; i < cachedLine->tokensCount; i++) {
-        Token* checkToken = &cachedLine->tokens[i];
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
         if (goalColumn <= runningColumn + checkToken->textLength) {
-            tokenIndex = i;
             token = checkToken;
             relativeIndex = goalColumn - runningColumn;
             break;
@@ -134,24 +129,13 @@ void editor_editEvent_insert_rendering(char ch) {
         runningColumn += checkToken->textLength;
     }
 
-    // Yes, you can change char* text; to uint8_t* text;, and it is actually a cleaner fit for raw UTF-8 byte buffers in C because uint8_t is
-    // guaranteed to be unsigned (0 to 255), avoiding accidental negative values when indexing lookup tables with non-ASCII bytes.
-    // C treats char*, signed char*, and uint8_t* (unsigned char*) as distinct, incompatible pointer types.
-    // Passing a uint8_t* directly to standard C library functions will trigger -Wincompatible-pointer-types warnings (or errors in C++):
-    // uint8_t* text = (uint8_t*)"hello world";
-    // <string.h> functions (strlen, strcmp, strstr): Also require a (const char*) cast.
-
-    //printf("%d:%s\n", relativeIndex, token->text);
-
-    int requiredBytes;
     if (token == NULL) {
-        requiredBytes = 2;
+        return; // The horizontal scroll doesn't have this in view for the given line. A scroll event will trigger and scroll your cursor into view and do the render then.
     }
-    else {
-        requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
-    }
-    
-    // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
+
+    // Every line 
+
+    int requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
     if (requiredBytes > token->textCapacity)
     {
         int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
@@ -164,14 +148,9 @@ void editor_editEvent_insert_rendering(char ch) {
         token->textCapacity = newTextCap;
     }
 
-    // Use memmove instead of memcpy, because the source and destination ranges overlap within the same token->text buffer—using memcpy on overlapping memory causes undefined behavior and can overwrite characters before they are copied.
-    // 1. Shift existing bytes right by 1 starting at insertIndex
-    // (If token->text is null-terminated, add + 1 to the byte count to move '\0' too)
-    memmove(
-        token->text + relativeIndex + 1,   // destination: 1 byte to the right
-        token->text + relativeIndex,       // source: starting at the insertion point
-        token->textLength - relativeIndex  // number of bytes to shift
-    );
+    memmove(token->text + relativeIndex + 1,
+            token->text + relativeIndex,
+            token->textLength - relativeIndex);
 
     // 2. Write the new character into the opened slot
     token->text[relativeIndex] = ch;
@@ -179,17 +158,10 @@ void editor_editEvent_insert_rendering(char ch) {
     // 3. Update the token's length
     token->textLength++;
 
-    //edi_ensureCapacity_insertion(editor.cursor_column, 1);
-    //editor.insert_buffer[editor.insert_buffer_count] = ch;
-    //editor.insert_buffer_count++;
-
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-
-    // k I gotta go anyway I gotta get ready
 }
 
 void editor_editEvent_insert(char ch) {
-
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr)) {
         editor.editKind = EditKind_InsertLtr;
         editor.editLine = editor.cursor_line;
@@ -200,14 +172,7 @@ void editor_editEvent_insert(char ch) {
     edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);
     editor.insert_buffer[editor.insert_buffer_count] = ch;
     editor.insert_buffer_count++;
-    char* str = malloc(editor.insert_buffer_count + 1);
-    // assume it is ASCII for debugging here
-    //snprintf(str, editor.insert_buffer_count, "%s", dir_path);
-    memmove(str, editor.insert_buffer, editor.insert_buffer_count);
-    str[editor.insert_buffer_count] = '\0';
-    printf("%s\n", str);
-    free(str);
-
+    
     editor_editEvent_insert_rendering(ch);
 }
 
@@ -576,13 +541,13 @@ void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect 
 
 static void free_cached_lines(void)
 {
-    if (!editor.cachedLines) {
+    if (!editor.visibleLines) {
         return;
     }
 
     for (int i = 0; i < editor.virtualCount; i++)
     {
-        CachedLine* line = &editor.cachedLines[i];
+        CachedLine* line = &editor.visibleLines[i];
         if (line->tokens)
         {
             // Loop up to tokensCapacity (not tokensCount) so pooled buffers from earlier frames are freed
@@ -594,8 +559,8 @@ static void free_cached_lines(void)
         }
     }
 
-    free(editor.cachedLines);
-    editor.cachedLines = NULL;
+    free(editor.visibleLines);
+    editor.visibleLines = NULL;
 }
 
 void render_editor(Rect editorView, int gutter_w)
@@ -652,13 +617,13 @@ void render_editor(Rect editorView, int gutter_w)
         uint32_t num_color = (lineIndex == editor.cursor_line) ? 0x00CCCCCC : 0x006E7681;
         draw_text_clipped(num_x, y, num_buf, num_color, gutter_clip);
 
-        CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
+        CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
         int x = editorView.x + (0/*col*/ * font_state.char_width) - editor.scroll_left;
 
-        for (int j = 0; j < cachedLine->tokensCount; j++)
+        for (int j = 0; j < line->tokensCount; j++)
         {
-            Token* token = &cachedLine->tokens[j];
+            Token* token = &line->tokens[j];
             draw_text((token->column/*col*/ * font_state.char_width) + x, y, token->text, token->colorId);
         }
     }
@@ -671,26 +636,26 @@ void render_editor(Rect editorView, int gutter_w)
     draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
 }
 
-static inline void append_cached_token(CachedLine* cachedLine, const char* charBuf, int bufLen, int column, uint8_t styleId)
+static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int column, uint8_t styleId)
 {
-    int idx = cachedLine->tokensCount;
+    int idx = line->tokensCount;
 
-    if (idx >= cachedLine->tokensCapacity)
+    if (idx >= line->tokensCapacity)
     {
-        int oldCapacity = cachedLine->tokensCapacity;
+        int oldCapacity = line->tokensCapacity;
         int newCapacity = (oldCapacity == 0) ? 8 : oldCapacity * 2;
-        void* newTokens = realloc(cachedLine->tokens, (size_t)newCapacity * sizeof(cachedLine->tokens[0]));
+        void* newTokens = realloc(line->tokens, (size_t)newCapacity * sizeof(line->tokens[0]));
         if (!newTokens) {
             return; // Out of memory
         }
-        cachedLine->tokens = newTokens;
-        cachedLine->tokensCapacity = newCapacity;
+        line->tokens = newTokens;
+        line->tokensCapacity = newCapacity;
 
         // Zero-initialize newly added token slots so text == NULL and textCapacity == 0
-        memset(&cachedLine->tokens[oldCapacity], 0, (size_t)(newCapacity - oldCapacity) * sizeof(cachedLine->tokens[0]));
+        memset(&line->tokens[oldCapacity], 0, (size_t)(newCapacity - oldCapacity) * sizeof(line->tokens[0]));
     }
 
-    Token* token = &cachedLine->tokens[idx];
+    Token* token = &line->tokens[idx];
     int requiredBytes = bufLen + 1;
 
     // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
@@ -711,7 +676,7 @@ static inline void append_cached_token(CachedLine* cachedLine, const char* charB
     token->textLength = bufLen;
     token->colorId = settings.tokenColors[styleId];
 
-    cachedLine->tokensCount++;
+    line->tokensCount++;
 }
 
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
@@ -753,8 +718,8 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             ringBufferIndex = 0;
         }
 
-        CachedLine* cachedLine = &editor.cachedLines[ringBufferIndex];
-        cachedLine->tokensCount = 0; // Keep allocated token text buffers alive for reuse
+        CachedLine* line = &editor.visibleLines[ringBufferIndex];
+        line->tokensCount = 0; // Keep allocated token text buffers alive for reuse
 
         new_lineStart = new_lineEnd + 1;
         if (indexLine < local_lineEndPositionList_count) {
@@ -845,7 +810,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
                 if (bufIdx > 0) {
                     append_cached_token(
-                        cachedLine,
+                        line,
                         local_charBuffer,
                         bufIdx,
                         countDrawnCharacters,
@@ -864,12 +829,12 @@ TODO: this isn't working?
 Two Details to Watch For
 
 • Check append_cached_token for len == 0: Make sure append_cached_token handles len == 0 cleanly (e.g., malloc(1) or ensuring token->text != NULL and writing token->text[0] = '\0'). If append_cached_token calls malloc(len) directly without + 1, malloc(0) can return NULL on some C runtimes, which would still leave token->text == NULL when you later call memmove or realloc on it.
-• Whitespace-only lines: Notice that lines containing only spaces or tabs (new_lineStart != new_lineEnd) hit the if branch, skip all whitespace in the first while loop, and hit if (innerI >= safeLineEnd) continue;—leaving cachedLine->tokensCount == 0 just like an empty line. If your text insertion logic expects every line to have at least 1 token, add the same empty token fallback right after the inner while loops when cachedLine->tokensCount == 0:
+• Whitespace-only lines: Notice that lines containing only spaces or tabs (new_lineStart != new_lineEnd) hit the if branch, skip all whitespace in the first while loop, and hit if (innerI >= safeLineEnd) continue;—leaving line->tokensCount == 0 just like an empty line. If your text insertion logic expects every line to have at least 1 token, add the same empty token fallback right after the inner while loops when line->tokensCount == 0:
 
             */
             char emptyBuf[1] = { '\0' };
             append_cached_token(
-                cachedLine,
+                line,
                 emptyBuf,
                 0,
                 0,
@@ -1079,7 +1044,7 @@ void editorLayout(void) {
         editor.lastSeenEditorViewH = ui.layout.editor.text.h;
         free_cached_lines();
         editor.virtualCount = (ui.layout.editor.text.h + font_state.line_height - 1) / font_state.line_height;
-        editor.cachedLines = calloc(editor.virtualCount, sizeof(CachedLine));
+        editor.visibleLines = calloc(editor.virtualCount, sizeof(CachedLine));
     }
     
     if (ui.layout.editor.text.w != editor.lastSeenEditorViewW) {
@@ -1087,3 +1052,10 @@ void editorLayout(void) {
         editor.visible_cols = (ui.layout.editor.text.w / font_state.char_width) + 2;
     }
 }
+
+// Yes, you can change char* text; to uint8_t* text;, and it is actually a cleaner fit for raw UTF-8 byte buffers in C because uint8_t is
+// guaranteed to be unsigned (0 to 255), avoiding accidental negative values when indexing lookup tables with non-ASCII bytes.
+// C treats char*, signed char*, and uint8_t* (unsigned char*) as distinct, incompatible pointer types.
+// Passing a uint8_t* directly to standard C library functions will trigger -Wincompatible-pointer-types warnings (or errors in C++):
+// uint8_t* text = (uint8_t*)"hello world";
+// <string.h> functions (strlen, strcmp, strstr): Also require a (const char*) cast.
