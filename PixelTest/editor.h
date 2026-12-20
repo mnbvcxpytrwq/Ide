@@ -41,7 +41,7 @@ typedef enum EditKind {
 typedef struct Token {
     char* text;
     int textCapacity; // Tracks allocated bytes (including '\0')
-    int column;
+    int columnVisual;
     int textLength;
     uint32_t colorId;
 } Token;
@@ -93,7 +93,7 @@ struct EditorState {
     /// TODO: I have given thought to the editing of extremely long lines...
     /// ...I believe you can do it yes. But I think the most pressing question
     /// is how the edit will determine what part of the line is in cache
-    /// given that there are factors such as "visual character column" and "virtualization padding".
+    /// given that there are factors such as "visual character columnVisual" and "virtualization padding".
     /// The complexity of which seems feasible but given the current moment in time I believe
     /// the complexity is not yet of concern.
     /// So I'm gonna just read the entire line rather than an insertion trying to edit visibleLines directly.

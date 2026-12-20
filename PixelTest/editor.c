@@ -137,7 +137,7 @@ void editor_editEvent_insert_rendering(char ch) {
     }
 
     for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
-        line->tokens[i].column++;
+        line->tokens[i].columnVisual++;
     }
 
     int requiredBytes = (token->textLength) + 2; // this is plus 2, plus 1 for the line end then +1 for the additional character?
@@ -154,8 +154,8 @@ void editor_editEvent_insert_rendering(char ch) {
 
     memmove(token->text + relativeIndex + 1,
             token->text + relativeIndex,
-            token->textLength - relativeIndex + 1);
-    
+            token->textLength - relativeIndex + 1); // +1 to ensure '\0' always shifts
+
     token->text[relativeIndex] = ch;
     token->textLength++;
 
@@ -581,7 +581,7 @@ void render_editor(Rect editorView, int gutter_w)
             int rel_y = (ui.mouseY - editorView.y) + editor.scroll_top;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
 
-            // 2. Convert mouse X to column index (add half char_width to snap to nearest edge)
+            // 2. Convert mouse X to columnVisual index (add half char_width to snap to nearest edge)
             int rel_x = (ui.mouseX - editorView.x) + editor.scroll_left + (font_state.char_width / 2);
             int max_col =  getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
@@ -593,7 +593,7 @@ void render_editor(Rect editorView, int gutter_w)
 
     Rect gutter_clip = { editorView.x - gutter_w, editorView.y, gutter_w - 1, editorView.h };
 
-    // 2. Calculate visible line and column ranges inside `editorView`
+    // 2. Calculate visible line and columnVisual ranges inside `editorView`
     int first_visible_line = max_int(0, editor.scroll_top / font_state.line_height);
     int visible_cols       = (editorView.w / font_state.char_width) + 2;
     int start_col          = max_int(0, editor.scroll_left / font_state.char_width);
@@ -628,7 +628,7 @@ void render_editor(Rect editorView, int gutter_w)
         for (int j = 0; j < line->tokensCount; j++)
         {
             Token* token = &line->tokens[j];
-            draw_text((token->column/*col*/ * font_state.char_width) + x, y, token->text, token->colorId);
+            draw_text((token->columnVisual/*col*/ * font_state.char_width) + x, y, token->text, token->colorId);
         }
     }
 
@@ -640,7 +640,7 @@ void render_editor(Rect editorView, int gutter_w)
     draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
 }
 
-static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int column, uint8_t styleId)
+static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int columnVisual, uint8_t styleId)
 {
     int idx = line->tokensCount;
 
@@ -676,7 +676,7 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
 
     memcpy(token->text, charBuf, (size_t)bufLen);
     token->text[bufLen] = '\0';
-    token->column = column;
+    token->columnVisual = columnVisual;
     token->textLength = bufLen;
     token->colorId = settings.tokenColors[styleId];
 
