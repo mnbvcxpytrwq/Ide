@@ -115,7 +115,6 @@ static inline int toRingBufferIndex(int lineIndex) {
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scroll_left > 0) { TODO(); }
-
     
     int ringBufferIndex = toRingBufferIndex(editor.editLine);
 
@@ -125,6 +124,7 @@ void editor_editEvent_insert_rendering(char ch) {
 
     EditLine* editLine = &editor.editLines[ringBufferIndex];
     if (editLine->editId != editor.editId) {
+        // TODO: This feels "slightly" awkward cause it felt like I shoulda gotten the right side syntax highlighting but I know the underlying decode result so it makes sense that I got the left. But since the left is a whitespace it's just awkward feeling.
         forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
     }
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
