@@ -13,7 +13,6 @@
 #include "ui.h"
 #include "settings.h"
 #include "file_dialog.h"
-#include "math.h"
 
 BOOL dark = TRUE;
 
@@ -34,46 +33,40 @@ void layout(void) {
 /// 2. Missing Cursor Redraw Flag (DirtyKind_Cursor)
 /// - If DirtyKind_Cursor is a separate flag from DirtyKind_Editor (as seen in your commented-out ui.dirtyFlags |= (DirtyKind_Cursor | DirtyKind_Status) in WindowProc), render currently ignores DirtyKind_Cursor unless DirtyKind_Editor or DirtyKind_All is also set.
 ///
-/// 
-/// 3. ui.mouse_clicked Is Only Cleared When Something Is Dirty
-/// - Because render() returns early if ui.dirtyFlags == DirtyKind_None, a click on a non-interactive area that doesn't call mark_dirty(...) leaves ui.mouse_clicked == true lingering until the next dirty frame.
-/// - If dirty_so_draw_toolbar() or dirty_so_draw_explorer() checks ui.mouse_clicked for button hit-testing, a stale click could fire later when the mouse moves over a button and triggers a redraw. Clear ui.mouse_clicked = false; unconditionally at the end of the frame in WinMain (after render()), or ensure every click path clears it.
-///
 /// 4. Toolbar Button Hit-Testing Coupled to Rendering
 /// - If dirty_so_draw_toolbar() handles click actions based on ui.mouse_clicked (implied by your comment // Must happen AFTER buttons are checked!), clicking a toolbar button will only trigger its action if something already marked DirtyKind_Toolbar or DirtyKind_All on WM_LBUTTONDOWN.
 ///
 void render(void) {
-    if (!fb.pixels || ui.dirtyFlags == DirtyKind_None)
-        return;
+    if (fb.pixels && ui.dirtyFlags != DirtyKind_None) {
+        uint32_t dirty = ui.dirtyFlags;
+        ui.dirtyFlags = DirtyKind_None;
 
-    uint32_t dirty = ui.dirtyFlags;
-    ui.dirtyFlags = DirtyKind_None; // Reset immediately
+        if (dirty & (DirtyKind_All | DirtyKind_Toolbar)) // mark_dirty(DirtyKind_Toolbar, layout.toolbar);
+            headerRender();
 
-    if (dirty & (DirtyKind_All | DirtyKind_Toolbar)) // mark_dirty(DirtyKind_Toolbar, layout.toolbar);
-        headerRender();
+        if (ui.show_explorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
+            explorerRender();
 
-    if (ui.show_explorer && (dirty & (DirtyKind_All | DirtyKind_Explorer)))
-        explorerRender();
+        if (dirty & (DirtyKind_All | DirtyKind_Editor | DirtyKind_Cursor))
+            editorRender();
 
-    if (dirty & (DirtyKind_All | DirtyKind_Editor | DirtyKind_Cursor))
-        editorRender();
-
-    if (dirty & (DirtyKind_Focus))
-    {
-        switch (ui.focus.focusContext)
+        if (dirty & (DirtyKind_Focus))
         {
-            case FocusContextKind_Header:
-                headerRender_explicitlyFocused();
-                break;
-            case FocusContextKind_Explorer:
-                explorerRender_explicitlyFocused();
-                break;
-            case FocusContextKind_Editor:
-                editorRender_explicitlyFocused();
-                break;
+            switch (ui.focus.focusContext)
+            {
+                case FocusContextKind_Header:
+                    headerRender_explicitlyFocused();
+                    break;
+                case FocusContextKind_Explorer:
+                    explorerRender_explicitlyFocused();
+                    break;
+                case FocusContextKind_Editor:
+                    editorRender_explicitlyFocused();
+                    break;
+            }
         }
     }
-
+    
     ui.mouse_clicked = false; // Must happen AFTER buttons are checked!
 }
 
