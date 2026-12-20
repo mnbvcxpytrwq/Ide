@@ -368,9 +368,14 @@ Generally, no—not nearly as much as it does for structs:
 
 Are you seeing any reference or rename glitches on your SyntaxKind enum right now, or were those only happening on your structs?
 
+====
 
+:S yesterday I took a photo of "this weeks schedule". When I showed up and tried to clock in it told me I wasn't assigned to come in today.
 
+Turns out I took a photo of last weeks schedule and that "this weeks schedule" was the paper immediately to the left.
 
+I got super lucky though cause if I were scheduled for today, short of it having been for 2:30 PM to 8 PM,
+I'd have missed lol
 
 
 
