@@ -682,3 +682,10 @@ I'm gonna go lift before my shift at 10 AM
 =====
 
 All you gotta do is make a non-zero amount of progress everyday.
+
+=====
+
+Three broad categories of what "progress" entails:
+- Decision making
+- Throughput of decision
+- Decision via throughput
