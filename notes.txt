@@ -724,3 +724,24 @@ Me: "idk"
 I think I like Ben's Original Jasmine rice more than Basmati from a taste profile.
 
 I just ate and I did Jasmine instead of Basmati and it was crazy
+
+====
+
+More specifically "you need to find something that you don't want to do, and power through and accomplish it regardless on a daily basis".
+
+I poked around for maybe an hour.
+And perhaps on another day I'd be so tired that simply poking around for an hour is that something I didn't want to do yet accomplished it for the day.
+But today I can be honest with myself and say: "that wasn't intimidating to change, there was no worry in any of the changes, near 0 decisions"
+What does cause me worry when thinking of is: "When I insert text and scroll it out of view I need to scroll it back into view and have the text that I inserted be there".
+
+But additionally I think "I need to save out the file and see in git changes the text I inserted".
+
+But I look at the two tasks:
+- "When I insert text and scroll it out of view I need to scroll it back into view and have the text that I inserted be there"
+- "I need to save out the file and see in git changes the text I inserted"
+
+And I think. On this day
+"When I insert text and scroll it out of view I need to scroll it back into view and have the text that I inserted be there"
+alone feels intimidating. I'm quite tired.
+I don't want to do both of them even though I've even done them before in other programming languages but
+that's just the day to day vibe feeling it out.
