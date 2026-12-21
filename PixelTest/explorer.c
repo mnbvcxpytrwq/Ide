@@ -344,6 +344,25 @@ void explorerMouseMove()
 
 }
 
+LRESULT explorerMouseWheel(WPARAM wParam)
+{
+    int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
+    int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
+    int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
+
+    explorer.scroll_top -= scroll_step;
+
+    int explorer_list_h = viewport_h - (font_state.line_height + 4); // Subtract "+Folder" header
+    int max_scroll = (explorer.count * font_state.line_height) - explorer_list_h + font_state.line_height;
+    if (max_scroll < 0) max_scroll = 0;
+    if (explorer.scroll_top < 0) explorer.scroll_top = 0;
+    if (explorer.scroll_top > max_scroll) explorer.scroll_top = max_scroll;
+
+    mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
+
+    return 0;
+}
+
 void explorerRender(void) {
     explorer_render(ui.layout.explorer.listRect);
     ui_vscrollbar(1, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, explorer.scroll_top);

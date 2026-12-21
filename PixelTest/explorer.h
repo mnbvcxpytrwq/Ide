@@ -31,6 +31,7 @@ void explorerRender_explicitlyFocused(void);
 void explorerLButtonDown(UINT msg);
 
 void explorerMouseMove();
+LRESULT explorerMouseWheel(WPARAM wParam);
 
 void explorerRender(void);
 void explorerLayout(void);

@@ -1101,6 +1101,26 @@ void editorMouseMove(void)
     
 }
 
+LRESULT editorMouseWheel(WPARAM wParam)
+{
+    int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
+    int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
+    int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
+
+    editor.scroll_top -= scroll_step;
+
+    int max_scroll = (editor.line_ends_count * font_state.line_height) - viewport_h + font_state.line_height;
+    if (max_scroll < 0) max_scroll = 0;
+    if (editor.scroll_top < 0) editor.scroll_top = 0;
+    if (editor.scroll_top > max_scroll) editor.scroll_top = max_scroll;
+
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
+    scroll_determine_scrolled_into_view();
+
+    return 0;
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 {
     switch (wParam)

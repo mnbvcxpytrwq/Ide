@@ -174,6 +174,7 @@ void editorRender_explicitlyFocused(void);
 void editorLButtonDown(HWND hwnd, UINT msg);
 
 void editorMouseMove(void);
+LRESULT editorMouseWheel(WPARAM wParam);
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl);
 
 #define FINALIZE_EDIT_IF_PENDING() if (editor.editKind != EditKind_None) { edi_finalizeEdit(); }
