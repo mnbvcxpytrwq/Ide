@@ -804,3 +804,8 @@ causing those feelings of enjoyment.
 Because while you get them on occassion while coding (or working).
 They're far and few between sometimes.
 And you need to know "this is one of those days, but I'm gonna do xyz after work so whatever I'll just get my work done".
+
+====
+
+Not just that but I strongly believe that intelligence is something more general.
+And that engaging in activities beyond coding makes you a better coder.
