@@ -705,4 +705,13 @@ distinctly emphasize it as a 4th category: "research".
 
 =====
 
+If you wanted to for example: make an IDE.
+And you hypothetically had an infinite amount of time.
+And everyday you achieve a non-zero amount of progress.
+You'd accomplish the goal eventually.
+The issue of deadlines though comes into play.
+
+From that hypothetical you then adjust for reality and determine what you
+need to do in order to accomplish your goal by your deadline.
+The deadline always exists, whether it be from your boss, or because one day you'll die; it's always there in some form or another.
 
