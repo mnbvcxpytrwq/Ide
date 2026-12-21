@@ -809,3 +809,12 @@ And you need to know "this is one of those days, but I'm gonna do xyz after work
 
 Not just that but I strongly believe that intelligence is something more general.
 And that engaging in activities beyond coding makes you a better coder.
+
+There's a difference between forcing yourself to code for long hours.
+And moments in time where it naturally just occurs.
+
+"Paul Erdos starting taking amphetamine when he was in his 60s and he's one of the most prolific mathematicians
+ yada yada yada"
+
+I don't think Paul Erdos sat there thinking "I am going to start taking amphetamine so that
+I can achieve this absurd amount of work"
