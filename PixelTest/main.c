@@ -211,6 +211,22 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
 }
 
 LRESULT WindowProc_LBUTTONUP(UINT msg) {
+
+    // TODO:
+    //
+    // Google AI:
+    //
+    // 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
+    // - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
+    //
+    // Make a decision about whether LBUTTONUP should update ui.mouseX / ui.mouseY.
+    // Because if you capture mouse then LBUTTONUP outside of the app area then what does that mean? Is there a decision to be made about that?
+    // 
+    /*
+    ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
+    ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
+    */
+
     if (ui.activeId) {
         if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
@@ -245,9 +261,6 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
 /// 4. WM_MOUSEWHEEL Uses Hardcoded frameBuffer.height - 70 Instead of ui.layout
 /// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.text.h and ui.layout.verticalScroll.h - (font_state.line_height + 4).
 /// - Even more importantly, WM_MOUSEWHEEL allows scrolling + font_state.line_height past the bottom (max_scroll = ... + font_state.line_height), whereas vscrollbar_handle_mouse clamps against contentHeight and ui.layout.text.h—meaning the scrollbar thumb and wheel scroll have two different max_scroll ceilings.
-///
-/// 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
-/// - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
 ///
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
@@ -332,7 +345,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     init_font_cache(hdc, "Consolas", 18);
 
     init_editor();
-    decode_when_opening_file_callback = scroll_determine_scrolled_into_view;
 
     ui.focus.focusContextKind = FocusContextKind_Header;
 

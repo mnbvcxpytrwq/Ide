@@ -12,8 +12,6 @@
 
 struct EditorState editor = {.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
 
-VoidCallbackFn decode_when_opening_file_callback = NULL;
-
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
@@ -464,7 +462,7 @@ bool editor_load_file(const char *path)
     parse();
 
     editor.virtualIndexLine = editor.virtualCount;
-    decode_when_opening_file_callback();
+    scroll_determine_scrolled_into_view();
 
     return true;
 }
@@ -551,7 +549,7 @@ void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect 
     ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scroll_top);
     if (editor.scroll_top != prev_scroll_top)
     {
-        decode_when_opening_file_callback();
+        scroll_determine_scrolled_into_view();
     }
 
     // Bottom horizontal scrollbar (uses ui.layout.horizontalScroll directly)
@@ -1096,13 +1094,14 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
 }
 
-void editorMouseMove(void)
-{
+void editorMouseMove(void) {
     
 }
 
 LRESULT editorMouseWheel(WPARAM wParam)
 {
+    FINALIZE_EDIT_IF_PENDING();
+
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
     int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
@@ -1121,60 +1120,78 @@ LRESULT editorMouseWheel(WPARAM wParam)
     return 0;
 }
 
+LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (editor.cursor_column > 0) {
+        editor.cursor_column--;
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    }
+    else if (editor.cursor_line) {
+        editor.cursor_line--;
+        editor.cursor_column = getLine_lastValidColumn(editor.cursor_line);
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    }
+    return 0;
+}
+
+LRESULT editorKeyDown_VK_RIGHT(bool ctrl) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line)) {
+        editor.cursor_column++;
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    }
+    else if (editor.cursor_line < editor.line_ends_count - 1) {
+        editor.cursor_line++;
+        editor.cursor_column = 0;
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    }
+    return 0;
+}
+
+LRESULT editorKeyDown_VK_UP(bool ctrl) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (ctrl) {
+        int next_scroll_top = max_int(0, editor.scroll_top - font_state.line_height);
+        if (next_scroll_top != editor.scroll_top) {
+            editor.scroll_top = next_scroll_top;
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+            scroll_determine_scrolled_into_view();
+        }
+    }
+    return 0;
+}
+
+LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (ctrl) {
+        int total_content_h = editor.line_ends_count * font_state.line_height;
+        int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
+        int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
+        if (next_scroll_top != editor.scroll_top) {
+            editor.scroll_top = next_scroll_top;
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+            scroll_determine_scrolled_into_view();
+        }
+    }
+    else {
+        // TODO: this
+    }
+    return 0;
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 {
     switch (wParam)
     {
         case VK_LEFT:
-            if (editor.cursor_column > 0) {
-                editor.cursor_column--;
-                mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-            }
-            else if (editor.cursor_line) {
-                editor.cursor_line--;
-                editor.cursor_column = getLine_lastValidColumn(editor.cursor_line);
-                mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-            }
-            break;
+            return editorKeyDown_VK_LEFT(ctrl);
         case VK_RIGHT:
-            if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line)) {
-                editor.cursor_column++;
-                mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-            }
-            else if (editor.cursor_line < editor.line_ends_count - 1) {
-                editor.cursor_line++;
-                editor.cursor_column = 0;
-                mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-            }
-            break;
+            return editorKeyDown_VK_RIGHT(ctrl);
         case VK_UP:
-            if (ctrl) {
-                int next_scroll_top = max_int(0, editor.scroll_top - font_state.line_height);
-
-                if (next_scroll_top != editor.scroll_top) {
-                    editor.scroll_top = next_scroll_top;
-                    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-                    decode_when_opening_file_callback();
-                }
-            }
-            break;
+            return editorKeyDown_VK_UP(ctrl);
         case VK_DOWN:
-            if (ctrl) {
-                int total_content_h = editor.line_ends_count * font_state.line_height;
-                int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
-                int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
-
-                if (next_scroll_top != editor.scroll_top) {
-                    editor.scroll_top = next_scroll_top;
-                    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-                    decode_when_opening_file_callback();
-                }
-            }
-            // TODO: this
-            break;
+            return editorKeyDown_VK_DOWN(ctrl);
     }
-
-    return 0;
 }
 
 LRESULT editorEventChar(WPARAM wParam) {
@@ -1194,8 +1211,8 @@ LRESULT editorEventChar(WPARAM wParam) {
     }
     else if (ch >= 32 && ch < 127) {
         editor_editEvent_insert(ch);
-        // TODO: this
     }
+    return 0;
 }
 
 void editorRender(void) {

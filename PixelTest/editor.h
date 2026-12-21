@@ -144,9 +144,6 @@ typedef void (*VoidCallbackFn)(void);
 
 extern struct EditorState editor;
 
-// 2. Declare the global callback variable
-extern VoidCallbackFn decode_when_opening_file_callback;
-
 int get_gutter_width(void);
 
 void editor_editEvent_insert(char ch);
