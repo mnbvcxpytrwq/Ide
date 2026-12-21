@@ -689,3 +689,14 @@ Three broad categories of what "progress" entails:
 - Decision making
 - Throughput of decision
 - Decision via throughput
+
+====
+
+If you want to solve a problem and have no idea where to start your starting point "might" be "decision via throughput".
+That is to say: "I have no idea what to do, I'm gonna just start and see what happens".
+
+And then you build up knowledge about the task and begin to have the ability to make decisions.
+
+Then you have the speed at which you follow through on a decision which is the throughput.
+
+
