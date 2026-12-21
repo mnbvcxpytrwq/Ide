@@ -47,9 +47,60 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
         &editor.insert_buffer);
 }
 
+void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
+    // 1. Validate that the source parameters are within the actual bounds of incomingBs
+    if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
+        FATAL();
+        //throw new RangeError(
+        //    //`Invalid source bounds: offset ${offset} and length ${length} exceed incomingBs.length of ${incomingBs.length}.`
+        //);
+    }
+
+    // 2. Validate that the target insertion index makes sense
+    if (index < 0 || index > editor.text_buffer_count) {
+        FATAL();
+        //throw new RangeError(
+        //    //`Invalid insertion index: index ${index} must be between 0 and current count ${textByteList_count}.`
+        //);
+    }
+
+    edi_ensureCapacity_text(index, length);
+
+    if (index != editor.text_buffer_count) {
+        memcpy(editor.text_buffer, editor.text_buffer, length);
+    }
+
+    memset(editor.text_buffer + index, byte, editor.text_buffer_count - index);
+
+    editor.text_buffer_count += length;
+}
+
+void styleBuffer_insertBytes() {
+
+}
+
 void edi_finalizeEdit_insertLtr(void) {
     edi_ensureCapacity_text(editor.editPosition, editor.editLength);
     edi_ensureCapacity_style(editor.editPosition, editor.editLength);
+
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    int indexLine_editOccurredOn = 0;
+    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
+        if (editor.editPosition <= editor.line_ends[i]) {
+            editor.line_ends[i] += editor.editLength;
+        }
+        else {
+            if (i == editor.line_ends_count - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    textByteList_insertBytes(editor.editPosition, editor.text_buffer, /*offset*/ 0, /*length*/ editor.text_buffer_count);
+    styleBuffer_insertBytes(editor.editPosition, new Uint8Array(cursor_textInsertionBufferCount), 0, cursor_textInsertionBufferCount);
 
     edi_throwException(ExceptionKind_Todo);
 }

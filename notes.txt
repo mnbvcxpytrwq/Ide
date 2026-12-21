@@ -828,3 +828,93 @@ I've just "done" a lot of things assumedly.
 And not just that but he was a mathematician the entire time from my understanding so.
 The "reward" he gets from doing mathematics I believe only grew over his life.
 It was natural for him to do that much work.
+
+=====
+
+Google AI:
+
+>
+Do you see what I'm doing here?
+The code is wrong, but if you see what I'm doing please just replace what I have with the corrected version.
+
+```c
+void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
+    // 1. Validate that the source parameters are within the actual bounds of incomingBs
+    if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
+        FATAL();
+    }
+
+    // 2. Validate that the target insertion index makes sense
+    if (index < 0 || index > editor.text_buffer_count) {
+        FATAL();
+    }
+
+    edi_ensureCapacity_text(index, length);
+
+    if (index != editor.text_buffer_count) {
+        memcpy(editor.text_buffer, editor.text_buffer, length);
+    }
+
+    memset(editor.text_buffer + index, byte, editor.text_buffer_count - index);
+
+    editor.text_buffer_count += length;
+}
+```
+
+
+
+
+<
+Yes—you are porting your JavaScript EDI_textByteList_insertBytes function to C for inserting a single byte (uint8_t byte) rather than a byte array,
+and you accidentally swapped the arguments between memmove (which you wrote as memcpy) and memset.
+
+Here is the corrected version:
+
+```c
+void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
+    // 1. Validate that the source parameters are within the actual bounds of incomingBs
+    if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
+        FATAL();
+    }
+
+    // 2. Validate that the target insertion index makes sense
+    if (index < 0 || index > editor.text_buffer_count) {
+        FATAL();
+    }
+
+    edi_ensureCapacity_text(index, length);
+
+    if (index != editor.text_buffer_count) {
+        memmove(editor.text_buffer + index + length,
+                editor.text_buffer + index,
+                editor.text_buffer_count - index);
+    }
+
+    memset(editor.text_buffer + index, byte, length);
+
+    editor.text_buffer_count += length;
+}
+```
+
+
+What was fixed:
+• Shifting existing bytes (memmove): Changed memcpy to memmove (since the source and destination overlap inside editor.text_buffer),
+  moved the start pointers to index + length (destination) and index (source), and changed the byte count to editor.text_buffer_count - index.
+• Writing the inserted byte (memset): Changed the byte count from editor.text_buffer_count - index to length so it writes into the newly opened gap instead of overwriting the rest of the buffer.
+
+(Note: Since uint8_t byte is a single value rather than a buffer, offset and length can only ever be offset == 0 and length == 0 or 1 without triggering FATAL().
+If you only ever insert 1 byte with this function, you can eventually simplify the signature to void textByteList_insertByte(int index, uint8_t byte).)
+
+Would you like me to:
+Simplify this into a dedicated single-byte textByteList_insertByte(int index, uint8_t byte) helper?
+Also write the multi-byte const uint8_t* incomingBs version for pasting or inserting strings?
+
+Let me know how you plan to call it so I can match your exact use case.
+
+
+
+
+
+
+
+
