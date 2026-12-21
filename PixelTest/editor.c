@@ -51,32 +51,48 @@ void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
     // 1. Validate that the source parameters are within the actual bounds of incomingBs
     if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
         FATAL();
-        //throw new RangeError(
-        //    //`Invalid source bounds: offset ${offset} and length ${length} exceed incomingBs.length of ${incomingBs.length}.`
-        //);
     }
 
     // 2. Validate that the target insertion index makes sense
     if (index < 0 || index > editor.text_buffer_count) {
         FATAL();
-        //throw new RangeError(
-        //    //`Invalid insertion index: index ${index} must be between 0 and current count ${textByteList_count}.`
-        //);
     }
 
     edi_ensureCapacity_text(index, length);
 
     if (index != editor.text_buffer_count) {
-        memcpy(editor.text_buffer, editor.text_buffer, length);
+        memmove(editor.text_buffer + index + length,
+                editor.text_buffer + index,
+                editor.text_buffer_count - index);
     }
 
-    memset(editor.text_buffer + index, byte, editor.text_buffer_count - index);
+    memset(editor.text_buffer + index, byte, length);
 
     editor.text_buffer_count += length;
 }
 
-void styleBuffer_insertBytes() {
+void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
+    // 1. Validate that the source parameters are within the actual bounds of incomingBs
+    if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
+        FATAL();
+    }
 
+    // 2. Validate that the target insertion index makes sense
+    if (index < 0 || index > editor.style_buffer_count) {
+        FATAL();
+    }
+
+    edi_ensureCapacity_text(index, length);
+
+    if (index != editor.style_buffer_count) {
+        memmove(editor.style_buffer + index + length,
+                editor.style_buffer + index,
+                editor.style_buffer_count - index);
+    }
+
+    memset(editor.style_buffer + index, byte, length);
+
+    editor.style_buffer_count += length;
 }
 
 void edi_finalizeEdit_insertLtr(void) {
