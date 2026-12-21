@@ -335,7 +335,7 @@ void explorerLButtonDown(UINT msg)
     }
     else if (ui.showExplorer)
     {
-        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
     }
 }
 

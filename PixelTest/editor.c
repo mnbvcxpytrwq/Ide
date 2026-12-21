@@ -1084,13 +1084,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor.verticalScroll))
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.mouseX, ui.mouseY, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
     {
 
     }

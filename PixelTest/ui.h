@@ -127,9 +127,9 @@ void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int sc
 void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scroll_left);
 
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
-bool vscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int app_content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
+bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 /// @brief Returns true if scroll_top changed. Consider passing 'hwnd' as 'NULL' if unavailable.
-bool hscrollbar_handle_mouse(int id, UINT msg, int mx, int my, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
+bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd);
 
 void headerLayout(void);
 void headerRender(void);
