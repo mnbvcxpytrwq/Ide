@@ -1294,6 +1294,163 @@ I can wire it directly to your global state and add memchr bulk-copying for fast
 
 
 
+>
+```c
+bool editor_load_file(const char *path) {
+    if (!path || path[0] == '\0') {
+        return false;
+    }
+
+    // Convert UTF-8 path to UTF-16 for Windows APIs (handles long paths up to 32,767 chars)
+    int wide_len = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+    if (wide_len <= 0) {
+        return false;
+    }
+
+    WCHAR *wide_path = (WCHAR *)malloc((size_t)wide_len * sizeof(WCHAR));
+    if (!wide_path) {
+        return false;
+    }
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wide_path, wide_len);
+
+    // ...
+
+    editor.had_bom              = had_bom_mark;
+    editor.line_ending_kind     = line_ending_kind;
+
+    // ...
+}
+```
+
+
+
+
+<
+Here is editor_save_file adapted directly to match your editor global struct, const char *path (UTF-8), and MultiByteToWideChar conversion pattern from editor_load_file.
+
+```c
+bool editor_save_file(const char *path) {
+    if (!path || path[0] == '\0' || !editor.text_buffer) {
+        return false;
+    }
+
+    // Convert UTF-8 path to UTF-16 for CreateFileW
+    int wide_len = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+    if (wide_len <= 0) {
+        return false;
+    }
+
+    WCHAR *wide_path = (WCHAR *)malloc((size_t)wide_len * sizeof(WCHAR));
+    if (!wide_path) {
+        return false;
+    }
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wide_path, wide_len);
+
+    // FileMode.Create, FileAccess.Write, FileShare.None
+    HANDLE hFile = CreateFileW(
+        wide_path,
+        GENERIC_WRITE,
+        0,
+        NULL,
+        CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+
+    free(wide_path);
+
+    if (hFile == INVALID_HANDLE_VALUE) {
+        return false;
+    }
+
+    DWORD bytesWritten = 0;
+
+    // 1. Write UTF-8 BOM if present originally
+    if (editor.had_bom) {
+        static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
+        if (!WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL)) {
+            CloseHandle(hFile);
+            return false;
+        }
+    }
+
+    // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
+    if (editor.line_ending_kind == 2) {
+        if (editor.text_count > 0) {
+            if (!WriteFile(hFile, editor.text_buffer, (DWORD)editor.text_count, &bytesWritten, NULL)) {
+                CloseHandle(hFile);
+                return false;
+            }
+        }
+    }
+    // 3. OPTION B: Denormalize LF back to CRLF (3) or CR (1) using a stack buffer
+    else {
+        const uint8_t CR = 13;
+        const uint8_t LF = 10;
+
+        uint8_t write_buffer[4096];
+        size_t write_idx = 0;
+
+        for (size_t i = 0; i < editor.text_count; i++) {
+            if (write_idx >= sizeof(write_buffer) - 2) {
+                if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
+                    CloseHandle(hFile);
+                    return false;
+                }
+                write_idx = 0;
+            }
+
+            uint8_t b = editor.text_buffer[i];
+
+            if (b == LF) {
+                if (editor.line_ending_kind == 3) {      // Restore CRLF
+                    write_buffer[write_idx++] = CR;
+                    write_buffer[write_idx++] = LF;
+                }
+                else if (editor.line_ending_kind == 1) { // Restore CR
+                    write_buffer[write_idx++] = CR;
+                }
+                else {
+                    write_buffer[write_idx++] = LF;
+                }
+            }
+            else {
+                write_buffer[write_idx++] = b;
+            }
+        }
+
+        // Flush remaining bytes
+        if (write_idx > 0) {
+            if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
+                CloseHandle(hFile);
+                return false;
+            }
+        }
+    }
+
+    CloseHandle(hFile);
+    return true;
+}
+```
+
+Details Worth Checking
+• Buffer Field Names: Verify whether your Editor struct uses text_buffer and text_count (or bytes / count) and update those two names if yours differ.
+• Stored Current Path: If editor also stores the active file path (e.g., editor.file_path), you can default to it when path == NULL so Ctrl+S can call editor_save_file(NULL) while Save As passes the new path.
+
+If you'd like, I can also:
+- Optimize Option B with memchr + memcpy so full lines copy in chunks instead of byte-by-byte
+- Wire up Ctrl+S / Ctrl+Shift+S (GetSaveFileNameW) in your Win32 message loop
+
+Let me know if either would be useful!
+
+
+
+
+=====
+
+ugh
+
+
 
 
 

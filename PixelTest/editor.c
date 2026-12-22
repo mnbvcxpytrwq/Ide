@@ -12,6 +12,15 @@
 
 struct EditorState editor = {.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
 
+// Adjust fields to match your existing editor/document struct
+typedef struct {
+    wchar_t* file_path;       // Wide string (UTF-16) for native Windows Unicode paths
+    uint8_t* bytes;           // Normalized LF-only byte buffer
+    size_t count;             // Number of active bytes in buffer
+    bool had_bom;             // True if file originally had a UTF-8 BOM
+    uint8_t line_ending_kind; // 1 = CR, 2 = LF, 3 = CRLF
+} EditorDocument;
+
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
@@ -1266,7 +1275,83 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 }
 
 void editorSaveFile() {
-    
+    void editor_save_file(const EditorDocument* doc) {
+        if (!doc || !doc->file_path || !doc->bytes) {
+            return;
+        }
+
+        // Equivalent to FileMode.Create, FileAccess.Write, FileShare.None
+        HANDLE hFile = CreateFileW(
+            doc->file_path,
+            GENERIC_WRITE,
+            0,                      // Exclusive lock (FileShare.None)
+            NULL,
+            CREATE_ALWAYS,          // Overwrite if exists, create if not (FileMode.Create)
+            FILE_ATTRIBUTE_NORMAL,
+            NULL
+        );
+
+        if (hFile == INVALID_HANDLE_VALUE) {
+            return;
+        }
+
+        DWORD bytesWritten = 0;
+
+        // 1. Write UTF-8 BOM if present originally
+        if (doc->had_bom) {
+            static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
+            WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL);
+        }
+
+        // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
+        if (doc->line_ending_kind == 2) {
+            if (doc->count > 0) {
+                // Note: WriteFile takes a 32-bit DWORD length (max 4GB per call)
+                WriteFile(hFile, doc->bytes, (DWORD)doc->count, &bytesWritten, NULL);
+            }
+        }
+        // 3. OPTION B: Denormalize LF back to CRLF (3) or CR (1) using a stack buffer
+        else {
+            const uint8_t CR = 13;
+            const uint8_t LF = 10;
+
+            uint8_t write_buffer[4096];
+            size_t write_idx = 0;
+
+            for (size_t i = 0; i < doc->count; i++) {
+                // Flush stack buffer before it overflows (leave 2 bytes room for CRLF)
+                if (write_idx >= sizeof(write_buffer) - 2) {
+                    WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL);
+                    write_idx = 0;
+                }
+
+                uint8_t b = doc->bytes[i];
+
+                if (b == LF) {
+                    if (doc->line_ending_kind == 3) {      // Restore CRLF
+                        write_buffer[write_idx++] = CR;
+                        write_buffer[write_idx++] = LF;
+                    }
+                    else if (doc->line_ending_kind == 1) { // Restore CR
+                        write_buffer[write_idx++] = CR;
+                    }
+                    else {
+                        write_buffer[write_idx++] = LF;
+                    }
+                }
+                else {
+                    write_buffer[write_idx++] = b;
+                }
+            }
+
+            // Flush remaining bytes
+            if (write_idx > 0) {
+                WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL);
+            }
+        }
+
+        CloseHandle(hFile);
+    }
 }
 
 LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
