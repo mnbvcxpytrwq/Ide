@@ -47,9 +47,9 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
         &editor.insert_buffer);
 }
 
-void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
-    // 1. Validate that the source parameters are within the actual bounds of incomingBs
-    if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
+void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int length) {
+    // 1. Validate that the source parameters are valid
+    if (offset < 0 || length < 0 || (length > 0 && bytes == NULL)) {
         FATAL();
     }
 
@@ -66,7 +66,9 @@ void textByteList_insertBytes(int index, uint8_t byte, int offset, int length) {
                 editor.text_buffer_count - index);
     }
 
-    memset(editor.text_buffer + index, byte, length);
+    if (length > 0) {
+        memcpy(editor.text_buffer + index, bytes + offset, length);
+    }
 
     editor.text_buffer_count += length;
 }
@@ -82,7 +84,7 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
         FATAL();
     }
 
-    edi_ensureCapacity_text(index, length);
+    edi_ensureCapacity_style(index, length);
 
     if (index != editor.style_buffer_count) {
         memmove(editor.style_buffer + index + length,
@@ -96,8 +98,8 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
 }
 
 void edi_finalizeEdit_insertLtr(void) {
-    edi_ensureCapacity_text(editor.editPosition, editor.editLength);
-    edi_ensureCapacity_style(editor.editPosition, editor.editLength);
+    //edi_ensureCapacity_text(editor.editPosition, editor.editLength);
+    //edi_ensureCapacity_style(editor.editPosition, editor.editLength);
 
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     int indexLine_editOccurredOn = 0;
@@ -115,8 +117,8 @@ void edi_finalizeEdit_insertLtr(void) {
             break;
         }
     }
-    textByteList_insertBytes(editor.editPosition, editor.text_buffer, /*offset*/ 0, /*length*/ editor.text_buffer_count);
-    styleBuffer_insertBytes(editor.editPosition, new Uint8Array(cursor_textInsertionBufferCount), 0, cursor_textInsertionBufferCount);
+    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ editor.insert_buffer_count);
+    styleBuffer_insertBytes(editor.editPosition, 0, 0, editor.insert_buffer_count);
 
     edi_throwException(ExceptionKind_Todo);
 }
