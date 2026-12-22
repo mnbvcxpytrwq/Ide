@@ -506,15 +506,18 @@ bool editor_load_file(const char *path)
     memset(raw_buffer + text_byte_length, 0, padding_length);
 
     // 8. Swap new allocations into global editor state (freeing any previous file's buffers)
-    free(editor.text_buffer);
-    free(editor.line_ends);
-
-    free(editor.file_path);
-    editor.file_path = _strdup(path);
-    if (!editor.file_path) {
+    char *new_path = _strdup(path);
+    if (!new_path) {
+        free(raw_buffer);
+        free(line_ends);
         return false;
     }
 
+    free(editor.text_buffer);
+    free(editor.line_ends);
+    free(editor.file_path);
+
+    editor.file_path            = new_path;
     editor.text_buffer          = raw_buffer;
     editor.text_buffer_count    = text_byte_length;
     editor.text_buffer_capacity = padded_length;
