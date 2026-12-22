@@ -1260,6 +1260,9 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
 }
 
 void editorSaveFile(const char *path) {
+
+    FINALIZE_EDIT_IF_PENDING();
+
     if (!path || path[0] == '\0' || !editor.text_buffer) {
         FATAL();
         return;
