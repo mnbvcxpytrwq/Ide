@@ -141,6 +141,7 @@ void edi_finalizeEdit(void) {
     editor.editEventCountOccurred = 0;
     editor.editEventCountDrawn = 0;
     editor.editId++;
+    editor.insert_buffer_count = 0;
 }
 
 int get_gutter_width(void)
@@ -261,6 +262,7 @@ void editor_editEvent_insert(char ch) {
 
     editor.cursor_column++;
     editor.editEventCountOccurred++;
+    editor.editLength++;
     
     editor_editEvent_insert_rendering(ch);
 }
