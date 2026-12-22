@@ -1472,7 +1472,9 @@ I don't even know what I said that upset the person.
 
 I probably did say something that upset the person. I just don't know what in particular it was.
 
+====
 
+I just confirmed that both branches work. (the one where file is natively '\n' and the one where not.)
 
 
 
