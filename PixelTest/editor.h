@@ -176,7 +176,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl);
 
 #define FINALIZE_EDIT_IF_PENDING() if (editor.editKind != EditKind_None) { edi_finalizeEdit(); }
 
-LRESULT editorEventChar(WPARAM wParam);
+LRESULT editorEventChar(WPARAM wParam, bool ctrl);
 
 void editorRender(void);
 void editorLayout(void);

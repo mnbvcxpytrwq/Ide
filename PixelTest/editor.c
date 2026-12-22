@@ -1265,24 +1265,37 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
     }
 }
 
-LRESULT editorEventChar(WPARAM wParam) {
+void editorSaveFile() {
+    
+}
+
+LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
     char ch = (char)wParam;
-    if (ch == '\b') {
-        //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
-        // TODO: this
+
+    if (!ctrl) {
+        if (ch == '\b') {
+            //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
+            // TODO: this
+        }
+        else if (ch == '\r') {
+            //// TODO: Enter
+            //if (editor.cursor_line < editor.line_ends_count)
+            //{
+            //    editor.cursor_line++;
+            //    editor.cursor_column = 0;
+            //}
+            // TODO: this
+        }
+        else if (ch >= 32 && ch < 127) {
+            editor_editEvent_insert(ch);
+        }
     }
-    else if (ch == '\r') {
-        //// TODO: Enter
-        //if (editor.cursor_line < editor.line_ends_count)
-        //{
-        //    editor.cursor_line++;
-        //    editor.cursor_column = 0;
-        //}
-        // TODO: this
+    else {
+        if (ch == 's') {
+            editorSaveFile();
+        }
     }
-    else if (ch >= 32 && ch < 127) {
-        editor_editEvent_insert(ch);
-    }
+
     return 0;
 }
 

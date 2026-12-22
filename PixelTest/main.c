@@ -131,9 +131,12 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
 
 LRESULT WindowProc_CHAR(WPARAM wParam)
 {
+    bool ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
+    bool shift = (GetKeyState(VK_SHIFT)   & 0x8000) != 0;
+
     switch (ui.focus.focusContextKind) {
         case FocusContextKind_Editor:
-            return editorEventChar(wParam);
+            return editorEventChar(wParam, ctrl);
     }
     return 0;
 }
