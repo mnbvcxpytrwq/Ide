@@ -1476,7 +1476,21 @@ I probably did say something that upset the person. I just don't know what in pa
 
 I just confirmed that both branches work. (the one where file is natively '\n' and the one where not.)
 
+====
 
+This is in part what I mean by non-zero progress.
+
+What I did today is like nothing.
+
+But nevertheless, you have to do SOMETHING everyday.
+And it has to hurt a little bit.
+And this hurt a little bit relative to the energy I had today.
+
+And I don't care to do anymore than this.
+I simply want to make an IDE for the sake of saying I did it.
+And stress wise, energy wise, etc...
+I wanna focus on not overeating, and I wanna make sure I'm exercersizing and etc... forget the code who cares
+of course I'll finish it I've solved the larger problem of problem solving itself.
 
 
 
