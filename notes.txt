@@ -982,10 +982,91 @@ Would you like me to:
 
 
 
+=============
+
+>
+The line end positions aren't updating correctly.
+(all the lines become off by 1 character if I insert 1 character)
+Does anything about the current code look wrong to you?
+
+```c
+void edi_finalizeEdit_insertLtr(void) {
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    int indexLine_editOccurredOn = 0;
+    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
+        if (editor.editPosition <= editor.line_ends[i]) {
+            editor.line_ends[i] += editor.editLength;
+        }
+        else {
+            if (i == editor.line_ends_count - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ editor.insert_buffer_count);
+    styleBuffer_insertBytes(editor.editPosition, 0, 0, editor.insert_buffer_count);
+
+    edi_throwException(ExceptionKind_Todo);
+}
+```
 
 
 
 
+<
+Yes—two specific issues in edi_finalizeEdit_insertLtr explain why your line ends are off:
+
+1. editor.editLength vs. editor.insert_buffer_count
+
+You are adding editor.editLength to editor.line_ends[i], whereas two lines later you pass editor.insert_buffer_count as the length into textByteList_insertBytes.
+• If editor.editLength is 0 (for example, if it tracks deleted/replaced text length instead of inserted text length, or isn't updated yet),
+  editor.line_ends[i] += 0 leaves every line-end offset unchanged—making every subsequent line off by 1 character after inserting 1 character.
+• Use editor.insert_buffer_count when shifting line_ends forward.
+
+2. Off-by-one when editor.editPosition == editor.line_ends[i]
+
+In if (editor.editPosition <= editor.line_ends[i]), think about what line_ends[i] points to:
+• If line_ends[i] is the index of the \n byte (or EOF): Inserting before \n (editPosition == line_ends[i]) pushes that \n forward, so <= is right.
+• If line_ends[i] is the exclusive end (one past the \n, i.e. the start of line i + 1): Inserting at the start of line i + 1 means editPosition == line_ends[i].
+  Using <= mistakenly shifts line i's end forward, pulling the newly typed character onto the end of line i instead of the start of line i + 1. In that layout, you need < (strictly less than).
+
+Fixed Code
+
+Assuming line_ends[i] points to the \n / EOF byte itself (which matches your earlier LineSpan / EOF offset setup):
+```c
+void edi_finalizeEdit_insertLtr(void) {
+    int indexLine_editOccurredOn = 0;
+    int insertLength = editor.insert_buffer_count;
+
+    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
+        if (editor.editPosition <= editor.line_ends[i]) {
+            editor.line_ends[i] += insertLength;
+        }
+        else {
+            indexLine_editOccurredOn = i + 1;
+            break;
+        }
+    }
+
+    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ insertLength);
+    styleBuffer_insertBytes(editor.editPosition, 0, 0, insertLength);
+
+    edi_throwException(ExceptionKind_Todo);
+}
+```
+
+(Note: In the else branch, indexLine_editOccurredOn = i + 1; works for all i. Since editor.line_ends[line_ends_count - 1] stores the EOF offset,
+ editPosition <= line_ends[last] is always true for valid positions, so i will never be line_ends_count - 1 in the else branch unless editPosition is past EOF.)
+
+Could you share how line_ends[i] is defined
+(whether it stores the index of \n or the start of the next line) and what editor.editLength tracks so I can confirm if < vs <= matches your LineSpan logic?
 
 
+
+
+ugh I gotta read this response
 
