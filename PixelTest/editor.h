@@ -66,7 +66,7 @@ typedef struct EditLine {
 struct EditorState {
 
     wchar_t* file_path_wide;       // Wide string (UTF-16) for native Windows Unicode paths
-    uint8_t* file_path;            // Wide string (UTF-16) for native Windows Unicode paths
+    char* file_path;
 
     int cursor_line;
     int cursor_column;

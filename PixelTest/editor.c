@@ -12,15 +12,6 @@
 
 struct EditorState editor = {.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
 
-// Adjust fields to match your existing editor/document struct
-typedef struct {
-    wchar_t* file_path;       // Wide string (UTF-16) for native Windows Unicode paths
-    uint8_t* bytes;           // Normalized LF-only byte buffer
-    size_t count;             // Number of active bytes in buffer
-    bool had_bom;             // True if file originally had a UTF-8 BOM
-    uint8_t line_ending_kind; // 1 = CR, 2 = LF, 3 = CRLF
-} EditorDocument;
-
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
@@ -517,6 +508,12 @@ bool editor_load_file(const char *path)
     // 8. Swap new allocations into global editor state (freeing any previous file's buffers)
     free(editor.text_buffer);
     free(editor.line_ends);
+
+    free(editor.file_path);
+    editor.file_path = _strdup(path);
+    if (!editor.file_path) {
+        return false;
+    }
 
     editor.text_buffer          = raw_buffer;
     editor.text_buffer_count    = text_byte_length;
@@ -1259,10 +1256,140 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
     return 0;
 }
 
+void editorSaveFile(const char *path) {
+    if (!path || path[0] == '\0' || !editor.text_buffer) {
+        FATAL();
+        return;
+        //return false;
+    }
+
+    // Convert UTF-8 path to UTF-16 for CreateFileW
+    int wide_len = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
+    if (wide_len <= 0) {
+        FATAL();
+        return;
+        //return false;
+    }
+
+    WCHAR *wide_path = (WCHAR *)malloc((size_t)wide_len * sizeof(WCHAR));
+    if (!wide_path) {
+        FATAL();
+        return;
+        //return false;
+    }
+    MultiByteToWideChar(CP_UTF8, 0, path, -1, wide_path, wide_len);
+
+    // FileMode.Create, FileAccess.Write, FileShare.None
+    HANDLE hFile = CreateFileW(
+        wide_path,
+        GENERIC_WRITE,
+        0,
+        NULL,
+        CREATE_ALWAYS,
+        FILE_ATTRIBUTE_NORMAL,
+        NULL
+    );
+
+    free(wide_path);
+
+    if (hFile == INVALID_HANDLE_VALUE) {
+        FATAL();
+        return;
+        //return false;
+    }
+
+    DWORD bytesWritten = 0;
+
+    // 1. Write UTF-8 BOM if present originally
+    if (editor.had_bom) {
+        static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
+        if (!WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL)) {
+            CloseHandle(hFile);
+            FATAL();
+            return;
+            //return false;
+        }
+    }
+
+    // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
+    if (editor.line_ending_kind == 2) {
+        if (editor.text_buffer_count > 0) {
+            if (!WriteFile(hFile, editor.text_buffer, (DWORD)editor.text_buffer_count, &bytesWritten, NULL)) {
+                CloseHandle(hFile);
+                FATAL();
+                return;
+                //return false;
+            }
+        }
+    }
+    // 3. OPTION B: Denormalize LF back to CRLF (3) or CR (1) using a stack buffer
+    else {
+        const uint8_t CR = 13;
+        const uint8_t LF = 10;
+
+        uint8_t write_buffer[4096];
+        size_t write_idx = 0;
+
+        for (size_t i = 0; i < editor.text_buffer_count; i++) {
+            if (write_idx >= sizeof(write_buffer) - 2) {
+                if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
+                    CloseHandle(hFile);
+                    FATAL();
+                    return;
+                    //return false;
+                }
+                write_idx = 0;
+            }
+
+            uint8_t b = editor.text_buffer[i];
+
+            if (b == LF) {
+                if (editor.line_ending_kind == 3) {      // Restore CRLF
+                    write_buffer[write_idx++] = CR;
+                    write_buffer[write_idx++] = LF;
+                }
+                else if (editor.line_ending_kind == 1) { // Restore CR
+                    write_buffer[write_idx++] = CR;
+                }
+                else {
+                    write_buffer[write_idx++] = LF;
+                }
+            }
+            else {
+                write_buffer[write_idx++] = b;
+            }
+        }
+
+        // Flush remaining bytes
+        if (write_idx > 0) {
+            if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
+                CloseHandle(hFile);
+                FATAL();
+                return;
+                //return false;
+            }
+        }
+    }
+
+    CloseHandle(hFile);
+    //return true;
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 {
+    //if (ctrl && wParam == 'S') {
+    //    editorSaveFile(editor.file_path);
+    //    return 0;
+    //}
+
     switch (wParam)
     {
+        case 'S':
+        //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
+            if (ctrl) {
+                editorSaveFile(editor.file_path);
+            }
+            return 0;
         case VK_LEFT:
             return editorKeyDown_VK_LEFT(ctrl);
         case VK_RIGHT:
@@ -1271,86 +1398,6 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
             return editorKeyDown_VK_UP(ctrl);
         case VK_DOWN:
             return editorKeyDown_VK_DOWN(ctrl);
-    }
-}
-
-void editorSaveFile() {
-    void editor_save_file(const EditorDocument* doc) {
-        if (!doc || !doc->file_path || !doc->bytes) {
-            return;
-        }
-
-        // Equivalent to FileMode.Create, FileAccess.Write, FileShare.None
-        HANDLE hFile = CreateFileW(
-            doc->file_path,
-            GENERIC_WRITE,
-            0,                      // Exclusive lock (FileShare.None)
-            NULL,
-            CREATE_ALWAYS,          // Overwrite if exists, create if not (FileMode.Create)
-            FILE_ATTRIBUTE_NORMAL,
-            NULL
-        );
-
-        if (hFile == INVALID_HANDLE_VALUE) {
-            return;
-        }
-
-        DWORD bytesWritten = 0;
-
-        // 1. Write UTF-8 BOM if present originally
-        if (doc->had_bom) {
-            static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
-            WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL);
-        }
-
-        // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
-        if (doc->line_ending_kind == 2) {
-            if (doc->count > 0) {
-                // Note: WriteFile takes a 32-bit DWORD length (max 4GB per call)
-                WriteFile(hFile, doc->bytes, (DWORD)doc->count, &bytesWritten, NULL);
-            }
-        }
-        // 3. OPTION B: Denormalize LF back to CRLF (3) or CR (1) using a stack buffer
-        else {
-            const uint8_t CR = 13;
-            const uint8_t LF = 10;
-
-            uint8_t write_buffer[4096];
-            size_t write_idx = 0;
-
-            for (size_t i = 0; i < doc->count; i++) {
-                // Flush stack buffer before it overflows (leave 2 bytes room for CRLF)
-                if (write_idx >= sizeof(write_buffer) - 2) {
-                    WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL);
-                    write_idx = 0;
-                }
-
-                uint8_t b = doc->bytes[i];
-
-                if (b == LF) {
-                    if (doc->line_ending_kind == 3) {      // Restore CRLF
-                        write_buffer[write_idx++] = CR;
-                        write_buffer[write_idx++] = LF;
-                    }
-                    else if (doc->line_ending_kind == 1) { // Restore CR
-                        write_buffer[write_idx++] = CR;
-                    }
-                    else {
-                        write_buffer[write_idx++] = LF;
-                    }
-                }
-                else {
-                    write_buffer[write_idx++] = b;
-                }
-            }
-
-            // Flush remaining bytes
-            if (write_idx > 0) {
-                WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL);
-            }
-        }
-
-        CloseHandle(hFile);
     }
 }
 
@@ -1375,11 +1422,11 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
             editor_editEvent_insert(ch);
         }
     }
-    else {
-        if (ch == 's') {
-            editorSaveFile();
-        }
-    }
+    //else {
+    //    if (ch == 's') {
+    //        editorSaveFile(editor.file_path);
+    //    }
+    //}
 
     return 0;
 }
