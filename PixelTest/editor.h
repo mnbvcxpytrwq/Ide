@@ -145,8 +145,8 @@ extern struct EditorState editor;
 int get_gutter_width(void);
 
 void editor_editEvent_insert(char ch);
-void edi_editEvent_deleteLtr(void);
-void edi_editEvent_backspaceRtl(void);
+void edi_editEvent_deleteLtr(bool ctrlKey);
+void edi_editEvent_backspaceRtl(bool ctrlKey);
 void edi_editEvent_removeTextNoBatching(void);
 void edi_editEvent_tab(void);
 void edi_editEvent_indentMore(void);

@@ -74,6 +74,32 @@ void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int l
     editor.textCount += length;
 }
 
+#include <stdint.h>
+#include <string.h>
+#include <assert.h>
+
+/// @brief Does not clear trailing information.
+void textByteList_removeAt(uint32_t index, uint32_t count) {
+    // Bounds checks (written without 'index + count' to prevent uint32_t overflow)
+    assert(index <= editor.textCount && "removeAt(...): index > textCount");
+    assert(count <= editor.textCount - index && "removeAt(...): index + count > textCount");
+
+    if (count == 0) {
+        return;
+    }
+
+    uint32_t shiftableCount = editor.textCount - (index + count);
+    if (shiftableCount > 0) {
+        memmove(
+            &editor.text[index],
+            &editor.text[index + count],
+            (size_t)shiftableCount
+        );
+    }
+
+    editor.textCount -= count;
+}
+
 void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     // 1. Validate that the source parameters are within the actual bounds of incomingBs
     if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
@@ -252,7 +278,7 @@ void editor_editEvent_deleteLtr_rendering() {
     TODO();
 }
 
-void edi_editEvent_deleteLtr(void) {
+void edi_editEvent_deleteLtr(bool ctrlKey) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr)) {
         editor.cursor.editKind = EditKind_DeleteLtr;
         editor.cursor.editLine = editor.cursor.line;
@@ -260,7 +286,26 @@ void edi_editEvent_deleteLtr(void) {
         editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
-    TODO();
+    int lastValidIndexColumn = getLine_lastValidColumn(editor.cursor.line);
+
+    if (editor.cursor.column == lastValidIndexColumn) {
+        if (editor.cursor.line < editor.linesCount - 1) {
+            TODO();
+        }
+        else {
+            TODO();
+            return;
+        }
+    }
+    else {
+        if (ctrlKey) {
+            TODO();
+        }
+        else {
+            editor.cursor.editLength++;
+            TODO();
+        }
+    }
 
     editor_editEvent_deleteLtr_rendering();
 }
@@ -273,7 +318,7 @@ void editor_editEvent_backspaceRtl_rendering() {
     TODO();
 }
 
-void edi_editEvent_backspaceRtl(void) {
+void edi_editEvent_backspaceRtl(bool ctrl) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl)) {
         editor.cursor.editKind = EditKind_BackspaceRtl;
         editor.cursor.editLine = editor.cursor.line;
@@ -1592,17 +1637,10 @@ void editorSaveFile(const char *path) {
     //return true;
 }
 
-LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
-{
-    //if (ctrl && wParam == 'S') {
-    //    editorSaveFile(editor.filePath);
-    //    return 0;
-    //}
-
+LRESULT editorKeyDown(WPARAM wParam, bool ctrl) {
     switch (wParam)
     {
-        case 'S':
-        //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
+        case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
             if (ctrl) {
                 editorSaveFile(editor.filePath);
             }
@@ -1615,6 +1653,12 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
             return editorKeyDown_VK_UP(ctrl);
         case VK_DOWN:
             return editorKeyDown_VK_DOWN(ctrl);
+        case VK_DELETE:
+            edi_editEvent_deleteLtr(ctrl); // Or pass ctrl to your forward-delete handler
+            return 0;
+        case VK_BACK:
+            edi_editEvent_backspaceRtl(ctrl);
+            return 0;
     }
 }
 
@@ -1622,11 +1666,7 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
     char ch = (char)wParam;
 
     if (!ctrl) {
-        if (ch == '\b') {
-            //line_delete_char(&editor.lines[editor.cursor_line], --editor.cursor_column);
-            // TODO: this
-        }
-        else if (ch == '\r') {
+        if (ch == '\r') {
             //// TODO: Enter
             //if (editor.cursor_line < editor.linesCount)
             //{
@@ -1639,11 +1679,6 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
             editor_editEvent_insert(ch);
         }
     }
-    //else {
-    //    if (ch == 's') {
-    //        editorSaveFile(editor.filePath);
-    //    }
-    //}
 
     return 0;
 }
