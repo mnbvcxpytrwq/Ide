@@ -1761,3 +1761,70 @@ typedef struct {
 It's interesting because I've always gone with anchor and end positions.
 
 I'm going to do it with ancor and end positions still but I'm gonna keep in mind that I saw this for later maybe I like it I don't know I'm super tired
+
+Draw the selection highlight rectangle per visible line immediately after clearing that line's background and right before blitting its text glyphs.
+
+Because you are rendering to a raw pixel framebuffer (fb.pixels) with a monospace font, computing and drawing each line's highlight span is fast integer math with
+zero dynamic allocations.
+
+1. Compute Selection Span for a Visible Line
+
+Inside your visible-line rendering loop (for document line index lineIdx, drawn at screen Y coordinate lineY), compute the clamped column interval
+[selStartCol, selEndCol]:
+```c
+if (editor.cursor.hasSelection) {
+    SelectionRange sel = cursor_getOrderedSelection(&editor.cursor);
+
+    if (lineIdx >= sel.startLine && lineIdx <= sel.endLine) {
+        uint32_t lineLen = get_line_length(lineIdx); // Character/column count on lineIdx
+
+        uint32_t selStartCol = (lineIdx == sel.startLine) ? sel.startCol : 0;
+        uint32_t selEndCol   = (lineIdx == sel.endLine)   ? sel.endCol   : lineLen;
+
+        // Optional: extend 1 column past lineLen on multi-line selections to show the selected '\n'
+        bool showNewlinePill = (lineIdx < sel.endLine);
+
+        // Convert document columns to viewport-relative columns (accounting for horizontal scroll)
+        int32_t visStartCol = (int32_t)selStartCol - (int32_t)editor.scrollLeft;
+        int32_t visEndCol   = (int32_t)selEndCol   - (int32_t)editor.scrollLeft + (showNewlinePill ? 1 : 0);
+
+        if (visEndCol > 0) {
+            if (visStartCol < 0) visStartCol = 0;
+
+            int x0 = textAreaX + visStartCol * charWidth;
+            int x1 = textAreaX + visEndCol   * charWidth;
+
+            // Clamp to the right edge of the editor text viewport so it doesn't bleed onto the scrollbar
+            int maxRight = ui.layout.editor.textArea.x + ui.layout.editor.textArea.w;
+            if (x1 > maxRight) x1 = maxRight;
+
+            if (x1 > x0) {
+                fill_rect(x0, lineY, x1 - x0, lineHeight, COLOR_SELECTION_BG);
+            }
+        }
+    }
+}
+```
+
+2. Key Rendering Details to Watch
+
+• Draw order per line:
+	1. Line background / current-line highlight
+	2. Selection highlight rectangle (fill_rect)
+	3. Syntax-highlighted text glyphs (draw_text / glyph blitting)
+	4. Caret / cursor bar
+(Drawing selection before glyphs ensures your existing alpha-blended glyph renderer composites cleanly on top of the selection color without needing an extra blend pass.)
+• Clamping both left and right edges:
+	• Left edge: if (visStartCol < 0) visStartCol = 0; prevents highlights scrolled off to the left from painting over your line-number gutter.
+	• Right edge: if (x1 > maxRight) x1 = maxRight; prevents long lines or newline pills from painting over your vertical scrollbar.
+• Empty lines inside a multi-line selection:
+	• On a completely blank line (lineLen == 0) strictly between sel.startLine and sel.endLine, selStartCol is 0 and selEndCol is 0. Adding + (showNewlinePill ? 1 : 0) gives it a 1-character-wide selection block so empty selected lines are clearly visible (matching VS Code).
+• Dirty rectangle invalidation:
+	• Whenever cursor.line, cursor.column, cursor.anchorLine, cursor.anchorColumn, or cursor.hasSelection changes (via Shift+Arrow, Ctrl+A, or WM_MOUSEMOVE), call mark_dirty(DirtyKind_Editor, ui.layout.editor.area) so the framebuffer blits the updated highlight immediately.
+
+
+3. Suggested Selection Colors
+• Dark theme: 0xFF264F78 (VS Code dark blue selection) or 0xFF3A3D41 (subtle slate).
+• Light theme: 0xFFADD6FF (soft sky blue).
+
+Would you like to wire up keyboard selection (Shift + Arrows / Ctrl+A) next, or WM_LBUTTONDOWN / WM_MOUSEMOVE pixel-to-column hit testing for mouse dragging?
