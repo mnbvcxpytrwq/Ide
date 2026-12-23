@@ -151,7 +151,7 @@ void edi_editEvent_removeTextNoBatching(void);
 void edi_editEvent_tab(void);
 void edi_editEvent_indentMore(void);
 void edi_editEvent_indentLess(void);
-void edi_editEvent_enter(void);
+void edi_editEvent_enter(bool ctrl);
 void edi_editEvent_paste(void);
 void edi_editEvent_duplicate(void);
 

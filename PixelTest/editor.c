@@ -121,6 +121,10 @@ int get_gutter_width(void) {
 static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     if (editor.cursor.editKind != continuationEditKind) {
         edi_finalizeEdit();
+        editor.cursor.editKind = continuationEditKind;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
         return false;
     }
     else {
@@ -139,6 +143,7 @@ static inline int toRingBufferIndex(int lineIndex) {
     }
 }
 
+// insert
 void edi_finalizeEdit_insertLtr(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     int indexLine_editOccurredOn = 0;
@@ -230,12 +235,7 @@ void editor_editEvent_insert_rendering(char ch) {
 }
 
 void editor_editEvent_insert(char ch) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr)) {
-        editor.cursor.editKind = EditKind_InsertLtr;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr);
 
     editor.cursor.insert[editor.cursor.insertCount] = ch;
     editor.cursor.insertCount++;
@@ -248,6 +248,7 @@ void editor_editEvent_insert(char ch) {
     editor_editEvent_insert_rendering(ch);
 }
 
+// delete
 void edi_finalizeEdit_deleteLtr(void) {
     TODO();
 }
@@ -257,12 +258,7 @@ void editor_editEvent_deleteLtr_rendering() {
 }
 
 void edi_editEvent_deleteLtr(bool ctrlKey) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr)) {
-        editor.cursor.editKind = EditKind_DeleteLtr;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr);
     
     int lastValidIndexColumn = getLine_lastValidColumn(editor.cursor.line);
 
@@ -288,6 +284,7 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
     editor_editEvent_deleteLtr_rendering();
 }
 
+// backspace
 void edi_finalizeEdit_backspaceLtr(void) {
     TODO();
 }
@@ -297,18 +294,14 @@ void editor_editEvent_backspaceRtl_rendering() {
 }
 
 void edi_editEvent_backspaceRtl(bool ctrl) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl)) {
-        editor.cursor.editKind = EditKind_BackspaceRtl;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl);
     
     TODO();
 
     editor_editEvent_backspaceRtl_rendering();
 }
 
+// removeTextNoBatching
 void edi_finalizeEdit_removeTextNoBatching(void) {
     TODO();
 }
@@ -318,18 +311,14 @@ void editor_editEvent_removeTextNoBatching_rendering() {
 }
 
 void edi_editEvent_removeTextNoBatching(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching)) {
-        editor.cursor.editKind = EditKind_RemoveTextNoBatching;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    !TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching);
     
     TODO();
 
     editor_editEvent_removeTextNoBatching_rendering();
 }
 
+// tab
 void edi_finalizeEdit_tab(void) {
     TODO();
 }
@@ -339,18 +328,14 @@ void editor_editEvent_tab_rendering() {
 }
 
 void edi_editEvent_tab(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Tab)) {
-        editor.cursor.editKind = EditKind_Tab;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_Tab);
     
     TODO();
 
     editor_editEvent_tab_rendering();
 }
 
+// indentMore
 void edi_finalizeEdit_indentMore(void) {
     TODO();
 }
@@ -360,18 +345,14 @@ void editor_editEvent_indentMore_rendering() {
 }
 
 void edi_editEvent_indentMore(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentMore)) {
-        editor.cursor.editKind = EditKind_IndentMore;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_IndentMore);
     
     TODO();
 
     editor_editEvent_indentMore_rendering();
 }
 
+// indentLess
 void edi_finalizeEdit_indentLess(void) {
     TODO();
 }
@@ -381,18 +362,14 @@ void editor_editEvent_indentLess_rendering() {
 }
 
 void edi_editEvent_indentLess(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentLess)) {
-        editor.cursor.editKind = EditKind_IndentLess;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_IndentLess);
     
     TODO();
 
     editor_editEvent_indentLess_rendering();
 }
 
+// enter
 void edi_finalizeEdit_enter(void) {
     TODO();
 }
@@ -401,19 +378,15 @@ void editor_editEvent_enter_rendering() {
     TODO();
 }
 
-void edi_editEvent_enter(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Enter)) {
-        editor.cursor.editKind = EditKind_Enter;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+void edi_editEvent_enter(bool ctrl) {
+    TRY_BATCH_CONTINUE_WITH(EditKind_Enter);
     
     TODO();
 
     editor_editEvent_enter_rendering();
 }
 
+// paste
 void edi_finalizeEdit_paste(void) {
     TODO();
 }
@@ -423,18 +396,14 @@ void editor_editEvent_paste_rendering() {
 }
 
 void edi_editEvent_paste(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Paste)) {
-        editor.cursor.editKind = EditKind_Paste;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_Paste);
     
     TODO();
 
     editor_editEvent_paste_rendering();
 }
 
+// duplicate
 void edi_finalizeEdit_duplicate(void) {
     TODO();
 }
@@ -444,12 +413,7 @@ void editor_editEvent_duplicate_rendering() {
 }
 
 void edi_editEvent_duplicate(void) {
-    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Duplicate)) {
-        editor.cursor.editKind = EditKind_Duplicate;
-        editor.cursor.editLine = editor.cursor.line;
-        editor.cursor.editColumn = editor.cursor.column;
-        editor.cursor.editPosition = getPositionIndex_cursor();
-    }
+    TRY_BATCH_CONTINUE_WITH(EditKind_Duplicate);
     
     TODO();
 
@@ -1616,7 +1580,7 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
 
     ...
     */
-   
+
     char ch = (char)wParam;
 
     if (!ctrl) {
