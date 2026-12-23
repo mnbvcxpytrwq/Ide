@@ -22,30 +22,15 @@ static inline bool span_equals(const uint8_t* ptr, size_t len, const char* liter
 }
 
 static inline bool edi_ensureCapacity_text(uint32_t pos, uint32_t len) {
-    return ensure_capacity_uint8_t_buffer(
-        pos,
-        len,
-        &editor.textCount,
-        &editor.textCapacity,
-        &editor.text);
+    return ensure_capacity_uint8_t_buffer(pos, len, &editor.textCount, &editor.textCapacity, &editor.text);
 }
 
 static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
-    return ensure_capacity_uint8_t_buffer(
-        pos,
-        len,
-        &editor.styleCount,
-        &editor.styleCapacity,
-        &editor.style);
+    return ensure_capacity_uint8_t_buffer(pos, len, &editor.styleCount, &editor.styleCapacity, &editor.style);
 }
 
 static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
-    return ensure_capacity_uint8_t_buffer(
-        pos,
-        len,
-        &editor.cursor.insertCount,
-        &editor.cursor.insertCapacity,
-        &editor.cursor.insert);
+    return ensure_capacity_uint8_t_buffer(pos, len, &editor.cursor.insertCount, &editor.cursor.insertCapacity, &editor.cursor.insert);
 }
 
 void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int length) {
@@ -1150,8 +1135,7 @@ Two Details to Watch For
                 emptyBuf,
                 0,
                 0,
-                0 // default style ID
-            );
+                0);
         }
     }
 }
@@ -1608,23 +1592,35 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl) {
         case VK_BACK:
             edi_editEvent_backspaceRtl(ctrl);
             return 0;
+        case VK_RETURN:
+            edi_editEvent_enter(ctrl);
+            return 0;
     }
 }
 
 LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
+    /*
+    > Is !ctrl pointless?
+
+    <
+    No, !ctrl is not pointless—it is a necessary safety guard.
+
+    Even though standard Ctrl + Letter shortcuts (like Ctrl+A = 1 through Ctrl+Z = 26) produce ASCII control characters below 32,
+    certain Ctrl combinations on Windows generate printable ASCII characters in the 32..126 range:
+    ...
+
+    
+    When to refine it
+    - For US-English layouts: Keeping if (!ctrl) prevents Ctrl+Space (and any unexpected Ctrl combos) from inserting stray characters into your document.
+    - If you ever support international keyboards (AltGr): Change the check to bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0; if (!ctrl || alt) so AltGr (Ctrl + Alt) characters can still be typed while regular Ctrl shortcuts remain blocked.
+
+    ...
+    */
+   
     char ch = (char)wParam;
 
     if (!ctrl) {
-        if (ch == '\r') {
-            //// TODO: Enter
-            //if (editor.cursor_line < editor.linesCount)
-            //{
-            //    editor.cursor_line++;
-            //    editor.cursor_column = 0;
-            //}
-            // TODO: this
-        }
-        else if (ch >= 32 && ch < 127) {
+        if (ch >= 32 && ch < 127) {
             editor_editEvent_insert(ch);
         }
     }
