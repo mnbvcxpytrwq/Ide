@@ -18,7 +18,7 @@ typedef struct ExplorerState {
     int capacity;
     int selected_index;
     int hovered_index;
-    int scroll_top;
+    int scrollTop;
 } ExplorerState;
 
 extern ExplorerState explorer;

@@ -52,7 +52,7 @@ static inline bool point_in_rect_aaa(Rect r)
     return ui.mouseX >= r.x && ui.mouseX < r.x + r.w && ui.mouseY >= r.y && ui.mouseY < r.y + r.h;
 }
 
-static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int app_content_h, int viewport_h, int scroll_top)
+static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int app_content_h, int viewport_h, int scrollTop)
 {
     ScrollbarThumbInfo info = {0};
     if (track.h <= 0 || viewport_h <= 0)
@@ -65,7 +65,7 @@ static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int app_conte
     int total_h = app_content_h + font_state.line_height;
     int thumb_h = clamp_int((track.h * viewport_h) / total_h, 24, track.h);
     int scrollable_track = track.h - thumb_h;
-    int thumb_y = track.y + (int)(((long long)scroll_top * scrollable_track) / max_scroll);
+    int thumb_y = track.y + (int)(((long long)scrollTop * scrollable_track) / max_scroll);
 
     info.valid            = true;
     info.max_scroll       = max_scroll;
@@ -74,7 +74,7 @@ static inline ScrollbarThumbInfo calc_vscrollbar_thumb(Rect track, int app_conte
     return info;
 }
 
-static inline ScrollbarThumbInfo calc_hscrollbar_thumb(Rect track, int content_w, int viewport_w, int *scroll_left)
+static inline ScrollbarThumbInfo calc_hscrollbar_thumb(Rect track, int content_w, int viewport_w, int *scrollLeft)
 {
     ScrollbarThumbInfo info = {0};
     if (track.w <= 0 || viewport_w <= 0)
@@ -84,14 +84,14 @@ static inline ScrollbarThumbInfo calc_hscrollbar_thumb(Rect track, int content_w
     int max_scroll = max_int(0, content_w - viewport_w + extra_pad);
     if (max_scroll == 0)
     {
-        if (scroll_left) *scroll_left = 0; // Reset if window resized wider than content
+        if (scrollLeft) *scrollLeft = 0; // Reset if window resized wider than content
         return info;
     }
 
-    if (scroll_left && *scroll_left > max_scroll)
-        *scroll_left = max_scroll;
+    if (scrollLeft && *scrollLeft > max_scroll)
+        *scrollLeft = max_scroll;
 
-    int current_scroll   = scroll_left ? *scroll_left : 0;
+    int current_scroll   = scrollLeft ? *scrollLeft : 0;
     int total_w          = content_w + extra_pad;
     int thumb_w          = clamp_int((track.w * viewport_w) / total_w, 24, track.w);
     int scrollable_track = track.w - thumb_w;

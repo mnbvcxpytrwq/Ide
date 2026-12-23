@@ -239,11 +239,11 @@ BOOL scrollbarIdDoesCapture(int id)
     }
 }
 
-void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scroll_top)
+void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scrollTop)
 {
     draw_rect(track, 0x002B2B2B);
 
-    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, scroll_top);
+    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, scrollTop);
     if (!info.valid)
         return;
 
@@ -254,11 +254,11 @@ void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int sc
     draw_rect(info.thumb, thumb_color);
 }
 
-void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scroll_left)
+void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrollLeft)
 {
     draw_rect(track, 0x002B2B2B);
 
-    ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scroll_left);
+    ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scrollLeft);
     if (!info.valid)
         return;
 
@@ -269,9 +269,9 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
     draw_rect(info.thumb, thumb_color);
 }
 
-bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, int viewport_h, int *scroll_top, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
+bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, int viewport_h, int *scrollTop, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
 {
-    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, *scroll_top);
+    ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, *scrollTop);
     if (!info.valid)
         return false;
 
@@ -288,7 +288,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         if (info.scrollable_track > 0)
         {
             int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
-            *scroll_top = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
+            *scrollTop = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
@@ -298,9 +298,9 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     {
         int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
-        if (new_scroll != *scroll_top)
+        if (new_scroll != *scrollTop)
         {
-            *scroll_top = new_scroll;
+            *scrollTop = new_scroll;
             mark_dirty(dirty_flag, dirty_region);
             return true;
         }
@@ -320,9 +320,9 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     return false;
 }
 
-bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int viewport_w, int *scroll_left, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
+bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int viewport_w, int *scrollLeft, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
 {
-    ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scroll_left);
+    ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scrollLeft);
     if (!info.valid)
         return false;
 
@@ -339,7 +339,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         if (info.scrollable_track > 0)
         {
             int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
-            *scroll_left = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
+            *scrollLeft = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
@@ -349,9 +349,9 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
     {
         int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
-        if (new_scroll != *scroll_left)
+        if (new_scroll != *scrollLeft)
         {
-            *scroll_left = new_scroll;
+            *scrollLeft = new_scroll;
             mark_dirty(dirty_flag, dirty_region);
             return true;
         }

@@ -146,16 +146,16 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
     switch (ui.activeId) {
         case DragKind_Explorer_VerticalScroll:
             if (ui.showExplorer) {
-                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
             }
             return 0;
         case DragKind_Editor_VerticalScroll:
-            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
         case DragKind_Editor_HorizontalScroll:
-            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -231,13 +231,13 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
     */
 
     if (ui.activeId) {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
 
         if (ui.showExplorer) {
-            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
         }
     }
 
@@ -254,7 +254,7 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
 /// Here are the standout issues in WindowProc:
 /// 
 /// 1. Horizontal Scrolling Never Re-Decodes Lines (new_decodeLineTokens isn't called)
-/// - In WM_MOUSEMOVE, WM_LBUTTONDOWN, and WM_LBUTTONUP, hscrollbar_handle_mouse(...) updates editor.scroll_left, but nothing calls scroll_determine_scrolled_into_view() or new_decodeLineTokens(...).
+/// - In WM_MOUSEMOVE, WM_LBUTTONDOWN, and WM_LBUTTONUP, hscrollbar_handle_mouse(...) updates editor.scrollLeft, but nothing calls scroll_determine_scrolled_into_view() or new_decodeLineTokens(...).
 /// - Because your new decoder clips tokens to [firstVisibleCol, lastVisibleCol] based on scrollLeft, dragging the horizontal scrollbar will scroll horizontally into blank space until a vertical scroll happens.
 /// 
 /// 3. WM_LBUTTONDOWN -> ui.layout.verticalScroll Sets ui.activeId = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse

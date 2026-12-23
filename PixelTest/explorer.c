@@ -132,7 +132,7 @@ static int explorer_hit_test_row(int mx, int my)
     if (!point_in_rect(mx, my, list_area))
         return -1;
 
-    int row = ((my - list_area.y) + explorer.scroll_top) / font_state.line_height;
+    int row = ((my - list_area.y) + explorer.scrollTop) / font_state.line_height;
     return (row >= 0 && row < explorer.count) ? row : -1;
 }
 
@@ -167,15 +167,15 @@ static void explorer_collapse_dir(int index)
 
     explorer.entries[index].expanded = false;
 
-    // Clamp scroll_top so collapsing a large folder doesn't leave us scrolled past the end
+    // Clamp scrollTop so collapsing a large folder doesn't leave us scrolled past the end
     int viewport_h = frameBuffer.height - 70; // Toolbar (34) + status bar (24) + scrollbar (12)
     int list_h     = viewport_h - (font_state.line_height + 4); // Subtract "+Folder" header
     int max_scroll = (explorer.count * font_state.line_height) - list_h + font_state.line_height;
 
     if (max_scroll < 0)
         max_scroll = 0;
-    if (explorer.scroll_top > max_scroll)
-        explorer.scroll_top = max_scroll;
+    if (explorer.scrollTop > max_scroll)
+        explorer.scrollTop = max_scroll;
 }
 
 static void explorer_clear(void)
@@ -185,7 +185,7 @@ static void explorer_clear(void)
     explorer.count = 0;
     explorer.capacity = 0;
     explorer.selected_index = -1;
-    explorer.scroll_top = 0;
+    explorer.scrollTop = 0;
 
     ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
@@ -260,11 +260,11 @@ void explorer_render(Rect area)
     if (list_area.h <= 0)
         return;
 
-    int first_row = max_int(0, explorer.scroll_top / row_h);
+    int first_row = max_int(0, explorer.scrollTop / row_h);
 
     for (int i = first_row; i < explorer.count; i++)
     {
-        int y = list_area.y + (i * row_h) - explorer.scroll_top;
+        int y = list_area.y + (i * row_h) - explorer.scrollTop;
         if (y >= list_area.y + list_area.h)
             break;
 
@@ -335,7 +335,7 @@ void explorerLButtonDown(UINT msg)
     }
     else if (ui.showExplorer)
     {
-        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scroll_top, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+        vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
     }
 }
 
@@ -350,13 +350,13 @@ LRESULT explorerMouseWheel(WPARAM wParam)
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
     int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
 
-    explorer.scroll_top -= scroll_step;
+    explorer.scrollTop -= scroll_step;
 
     int explorer_list_h = viewport_h - (font_state.line_height + 4); // Subtract "+Folder" header
     int max_scroll = (explorer.count * font_state.line_height) - explorer_list_h + font_state.line_height;
     if (max_scroll < 0) max_scroll = 0;
-    if (explorer.scroll_top < 0) explorer.scroll_top = 0;
-    if (explorer.scroll_top > max_scroll) explorer.scroll_top = max_scroll;
+    if (explorer.scrollTop < 0) explorer.scrollTop = 0;
+    if (explorer.scrollTop > max_scroll) explorer.scrollTop = max_scroll;
 
     mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
 
@@ -365,7 +365,7 @@ LRESULT explorerMouseWheel(WPARAM wParam)
 
 void explorerRender(void) {
     explorer_render(ui.layout.explorer.listRect);
-    ui_vscrollbar(1, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, explorer.scroll_top);
+    ui_vscrollbar(1, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, explorer.scrollTop);
 }
 
 void explorerLayout(void) {

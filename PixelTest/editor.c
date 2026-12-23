@@ -131,7 +131,7 @@ static inline int toRingBufferIndex(int lineIndex) {
         return -1;
     }
     else {
-        return (virtualIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
+        return (virtualIndex + editor.ringBufferIndexZero) % editor.virtualCount;
     }
 }
 
@@ -160,7 +160,7 @@ void edi_finalizeEdit_insertLtr(void) {
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
-    if (editor.scroll_left > 0) { TODO(); }
+    if (editor.scrollLeft > 0) { TODO(); }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
@@ -175,7 +175,7 @@ void editor_editEvent_insert_rendering(char ch) {
         // TODO: Type 2 characters at the end of a line causes segmentation fault question mark?
         // TODO: Empty line
 
-        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
+        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
         line = &editor.visibleLines[ringBufferIndex];
         editLine->line = line;
         editLine->editId = editor.cursor.editId;
@@ -623,18 +623,18 @@ bool editor_load_file(const char *path)
     // 5. Scan ahead to judge the first line break
     const uint8_t CR = 13; // '\r'
     const uint8_t LF = 10; // '\n'
-    LineEndingKind line_ending_kind = LineEndingKind_Lf;
+    LineEndingKind lineEndingKind = LineEndingKind_Lf;
 
     for (size_t i = data_start_index; i < file_size; i++) {
         if (raw_buffer[i] == CR) {
             if (i + 1 < file_size && raw_buffer[i + 1] == LF) {
-                line_ending_kind = LineEndingKind_Crlf;
+                lineEndingKind = LineEndingKind_Crlf;
             } else {
-                line_ending_kind = LineEndingKind_Cr;
+                lineEndingKind = LineEndingKind_Cr;
             }
             break;
         } else if (raw_buffer[i] == LF) {
-            line_ending_kind = LineEndingKind_Lf;
+            lineEndingKind = LineEndingKind_Lf;
             break;
         }
     }
@@ -651,7 +651,7 @@ bool editor_load_file(const char *path)
     size_t target_index = 0;
     size_t linesCount = 0;
     size_t current_line_start = 0;
-    int max_line_length = 0;
+    int maxLineLength = 0;
 
     for (size_t i = data_start_index; i < file_size; i++) {
         uint8_t b = raw_buffer[i];
@@ -684,8 +684,8 @@ bool editor_load_file(const char *path)
             lines[linesCount++] = (uint32_t)target_index;
 
             int line_len = (int)(target_index - current_line_start);
-            if (line_len > max_line_length) {
-                max_line_length = line_len;
+            if (line_len > maxLineLength) {
+                maxLineLength = line_len;
             }
             current_line_start = target_index + 1;
         }
@@ -707,8 +707,8 @@ bool editor_load_file(const char *path)
     lines[linesCount++] = (uint32_t)target_index;
 
     int final_line_len = (int)(target_index - current_line_start);
-    if (final_line_len > max_line_length) {
-        max_line_length = final_line_len;
+    if (final_line_len > maxLineLength) {
+        maxLineLength = final_line_len;
     }
 
     // 7. Zero out the 1024-byte padding tail (also overwrites leftover shrunk CRLF bytes)
@@ -726,9 +726,9 @@ bool editor_load_file(const char *path)
 
     free(editor.text);
     free(editor.lines);
-    free(editor.file_path);
+    free(editor.filePath);
 
-    editor.file_path            = new_path;
+    editor.filePath            = new_path;
     editor.text          = raw_buffer;
     editor.textCount    = text_byte_length;
     editor.textCapacity = padded_length;
@@ -737,18 +737,18 @@ bool editor_load_file(const char *path)
     editor.linesCount      = linesCount;
     editor.linesCapacity   = linesCapacity;
 
-    editor.had_bom              = had_bom_mark;
-    editor.line_ending_kind     = line_ending_kind;
-    editor.max_line_length      = max_line_length;
+    editor.hadBomMark              = had_bom_mark;
+    editor.lineEndingKind     = lineEndingKind;
+    editor.maxLineLength      = maxLineLength;
 
     ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
-    ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
+    ui.layout.editor.contentWidth = editor.maxLineLength * font_state.char_width;
 
     // Reset cursor and scroll
     editor.cursor.line          = 0;
     editor.cursor.column        = 0;
-    editor.scroll_top           = 0;
-    editor.scroll_left          = 0;
+    editor.scrollTop           = 0;
+    editor.scrollLeft          = 0;
 
     parse();
 
@@ -836,15 +836,15 @@ void init_editor(void)
 void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect editorView)
 {
     // 2. Editor right scrollbar (uses ui.layout.verticalScroll directly)
-    int prev_scroll_top = editor.scroll_top;
-    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scroll_top);
-    if (editor.scroll_top != prev_scroll_top)
+    int prev_scroll_top = editor.scrollTop;
+    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scrollTop);
+    if (editor.scrollTop != prev_scroll_top)
     {
         scroll_determine_scrolled_into_view();
     }
 
     // Bottom horizontal scrollbar (uses ui.layout.horizontalScroll directly)
-    ui_hscrollbar(3, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, editorView.w, &editor.scroll_left);
+    ui_hscrollbar(3, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, editorView.w, &editor.scrollLeft);
 
     // Bottom-right corner dead-zone square between vertical & horizontal scrollbars
     draw_rect((Rect){ ui.layout.editor.verticalScroll.x, ui.layout.editor.horizontalScroll.y, SCROLLBAR_SIZE, SCROLLBAR_SIZE }, 0x00252526);
@@ -884,11 +884,11 @@ void render_editor(Rect editorView, int gutter_w)
         if (editor.linesCount > 0)
         {
             // 1. Convert mouse Y to line index and clamp to [0, linesCount - 1]
-            int rel_y = (ui.mouseY - editorView.y) + editor.scroll_top;
+            int rel_y = (ui.mouseY - editorView.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
             // 2. Convert mouse X to columnVisual index (add half char_width to snap to nearest edge)
-            int rel_x = (ui.mouseX - editorView.x) + editor.scroll_left + (font_state.char_width / 2);
+            int rel_x = (ui.mouseX - editorView.x) + editor.scrollLeft + (font_state.char_width / 2);
             int max_col =  getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
@@ -900,12 +900,12 @@ void render_editor(Rect editorView, int gutter_w)
     Rect gutter_clip = { editorView.x - gutter_w, editorView.y, gutter_w - 1, editorView.h };
 
     // 2. Calculate visible line and columnVisual ranges inside `editorView`
-    int first_visible_line = max_int(0, editor.scroll_top / font_state.line_height);
+    int first_visible_line = max_int(0, editor.scrollTop / font_state.line_height);
     int visible_cols       = (editorView.w / font_state.char_width) + 2;
-    int start_col          = max_int(0, editor.scroll_left / font_state.char_width);
+    int start_col          = max_int(0, editor.scrollLeft / font_state.char_width);
     int max_col            = start_col + visible_cols;
 
-    int ringBufferIndex = editor.ringBuffer_indexZero - 1;
+    int ringBufferIndex = editor.ringBufferIndexZero - 1;
     int lineIndex = editor.virtualIndexLine - 1;
 
     for (int i = 0; i < editor.virtualCount; i++)
@@ -917,7 +917,7 @@ void render_editor(Rect editorView, int gutter_w)
             ringBufferIndex = 0;
         }
 
-        int y = editorView.y + (lineIndex * font_state.line_height) - editor.scroll_top;
+        int y = editorView.y + (lineIndex * font_state.line_height) - editor.scrollTop;
 
         // Format 1-based line number and right-align it inside the gutter
         char num_buf[16];
@@ -929,7 +929,7 @@ void render_editor(Rect editorView, int gutter_w)
 
         CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
-        int x = editorView.x + (0/*col*/ * font_state.char_width) - editor.scroll_left;
+        int x = editorView.x + (0/*col*/ * font_state.char_width) - editor.scrollLeft;
 
         for (int j = 0; j < line->tokensCount; j++)
         {
@@ -939,8 +939,8 @@ void render_editor(Rect editorView, int gutter_w)
     }
 
     // 3. Render cursor inside `editorView`
-    int cx = editorView.x + (editor.cursor.column * font_state.char_width) - editor.scroll_left;
-    int cy = editorView.y + (editor.cursor.line * font_state.line_height) - editor.scroll_top;
+    int cx = editorView.x + (editor.cursor.column * font_state.char_width) - editor.scrollLeft;
+    int cy = editorView.y + (editor.cursor.line * font_state.line_height) - editor.scrollTop;
 
     Rect cursor_rect = { cx, cy, 2, font_state.line_height };
     draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
@@ -999,7 +999,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
     char local_charBuffer[2048];
 
-    int ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
+    int ringBufferIndex = (editor.ringBufferIndexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= editor.virtualCount) {
         ringBufferIndex -= editor.virtualCount;
     }
@@ -1154,7 +1154,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
 
     char local_charBuffer[2048];
 
-    int ringBufferIndex = (editor.ringBuffer_indexZero - 1) + (new_lowerBound - view_startLineIndex);
+    int ringBufferIndex = (editor.ringBufferIndexZero - 1) + (new_lowerBound - view_startLineIndex);
     if (ringBufferIndex >= editor.virtualCount) {
         ringBufferIndex -= editor.virtualCount;
     }
@@ -1300,7 +1300,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
 
 void scroll_determine_scrolled_into_view(void) {
     int local_prevVli = editor.virtualIndexLine;
-    int local_currVli = editor.scroll_top / font_state.line_height | 0;
+    int local_currVli = editor.scrollTop / font_state.line_height | 0;
     editor.virtualIndexLine = local_currVli;
 
     int diff = local_currVli - local_prevVli;
@@ -1318,15 +1318,15 @@ void scroll_determine_scrolled_into_view(void) {
         }
         else if (diff > 0) {
             new_lowerBound = local_prevVli + editor.virtualCount;
-            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero + diff) % editor.virtualCount;
+            editor.ringBufferIndexZero = (editor.ringBufferIndexZero + diff) % editor.virtualCount;
         }
         else {
             new_lowerBound = local_currVli;
             diff *= -1;
-            editor.ringBuffer_indexZero = (editor.ringBuffer_indexZero - diff + editor.virtualCount) % editor.virtualCount;
+            editor.ringBufferIndexZero = (editor.ringBufferIndexZero - diff + editor.virtualCount) % editor.virtualCount;
         }
 
-        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, local_currVli, editor.scroll_left, editor.lastSeenEditorViewW);
+        new_decodeLineTokens(new_lowerBound, new_lowerBound + diff, local_currVli, editor.scrollLeft, editor.lastSeenEditorViewW);
     }
     else {
         // If diff is 0 (like a pure horizontal scroll), no newly visible lines need decoding
@@ -1358,10 +1358,10 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     {
         if (editor.linesCount > 0)
         {
-            int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scroll_top;
+            int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
-            int rel_x = (ui.mouseX - ui.layout.editor.text.x) + editor.scroll_left + (font_state.char_width / 2);
+            int rel_x = (ui.mouseX - ui.layout.editor.text.x) + editor.scrollLeft + (font_state.char_width / 2);
             int max_col = getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
@@ -1373,13 +1373,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
     }
     else if (point_in_rect_aaa(ui.layout.editor.verticalScroll))
     {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scroll_top, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, hwnd))
         {
             scroll_determine_scrolled_into_view();
         }
-        // Update editor.scroll_top & set ui.dirty_flags |= DirtyKind_Editor
+        // Update editor.scrollTop & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scroll_left, DirtyKind_Editor, ui.layout.editor.area, hwnd))
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, hwnd))
     {
 
     }
@@ -1397,12 +1397,12 @@ LRESULT editorMouseWheel(WPARAM wParam)
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
     int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)
 
-    editor.scroll_top -= scroll_step;
+    editor.scrollTop -= scroll_step;
 
     int max_scroll = (editor.linesCount * font_state.line_height) - viewport_h + font_state.line_height;
     if (max_scroll < 0) max_scroll = 0;
-    if (editor.scroll_top < 0) editor.scroll_top = 0;
-    if (editor.scroll_top > max_scroll) editor.scroll_top = max_scroll;
+    if (editor.scrollTop < 0) editor.scrollTop = 0;
+    if (editor.scrollTop > max_scroll) editor.scrollTop = max_scroll;
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 
@@ -1442,9 +1442,9 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl) {
 LRESULT editorKeyDown_VK_UP(bool ctrl) {
     FINALIZE_EDIT_IF_PENDING();
     if (ctrl) {
-        int next_scroll_top = max_int(0, editor.scroll_top - font_state.line_height);
-        if (next_scroll_top != editor.scroll_top) {
-            editor.scroll_top = next_scroll_top;
+        int next_scroll_top = max_int(0, editor.scrollTop - font_state.line_height);
+        if (next_scroll_top != editor.scrollTop) {
+            editor.scrollTop = next_scroll_top;
             mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
             scroll_determine_scrolled_into_view();
         }
@@ -1457,9 +1457,9 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
     if (ctrl) {
         int total_content_h = editor.linesCount * font_state.line_height;
         int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
-        int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
-        if (next_scroll_top != editor.scroll_top) {
-            editor.scroll_top = next_scroll_top;
+        int next_scroll_top = min_int(max_scroll_top, editor.scrollTop + font_state.line_height);
+        if (next_scroll_top != editor.scrollTop) {
+            editor.scrollTop = next_scroll_top;
             mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
             scroll_determine_scrolled_into_view();
         }
@@ -1518,7 +1518,7 @@ void editorSaveFile(const char *path) {
     DWORD bytesWritten = 0;
 
     // 1. Write UTF-8 BOM if present originally
-    if (editor.had_bom) {
+    if (editor.hadBomMark) {
         static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
         if (!WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL)) {
             CloseHandle(hFile);
@@ -1529,7 +1529,7 @@ void editorSaveFile(const char *path) {
     }
 
     // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
-    if (editor.line_ending_kind == 2) {
+    if (editor.lineEndingKind == 2) {
         if (editor.textCount > 0) {
             if (!WriteFile(hFile, editor.text, (DWORD)editor.textCount, &bytesWritten, NULL)) {
                 CloseHandle(hFile);
@@ -1561,11 +1561,11 @@ void editorSaveFile(const char *path) {
             uint8_t b = editor.text[i];
 
             if (b == LF) {
-                if (editor.line_ending_kind == 3) {      // Restore CRLF
+                if (editor.lineEndingKind == 3) {      // Restore CRLF
                     write_buffer[write_idx++] = CR;
                     write_buffer[write_idx++] = LF;
                 }
-                else if (editor.line_ending_kind == 1) { // Restore CR
+                else if (editor.lineEndingKind == 1) { // Restore CR
                     write_buffer[write_idx++] = CR;
                 }
                 else {
@@ -1595,7 +1595,7 @@ void editorSaveFile(const char *path) {
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
 {
     //if (ctrl && wParam == 'S') {
-    //    editorSaveFile(editor.file_path);
+    //    editorSaveFile(editor.filePath);
     //    return 0;
     //}
 
@@ -1604,7 +1604,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl)
         case 'S':
         //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
             if (ctrl) {
-                editorSaveFile(editor.file_path);
+                editorSaveFile(editor.filePath);
             }
             return 0;
         case VK_LEFT:
@@ -1641,7 +1641,7 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
     }
     //else {
     //    if (ch == 's') {
-    //        editorSaveFile(editor.file_path);
+    //        editorSaveFile(editor.filePath);
     //    }
     //}
 
@@ -1673,7 +1673,7 @@ void editorLayout(void) {
         ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h};
 
     ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
-    ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
+    ui.layout.editor.contentWidth = editor.maxLineLength * font_state.char_width;
 
     if (editor.lastSeenEditorViewH != ui.layout.editor.text.h) {
         editor.lastSeenEditorViewH = ui.layout.editor.text.h;

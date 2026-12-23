@@ -84,8 +84,7 @@ typedef struct EditorCursor {
 
 struct EditorState {
 
-    wchar_t* file_path_wide;       // Wide string (UTF-16) for native Windows Unicode paths
-    char* file_path;
+    char* filePath;
 
     EditorCursor cursor;
 
@@ -104,34 +103,24 @@ struct EditorState {
     size_t linesCount;
     size_t linesCapacity;
 
-    int scroll_top;
-    int scroll_left;
-    int max_line_length;
+    int scrollTop;
+    int scrollLeft;
+    int maxLineLength;
 
-    BOOL had_bom;
+    BOOL hadBomMark;
 
-    LineEndingKind line_ending_kind;
+    LineEndingKind lineEndingKind;
 
     int virtualIndexLine;
     int lastSeenEditorViewH;
     int lastSeenEditorViewW;
     int virtualCount;
     int visible_cols;
-    int ringBuffer_indexZero;
+    int ringBufferIndexZero;
 
-    /// @brief Stores the visible text only.
+    /// @brief Stores the visible text only. (in short: think of 'editLines', but without any whitespace.) This is used when scrolling, and every entry is populated.
     CachedLine* visibleLines;
-    /// @brief Stores the entire line.
-    ///
-    /// TODO: I have given thought to the editing of extremely long lines...
-    /// ...I believe you can do it yes. But I think the most pressing question
-    /// is how the edit will determine what part of the line is in cache
-    /// given that there are factors such as "visual character columnVisual" and "virtualization padding".
-    /// The complexity of which seems feasible but given the current moment in time I believe
-    /// the complexity is not yet of concern.
-    /// So I'm gonna just read the entire line rather than an insertion trying to edit visibleLines directly.
-    /// (I realize after looking at this for more than an hour further that the decoder is doing things like dropping indentation even in view and possible "trailing between colored tokens" idk I'm not touching this yet)
-    /// 
+    /// @brief Stores the text within viewport only. This is used when editing, and only a matching 'entry.editId == cursor.editId' for a given entry indicates usability.
     EditLine* editLines;
 };
 
