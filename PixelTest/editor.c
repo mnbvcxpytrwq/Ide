@@ -29,7 +29,7 @@ static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(pos, len, &editor.styleCount, &editor.styleCapacity, &editor.style);
 }
 
-static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
+static inline bool edi_ensureCapacity_insert(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(pos, len, &editor.cursor.insertCount, &editor.cursor.insertCapacity, &editor.cursor.insert);
 }
 
@@ -237,8 +237,10 @@ void editor_editEvent_insert_rendering(char ch) {
 void editor_editEvent_insert(char ch) {
     TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr);
 
+    edi_ensureCapacity_insert(editor.cursor.insertCount, 2);
     editor.cursor.insert[editor.cursor.insertCount] = ch;
     editor.cursor.insertCount++;
+    editor.cursor.insert[editor.cursor.insertCount] = '\0';
 
     editor.cursor.column++;
     editor.cursor.columnVisual++;
@@ -311,7 +313,7 @@ void editor_editEvent_removeTextNoBatching_rendering() {
 }
 
 void edi_editEvent_removeTextNoBatching(void) {
-    !TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching);
+    TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching);
     
     TODO();
 
