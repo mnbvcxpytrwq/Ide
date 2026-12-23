@@ -248,7 +248,7 @@ void edi_finalizeEdit_deleteLtr(void) {
 }
 
 void editor_editEvent_deleteLtr_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_deleteLtr(void) {
@@ -260,6 +260,8 @@ void edi_editEvent_deleteLtr(void) {
     }
     
     TODO();
+
+    editor_editEvent_deleteLtr_rendering();
 }
 
 void edi_finalizeEdit_backspaceLtr(void) {
@@ -267,7 +269,7 @@ void edi_finalizeEdit_backspaceLtr(void) {
 }
 
 void editor_editEvent_backspaceRtl_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_backspaceRtl(void) {
@@ -279,6 +281,8 @@ void edi_editEvent_backspaceRtl(void) {
     }
     
     TODO();
+
+    editor_editEvent_backspaceRtl_rendering();
 }
 
 void edi_finalizeEdit_removeTextNoBatching(void) {
@@ -286,7 +290,7 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
 }
 
 void editor_editEvent_removeTextNoBatching_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_removeTextNoBatching(void) {
@@ -298,6 +302,8 @@ void edi_editEvent_removeTextNoBatching(void) {
     }
     
     TODO();
+
+    editor_editEvent_removeTextNoBatching_rendering();
 }
 
 void edi_finalizeEdit_tab(void) {
@@ -305,7 +311,7 @@ void edi_finalizeEdit_tab(void) {
 }
 
 void editor_editEvent_tab_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_tab(void) {
@@ -317,6 +323,8 @@ void edi_editEvent_tab(void) {
     }
     
     TODO();
+
+    editor_editEvent_tab_rendering();
 }
 
 void edi_finalizeEdit_indentMore(void) {
@@ -324,7 +332,7 @@ void edi_finalizeEdit_indentMore(void) {
 }
 
 void editor_editEvent_indentMore_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_indentMore(void) {
@@ -336,6 +344,8 @@ void edi_editEvent_indentMore(void) {
     }
     
     TODO();
+
+    editor_editEvent_indentMore_rendering();
 }
 
 void edi_finalizeEdit_indentLess(void) {
@@ -343,7 +353,7 @@ void edi_finalizeEdit_indentLess(void) {
 }
 
 void editor_editEvent_indentLess_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_indentLess(void) {
@@ -355,6 +365,8 @@ void edi_editEvent_indentLess(void) {
     }
     
     TODO();
+
+    editor_editEvent_indentLess_rendering();
 }
 
 void edi_finalizeEdit_enter(void) {
@@ -362,7 +374,7 @@ void edi_finalizeEdit_enter(void) {
 }
 
 void editor_editEvent_enter_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_enter(void) {
@@ -374,6 +386,8 @@ void edi_editEvent_enter(void) {
     }
     
     TODO();
+
+    editor_editEvent_enter_rendering();
 }
 
 void edi_finalizeEdit_paste(void) {
@@ -381,7 +395,7 @@ void edi_finalizeEdit_paste(void) {
 }
 
 void editor_editEvent_paste_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_paste(void) {
@@ -393,6 +407,8 @@ void edi_editEvent_paste(void) {
     }
     
     TODO();
+
+    editor_editEvent_paste_rendering();
 }
 
 void edi_finalizeEdit_duplicate(void) {
@@ -400,7 +416,7 @@ void edi_finalizeEdit_duplicate(void) {
 }
 
 void editor_editEvent_duplicate_rendering() {
-
+    TODO();
 }
 
 void edi_editEvent_duplicate(void) {
@@ -412,6 +428,8 @@ void edi_editEvent_duplicate(void) {
     }
     
     TODO();
+
+    editor_editEvent_duplicate_rendering();
 }
 
 /// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
