@@ -10,11 +10,9 @@
 UIState ui = {
     .showExplorer = true,
     .explorerWidth = 240,
-    .dirtyFlags = DirtyKind_All
-};
+    .dirtyFlags = DirtyKind_All };
 
-void draw_rect_outline(Rect r, uint32_t color, int thickness)
-{
+void draw_rect_outline(Rect r, uint32_t color, int thickness) {
     if (thickness <= 0 || r.w <= 0 || r.h <= 0) return;
 
     int x0 = max_int(0, r.x);
@@ -27,56 +25,45 @@ void draw_rect_outline(Rect r, uint32_t color, int thickness)
     int left_end   = min_int(x1, r.x + thickness);
     int right_start = max_int(x0, r.x + r.w - thickness);
 
-    for (int y = y0; y < y1; y++)
-    {
+    for (int y = y0; y < y1; y++) {
         uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
-        if (y < r.y + thickness || y >= r.y + r.h - thickness)
-        {
-            for (int x = x0; x < x1; x++)
-            {
+        if (y < r.y + thickness || y >= r.y + r.h - thickness) {
+            for (int x = x0; x < x1; x++) {
                 row[x] = color;
             }
         }
-        else
-        {
-            for (int x = x0; x < left_end; x++)
-            {
+        else {
+            for (int x = x0; x < left_end; x++) {
                 row[x] = color;
             }
-            for (int x = max_int(left_end, right_start); x < x1; x++)
-            {
+            for (int x = max_int(left_end, right_start); x < x1; x++) {
                 row[x] = color;
             }
         }
     }
 }
 
-void draw_rect(Rect r, uint32_t color)
-{
+void draw_rect(Rect r, uint32_t color) {
     int x0 = max_int(0, r.x);
     int y0 = max_int(0, r.y);
     int x1 = min_int(frameBuffer.width, r.x + r.w);
     int y1 = min_int(frameBuffer.height, r.y + r.h);
 
-    for (int y = y0; y < y1; y++)
-    {
+    for (int y = y0; y < y1; y++) {
         uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
-        for (int x = x0; x < x1; x++)
-        {
+        for (int x = x0; x < x1; x++) {
             row[x] = color;
         }
     }
 }
 
-void draw_rect_clipped(Rect r, uint32_t color, Rect clip)
-{
+void draw_rect_clipped(Rect r, uint32_t color, Rect clip) {
     int x0 = max_int(max_int(0, clip.x), r.x);
     int y0 = max_int(max_int(0, clip.y), r.y);
     int x1 = min_int(min_int(frameBuffer.width, clip.x + clip.w), r.x + r.w);
     int y1 = min_int(min_int(frameBuffer.height, clip.y + clip.h), r.y + r.h);
 
-    for (int y = y0; y < y1; y++)
-    {
+    for (int y = y0; y < y1; y++) {
         uint32_t *row = frameBuffer.pixels + y * frameBuffer.width;
         for (int x = x0; x < x1; x++)
             row[x] = color;
@@ -84,8 +71,7 @@ void draw_rect_clipped(Rect r, uint32_t color, Rect clip)
 }
 
 
-bool ui_button(Rect r, const char *label)
-{
+bool ui_button(Rect r, const char *label) {
     bool hovered = point_in_rect_aaa(r);
     uint32_t bg = hovered ? 0x004A4A4A : 0x003C3C3C;
 
@@ -95,8 +81,7 @@ bool ui_button(Rect r, const char *label)
     return hovered && ui.mouseClicked;
 }
 
-bool ui_checkbox(Rect r, const char *label, bool *checked)
-{
+bool ui_checkbox(Rect r, const char *label, bool *checked) {
     bool hovered = point_in_rect_aaa(r);
     if (hovered && ui.mouseClicked)
         *checked = !(*checked);
@@ -111,8 +96,7 @@ bool ui_checkbox(Rect r, const char *label, bool *checked)
 }
 
 // Add to ui.c
-static inline uint32_t blend_pixel(uint32_t bg, uint32_t fg, uint8_t alpha64)
-{
+static inline uint32_t blend_pixel(uint32_t bg, uint32_t fg, uint8_t alpha64) {
     if (alpha64 == 0)  return bg;
     if (alpha64 >= 64) return fg;
 
@@ -124,24 +108,20 @@ static inline uint32_t blend_pixel(uint32_t bg, uint32_t fg, uint8_t alpha64)
     return (rb & 0x00FF00FF) | (g & 0x0000FF00);
 }
 
-void draw_text(int x, int y, const char *str, uint32_t color)
-{
+void draw_text(int x, int y, const char *str, uint32_t color) {
     int pen_x = x;
 
-    for (const char *p = str; *p; p++)
-    {
+    for (const char *p = str; *p; p++) {
         unsigned char ch = (unsigned char)*p;
         if (ch < 32 || ch > 126)
             continue;
 
         struct Glyph *g = &font_state.glyphs[ch];
-        if (g->bitmap)
-        {
+        if (g->bitmap) {
             int dst_x0 = pen_x + g->offset_x;
             int dst_y0 = y + g->offset_y;
 
-            for (int row = 0; row < g->height; row++)
-            {
+            for (int row = 0; row < g->height; row++) {
                 int py = dst_y0 + row;
                 if (py < 0 || py >= frameBuffer.height)
                     continue;
@@ -149,8 +129,7 @@ void draw_text(int x, int y, const char *str, uint32_t color)
                 uint8_t  *src_row = g->bitmap + row * g->pitch;
                 uint32_t *dst_row = frameBuffer.pixels + py * frameBuffer.width;
 
-                for (int col = 0; col < g->width; col++)
-                {
+                for (int col = 0; col < g->width; col++) {
                     int px = dst_x0 + col;
                     if (px < 0 || px >= frameBuffer.width)
                         continue;
@@ -166,8 +145,7 @@ void draw_text(int x, int y, const char *str, uint32_t color)
     }
 }
 
-void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip)
-{
+void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip) {
     unsigned char ch = (unsigned char)c;
     if (ch < 32 || ch > 126)
         return;
@@ -195,13 +173,11 @@ void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip)
     if (start_x >= end_x || start_y >= end_y)
         return;
 
-    for (int py = start_y; py < end_y; py++)
-    {
+    for (int py = start_y; py < end_y; py++) {
         uint8_t  *src_row = g->bitmap + (py - dst_y0) * g->pitch;
         uint32_t *dst_row = frameBuffer.pixels + py * frameBuffer.width;
 
-        for (int px = start_x; px < end_x; px++)
-        {
+        for (int px = start_x; px < end_x; px++) {
             uint8_t alpha = src_row[px - dst_x0];
             if (alpha > 0)
                 dst_row[px] = blend_pixel(dst_row[px], color, alpha);
@@ -209,13 +185,11 @@ void draw_char_clipped(int x, int y, char c, uint32_t color, Rect clip)
     }
 }
 
-void draw_text_clipped(int x, int y, const char *str, uint32_t color, Rect clip)
-{
+void draw_text_clipped(int x, int y, const char *str, uint32_t color, Rect clip) {
     int pen_x = x;
     int clip_x1 = clip.x + clip.w;
 
-    for (const char *p = str; *p; p++)
-    {
+    for (const char *p = str; *p; p++) {
         if (pen_x >= clip_x1)
             break; // Stop early once past the right edge of clip
 
@@ -224,10 +198,8 @@ void draw_text_clipped(int x, int y, const char *str, uint32_t color, Rect clip)
     }
 }
 
-BOOL scrollbarIdDoesCapture(int id)
-{
-    switch (id)
-    {
+BOOL scrollbarIdDoesCapture(int id) {
+    switch (id) {
         case DragKind_Explorer_VerticalScroll:
             return false;
         case DragKind_Editor_VerticalScroll:
@@ -239,8 +211,7 @@ BOOL scrollbarIdDoesCapture(int id)
     }
 }
 
-void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scrollTop)
-{
+void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int scrollTop) {
     draw_rect(track, 0x002B2B2B);
 
     ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, scrollTop);
@@ -254,8 +225,7 @@ void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int sc
     draw_rect(info.thumb, thumb_color);
 }
 
-void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrollLeft)
-{
+void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrollLeft) {
     draw_rect(track, 0x002B2B2B);
 
     ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scrollLeft);
@@ -269,24 +239,20 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
     draw_rect(info.thumb, thumb_color);
 }
 
-bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, int viewport_h, int *scrollTop, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
-{
+bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, int viewport_h, int *scrollTop, uint32_t dirty_flag, Rect dirty_region, HWND hwnd) {
     ScrollbarThumbInfo info = calc_vscrollbar_thumb(track, app_content_h, viewport_h, *scrollTop);
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track))
-    {
-        if (scrollbarIdDoesCapture(id))
-        {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track)) {
+        if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
         ui.activeId = id;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseY - info.thumb.y) : (info.thumb.h / 2);
 
-        if (info.scrollable_track > 0)
-        {
+        if (info.scrollable_track > 0) {
             int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
             *scrollTop = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         }
@@ -294,22 +260,18 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0)
-    {
+    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0) {
         int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
-        if (new_scroll != *scrollTop)
-        {
+        if (new_scroll != *scrollTop) {
             *scrollTop = new_scroll;
             mark_dirty(dirty_flag, dirty_region);
             return true;
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.activeId == id)
-    {
-        if (scrollbarIdDoesCapture(id))
-        {
+    if (msg == WM_LBUTTONUP && ui.activeId == id) {
+        if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
         
@@ -320,24 +282,20 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     return false;
 }
 
-bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int viewport_w, int *scrollLeft, uint32_t dirty_flag, Rect dirty_region, HWND hwnd)
-{
+bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int viewport_w, int *scrollLeft, uint32_t dirty_flag, Rect dirty_region, HWND hwnd) {
     ScrollbarThumbInfo info = calc_hscrollbar_thumb(track, content_w, viewport_w, scrollLeft);
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track))
-    {
-        if (scrollbarIdDoesCapture(id))
-        {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track)) {
+        if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
         ui.activeId = id;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseX - info.thumb.x) : (info.thumb.w / 2);
 
-        if (info.scrollable_track > 0)
-        {
+        if (info.scrollable_track > 0) {
             int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
             *scrollLeft = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         }
@@ -345,22 +303,18 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0)
-    {
+    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0) {
         int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
-        if (new_scroll != *scrollLeft)
-        {
+        if (new_scroll != *scrollLeft) {
             *scrollLeft = new_scroll;
             mark_dirty(dirty_flag, dirty_region);
             return true;
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.activeId == id)
-    {
-        if (scrollbarIdDoesCapture(id))
-        {
+    if (msg == WM_LBUTTONUP && ui.activeId == id) {
+        if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
 
@@ -371,18 +325,14 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
     return false;
 }
 
-void headerLButtonDown(HWND hwnd)
-{
-    if (point_in_rect_aaa(ui.layout.header.checkboxToggleExplorer))
-    {
+void headerLButtonDown(HWND hwnd) {
+    if (point_in_rect_aaa(ui.layout.header.checkboxToggleExplorer)) {
         ui.showExplorer = !ui.showExplorer;
         layout(); // Recalculates text & sets DirtyKind_All
     }
-    else if (point_in_rect_aaa(ui.layout.header.buttonOpenFolder))
-    {
+    else if (point_in_rect_aaa(ui.layout.header.buttonOpenFolder)) {
         char folder_path[MAX_PATH];
-        if (open_folder_dialog(hwnd, folder_path, sizeof(folder_path)))
-        {
+        if (open_folder_dialog(hwnd, folder_path, sizeof(folder_path))) {
             SetWindowTextA(hwnd, folder_path);
             explorer_open_folder(folder_path);
             mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
@@ -390,8 +340,7 @@ void headerLButtonDown(HWND hwnd)
     }
 }
 
-void setHeaderAsFocusContext(void)
-{
+void setHeaderAsFocusContext(void) {
     if (ui.focus.focusContextKind == FocusContextKind_Header)
         return;
     
@@ -413,15 +362,14 @@ void setFooterAsFocusContext(void) {
     mark_dirty(DirtyKind_Focus, ui.layout.app_area);
 }
 
-void headerMouseMove()
-{
+void headerMouseMove() {
 
 }
 
 void headerLayout(void) {
-    ui.layout.header.area         = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
-    ui.layout.header.buttonSettings    = (Rect){6, 5, 76, 24};
-    ui.layout.header.checkboxToggleExplorer    = (Rect){98, 5, 130, 24};
+    ui.layout.header.area = (Rect){0, 0, frameBuffer.width, HEADER_HEIGHT};
+    ui.layout.header.buttonSettings = (Rect){6, 5, 76, 24};
+    ui.layout.header.checkboxToggleExplorer = (Rect){98, 5, 130, 24};
     ui.layout.header.buttonOpenFolder = (Rect){242, 5, 86, 24};
 }
 

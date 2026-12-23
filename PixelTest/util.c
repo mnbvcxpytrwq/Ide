@@ -4,14 +4,11 @@ void edi_throwException(ExceptionKind exceptionKind) {
     // TODO: ??? somehow this will work one day
 }
 
-bool ensure_capacity_uint8_t_buffer(
-    size_t index,
-    size_t count,
-    const size_t* currentCount,
-    size_t* currentCapacity,
-    uint8_t** currentBuffer // Pointer-to-pointer so we can update the caller's pointer
-)
-{
+bool ensure_capacity_uint8_t_buffer(size_t index,
+                                    size_t count,
+                                    const size_t* currentCount,
+                                    size_t* currentCapacity,
+                                    uint8_t** currentBuffer) {
     // Dereference pointers to read their actual values
     size_t cur_count = *currentCount;
     size_t cur_cap = *currentCapacity;
@@ -69,14 +66,11 @@ bool ensure_capacity_uint8_t_buffer(
 }
 
 // Returns true on success, false on overflow or out-of-memory
-bool ensure_capacity_uint32_t_buffer(
-    size_t index,
-    size_t count,
-    const size_t* currentCount,
-    size_t* currentCapacity,
-    uint32_t** currentBuffer // Pointer-to-pointer so we can update the caller's pointer
-)
-{
+bool ensure_capacity_uint32_t_buffer(size_t index,
+                                     size_t count,
+                                     const size_t* currentCount,
+                                     size_t* currentCapacity,
+                                     uint32_t** currentBuffer) {
     // Dereference pointers to read their actual values
     size_t cur_count = *currentCount;
     size_t cur_cap = *currentCapacity;
