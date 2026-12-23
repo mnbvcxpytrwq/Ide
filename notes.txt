@@ -1586,6 +1586,8 @@ I'm 218 lbs rn
 
 =====
 
+(simple vs complex doesn't "mean anything" it is a behavioral trick to reduce procrastination)
+
 - [ ] InsertLtr
     - [ ] simple
     - [ ] complex
