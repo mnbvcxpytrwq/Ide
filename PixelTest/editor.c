@@ -11,7 +11,7 @@
 #include "ui.h"
 #include "settings.h"
 
-struct EditorState editor = {.cursor.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
+struct EditorState editor = {.cursor.editId = 1, .tabBehavior_trueInsertsTabs_falseInsertsSpaces = true, .tabBehavior_perTabEventOccurredByteLength = 1};
 
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 void edi_finalizeEdit(void);
@@ -539,7 +539,38 @@ void edi_editEvent_removeTextNoBatching(void) {
 
 // tab
 void edi_finalizeEdit_tab(void) {
-    TODO();
+
+    int bytesLength = sizeof(uint8_t) * editor.tabBehavior_perTabEventOccurredByteLength * editor.cursor.editEventCountOccurred;
+    uint8_t* bytes = malloc(bytesLength + 1);
+    bytes[bytesLength] = '\0';
+    char tabC = editor.tabBehavior_trueInsertsTabs_falseInsertsSpaces ? '\t' : ' ';
+    for (int i = 0; i < editor.cursor.editEventCountOccurred; i += editor.tabBehavior_perTabEventOccurredByteLength) {
+        for (int k = 0; k < editor.tabBehavior_perTabEventOccurredByteLength; k++) {
+            bytes[i + k] = tabC;
+        }
+    }
+
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    int indexLine_editOccurredOn = 0;
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        if (editor.cursor.editPosition <= editor.lines[i]) {
+            editor.lines[i] += editor.cursor.editLength;
+        }
+        else {
+            if (i == editor.linesCount - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    textByteList_insertBytes(editor.cursor.editPosition, bytes, /*offset*/ 0, /*length*/ bytesLength);
+    styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, bytesLength);
+
+    free(bytes);
+    edi_throwException(ExceptionKind_Todo);
 }
 
 void editor_editEvent_tab_rendering() {

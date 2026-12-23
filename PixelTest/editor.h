@@ -110,6 +110,11 @@ struct EditorState {
 
     BOOL hadBomMark;
 
+    /// @brief see related: 'tabBehavior_perTabEventOccurredByteLength'
+    bool tabBehavior_trueInsertsTabs_falseInsertsSpaces;
+    /// @brief see related: 'tabBehavior_trueInsertsTabs_falseInsertsSpaces'
+    bool tabBehavior_perTabEventOccurredByteLength;
+
     LineEndingKind lineEndingKind;
 
     int virtualIndexLine;
