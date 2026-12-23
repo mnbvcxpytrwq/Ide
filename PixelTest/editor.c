@@ -71,10 +71,9 @@ void textByteList_removeAt(uint32_t index, uint32_t count) {
 
     uint32_t shiftableCount = editor.textCount - (index + count);
     if (shiftableCount > 0) {
-        memmove(
-            &editor.text[index],
-            &editor.text[index + count],
-            (size_t)shiftableCount);
+        memmove(&editor.text[index],
+                &editor.text[index + count],
+                (size_t)shiftableCount);
     }
 
     editor.textCount -= count;
