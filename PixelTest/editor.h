@@ -63,13 +63,31 @@ typedef struct EditLine {
     CachedLine* line;
 } EditLine;
 
+typedef struct EditorCursor {
+    int line;
+    int column;
+    int columnVisual;
+
+    EditKind editKind;
+    uint32_t editPosition;
+    uint32_t editLine;
+    uint32_t editColumn;
+    uint32_t editLength;
+    uint32_t editEventCountOccurred;
+    uint32_t editEventCountDrawn;
+    uint32_t editId;
+
+    uint8_t* insert_buffer;
+    size_t insert_buffer_count;
+    size_t insert_buffer_capacity;
+} EditorCursor;
+
 struct EditorState {
 
     wchar_t* file_path_wide;       // Wide string (UTF-16) for native Windows Unicode paths
     char* file_path;
 
-    int cursor_line;
-    int cursor_column;
+    EditorCursor cursor;
 
     // Text buffer (equivalent to Uint8Array)
     uint8_t* text_buffer;
@@ -115,19 +133,6 @@ struct EditorState {
     /// (I realize after looking at this for more than an hour further that the decoder is doing things like dropping indentation even in view and possible "trailing between colored tokens" idk I'm not touching this yet)
     /// 
     EditLine* editLines;
-
-    EditKind editKind;
-    uint32_t editPosition;
-    uint32_t editLine;
-    uint32_t editColumn;
-    uint32_t editLength;
-    uint32_t editEventCountOccurred;
-    uint32_t editEventCountDrawn;
-    uint32_t editId;
-
-    uint8_t* insert_buffer;
-    size_t insert_buffer_count;
-    size_t insert_buffer_capacity;
 };
 
 typedef struct LineSpan {
@@ -185,7 +190,7 @@ void editorMouseMove(void);
 LRESULT editorMouseWheel(WPARAM wParam);
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl);
 
-#define FINALIZE_EDIT_IF_PENDING() if (editor.editKind != EditKind_None) { edi_finalizeEdit(); }
+#define FINALIZE_EDIT_IF_PENDING() if (editor.cursor.editKind != EditKind_None) { edi_finalizeEdit(); }
 
 LRESULT editorEventChar(WPARAM wParam, bool ctrl);
 

@@ -10,9 +10,10 @@
 #include "ui.h"
 #include "settings.h"
 
-struct EditorState editor = {.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
+struct EditorState editor = {.cursor.editId = 1}; // Zero-initializes all fields and pointers to 0/NULL
 
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
+void edi_finalizeEdit(void);
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
 static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len)
@@ -42,9 +43,9 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(
         pos,
         len,
-        &editor.insert_buffer_count,
-        &editor.insert_buffer_capacity,
-        &editor.insert_buffer);
+        &editor.cursor.insert_buffer_count,
+        &editor.cursor.insert_buffer_capacity,
+        &editor.cursor.insert_buffer);
 }
 
 void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int length) {
@@ -114,7 +115,7 @@ int get_gutter_width(void)
 }
 
 static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
-    if (editor.editKind != continuationEditKind) {
+    if (editor.cursor.editKind != continuationEditKind) {
         edi_finalizeEdit();
         return false;
     }
@@ -138,8 +139,8 @@ void edi_finalizeEdit_insertLtr(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     int indexLine_editOccurredOn = 0;
     for (int i = editor.line_ends_count - 1; i >= 0; i--) {
-        if (editor.editPosition <= editor.line_ends[i]) {
-            editor.line_ends[i] += editor.editLength;
+        if (editor.cursor.editPosition <= editor.line_ends[i]) {
+            editor.line_ends[i] += editor.cursor.editLength;
         }
         else {
             if (i == editor.line_ends_count - 1) {
@@ -151,8 +152,8 @@ void edi_finalizeEdit_insertLtr(void) {
             break;
         }
     }
-    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ editor.insert_buffer_count);
-    styleBuffer_insertBytes(editor.editPosition, 0, 0, editor.insert_buffer_count);
+    textByteList_insertBytes(editor.cursor.editPosition, editor.cursor.insert_buffer, /*offset*/ 0, /*length*/ editor.cursor.insert_buffer_count);
+    styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, editor.cursor.insert_buffer_count);
 
     edi_throwException(ExceptionKind_Todo);
 }
@@ -161,7 +162,7 @@ void edi_finalizeEdit_insertLtr(void) {
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scroll_left > 0) { TODO(); }
     
-    int ringBufferIndex = toRingBufferIndex(editor.editLine);
+    int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
     if (ringBufferIndex < 0) {
         TODO(); // The line of text is not vertically within view.
@@ -169,21 +170,21 @@ void editor_editEvent_insert_rendering(char ch) {
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
     EditLine* editLine = &editor.editLines[ringBufferIndex];
-    if (editLine->editId != editor.editId) {
+    if (editLine->editId != editor.cursor.editId) {
         // TODO: This feels "slightly" awkward cause it felt like I shoulda gotten the right side syntax highlighting but I know the underlying decode result so it makes sense that I got the left. But since the left is a whitespace it's just awkward feeling.
         // TODO: Type 2 characters at the end of a line causes segmentation fault question mark?
         // TODO: Empty line
 
-        forPurposeOfEditing_decodeLineTokens(editor.editLine, editor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
+        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scroll_left, editor.lastSeenEditorViewW);
         line = &editor.visibleLines[ringBufferIndex];
         editLine->line = line;
-        editLine->editId = editor.editId;
+        editLine->editId = editor.cursor.editId;
     }
 
     int tokenIndex = 0;
     Token* token = NULL;
-    int goalColumn = editor.editColumn + editor.editEventCountDrawn;
-    editor.editEventCountDrawn++;
+    int goalColumn = editor.cursor.editColumn + editor.cursor.editEventCountDrawn;
+    editor.cursor.editEventCountDrawn++;
     int runningColumn = 0;
     int relativeIndex = 0;
 
@@ -226,19 +227,19 @@ void editor_editEvent_insert_rendering(char ch) {
 
 void editor_editEvent_insert(char ch) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr)) {
-        editor.editKind = EditKind_InsertLtr;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_InsertLtr;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
 
-    edi_ensureCapacity_insertion(editor.insert_buffer_count, 1);
-    editor.insert_buffer[editor.insert_buffer_count] = ch;
-    editor.insert_buffer_count++;
+    editor.cursor.insert_buffer[editor.cursor.insert_buffer_count] = ch;
+    editor.cursor.insert_buffer_count++;
 
-    editor.cursor_column++;
-    editor.editEventCountOccurred++;
-    editor.editLength++;
+    editor.cursor.column++;
+    editor.cursor.columnVisual++;
+    editor.cursor.editEventCountOccurred++;
+    editor.cursor.editLength++;
     
     editor_editEvent_insert_rendering(ch);
 }
@@ -253,10 +254,10 @@ void editor_editEvent_deleteLtr_rendering() {
 
 void edi_editEvent_deleteLtr(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr)) {
-        editor.editKind = EditKind_DeleteLtr;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_DeleteLtr;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -274,10 +275,10 @@ void editor_editEvent_backspaceRtl_rendering() {
 
 void edi_editEvent_backspaceRtl(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl)) {
-        editor.editKind = EditKind_BackspaceRtl;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_BackspaceRtl;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -295,10 +296,10 @@ void editor_editEvent_removeTextNoBatching_rendering() {
 
 void edi_editEvent_removeTextNoBatching(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching)) {
-        editor.editKind = EditKind_RemoveTextNoBatching;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_RemoveTextNoBatching;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -316,10 +317,10 @@ void editor_editEvent_tab_rendering() {
 
 void edi_editEvent_tab(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_Tab)) {
-        editor.editKind = EditKind_Tab;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_Tab;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -337,10 +338,10 @@ void editor_editEvent_indentMore_rendering() {
 
 void edi_editEvent_indentMore(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentMore)) {
-        editor.editKind = EditKind_IndentMore;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_IndentMore;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -358,10 +359,10 @@ void editor_editEvent_indentLess_rendering() {
 
 void edi_editEvent_indentLess(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentLess)) {
-        editor.editKind = EditKind_IndentLess;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_IndentLess;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -379,10 +380,10 @@ void editor_editEvent_enter_rendering() {
 
 void edi_editEvent_enter(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_Enter)) {
-        editor.editKind = EditKind_Enter;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_Enter;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -400,10 +401,10 @@ void editor_editEvent_paste_rendering() {
 
 void edi_editEvent_paste(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_Paste)) {
-        editor.editKind = EditKind_Paste;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_Paste;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -421,10 +422,10 @@ void editor_editEvent_duplicate_rendering() {
 
 void edi_editEvent_duplicate(void) {
     if (!TRY_BATCH_CONTINUE_WITH(EditKind_Duplicate)) {
-        editor.editKind = EditKind_Duplicate;
-        editor.editLine = editor.cursor_line;
-        editor.editColumn = editor.cursor_column;
-        editor.editPosition = getPositionIndex_cursor();
+        editor.cursor.editKind = EditKind_Duplicate;
+        editor.cursor.editLine = editor.cursor.line;
+        editor.cursor.editColumn = editor.cursor.column;
+        editor.cursor.editPosition = getPositionIndex_cursor();
     }
     
     TODO();
@@ -436,7 +437,7 @@ void edi_editEvent_duplicate(void) {
 /// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
 /// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
 void edi_finalizeEdit(void) {
-    switch (editor.editKind) {
+    switch (editor.cursor.editKind) {
         case EditKind_InsertLtr:
             edi_finalizeEdit_insertLtr();
             break;
@@ -469,15 +470,15 @@ void edi_finalizeEdit(void) {
             break;
     }
 
-    editor.editKind = EditKind_None;
-    editor.editLine = 0;
-    editor.editColumn = 0;
-    editor.editPosition = 0;
-    editor.editLength = 0;
-    editor.editEventCountOccurred = 0;
-    editor.editEventCountDrawn = 0;
-    editor.editId++;
-    editor.insert_buffer_count = 0;
+    editor.cursor.editKind = EditKind_None;
+    editor.cursor.editLine = 0;
+    editor.cursor.editColumn = 0;
+    editor.cursor.editPosition = 0;
+    editor.cursor.editLength = 0;
+    editor.cursor.editEventCountOccurred = 0;
+    editor.cursor.editEventCountDrawn = 0;
+    editor.cursor.editId++;
+    editor.cursor.insert_buffer_count = 0;
 }
 
 void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)
@@ -744,8 +745,8 @@ bool editor_load_file(const char *path)
     ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
 
     // Reset cursor and scroll
-    editor.cursor_line          = 0;
-    editor.cursor_column        = 0;
+    editor.cursor.line          = 0;
+    editor.cursor.column        = 0;
     editor.scroll_top           = 0;
     editor.scroll_left          = 0;
 
@@ -798,7 +799,7 @@ size_t getLine_lastValidColumn(size_t indexLine)
 }
 
 size_t getPositionIndex_cursor() {
-    return getLineStart_pos(editor.cursor_line) + editor.cursor_column;
+    return getLineStart_pos(editor.cursor.line) + editor.cursor.column;
 }
 
 void init_editor(void)
@@ -891,8 +892,8 @@ void render_editor(Rect editorView, int gutter_w)
             int max_col =  getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
-            editor.cursor_line = clicked_line;
-            editor.cursor_column = clicked_col;
+            editor.cursor.line = clicked_line;
+            editor.cursor.column = clicked_col;
         }
     }
 
@@ -923,7 +924,7 @@ void render_editor(Rect editorView, int gutter_w)
         int len = snprintf(num_buf, sizeof(num_buf), "%d", lineIndex + 1);
         int num_x = (editorView.x - 12) - (len * font_state.char_width);
 
-        uint32_t num_color = (lineIndex == editor.cursor_line) ? 0x00CCCCCC : 0x006E7681;
+        uint32_t num_color = (lineIndex == editor.cursor.line) ? 0x00CCCCCC : 0x006E7681;
         draw_text_clipped(num_x, y, num_buf, num_color, gutter_clip);
 
         CachedLine* line = &editor.visibleLines[ringBufferIndex];
@@ -938,8 +939,8 @@ void render_editor(Rect editorView, int gutter_w)
     }
 
     // 3. Render cursor inside `editorView`
-    int cx = editorView.x + (editor.cursor_column * font_state.char_width) - editor.scroll_left;
-    int cy = editorView.y + (editor.cursor_line * font_state.line_height) - editor.scroll_top;
+    int cx = editorView.x + (editor.cursor.column * font_state.char_width) - editor.scroll_left;
+    int cy = editorView.y + (editor.cursor.line * font_state.line_height) - editor.scroll_top;
 
     Rect cursor_rect = { cx, cy, 2, font_state.line_height };
     draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
@@ -1364,8 +1365,8 @@ void editorLButtonDown(HWND hwnd, UINT msg)
             int max_col = getLine_lastValidColumn(clicked_line);
             int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
 
-            editor.cursor_line   = clicked_line;
-            editor.cursor_column = clicked_col;
+            editor.cursor.line   = clicked_line;
+            editor.cursor.column = clicked_col;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
             mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
@@ -1412,13 +1413,13 @@ LRESULT editorMouseWheel(WPARAM wParam)
 
 LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
     FINALIZE_EDIT_IF_PENDING();
-    if (editor.cursor_column > 0) {
-        editor.cursor_column--;
+    if (editor.cursor.column > 0) {
+        editor.cursor.column--;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    else if (editor.cursor_line) {
-        editor.cursor_line--;
-        editor.cursor_column = getLine_lastValidColumn(editor.cursor_line);
+    else if (editor.cursor.line) {
+        editor.cursor.line--;
+        editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     return 0;
@@ -1426,13 +1427,13 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
 
 LRESULT editorKeyDown_VK_RIGHT(bool ctrl) {
     FINALIZE_EDIT_IF_PENDING();
-    if (editor.cursor_column < getLine_lastValidColumn(editor.cursor_line)) {
-        editor.cursor_column++;
+    if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
+        editor.cursor.column++;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    else if (editor.cursor_line < editor.line_ends_count - 1) {
-        editor.cursor_line++;
-        editor.cursor_column = 0;
+    else if (editor.cursor.line < editor.line_ends_count - 1) {
+        editor.cursor.line++;
+        editor.cursor.column = 0;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     return 0;
