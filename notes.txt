@@ -1830,4 +1830,3 @@ if (editor.cursor.hasSelection) {
 Would you like to wire up keyboard selection (Shift + Arrows / Ctrl+A) next, or WM_LBUTTONDOWN / WM_MOUSEMOVE pixel-to-column hit testing for mouse dragging?
 
 ====
-
