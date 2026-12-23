@@ -103,6 +103,26 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     editor.styleCount += length;
 }
 
+/// @brief Does not clear trailing information.
+void styleBuffer_removeAt(uint32_t index, uint32_t count) {
+    // Bounds checks (written without 'index + count' to prevent uint32_t overflow)
+    assert(index <= editor.styleCount && "removeAt(...): index > styleCount");
+    assert(count <= editor.styleCount - index && "removeAt(...): index + count > styleCount");
+
+    if (count == 0) {
+        return;
+    }
+
+    uint32_t shiftableCount = editor.styleCount - (index + count);
+    if (shiftableCount > 0) {
+        memmove(&editor.style[index],
+                &editor.style[index + count],
+                (size_t)shiftableCount);
+    }
+
+    editor.styleCount -= count;
+}
+
 int get_gutter_width(void) {
     int lines = max_int(1, editor.linesCount);
     int digits = 1;
@@ -251,10 +271,97 @@ void editor_editEvent_insert(char ch) {
 
 // delete
 void edi_finalizeEdit_deleteLtr(void) {
+    int indexLine_editOccurredOn = 0;
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        if (editor.cursor.editPosition < editor.lines[i]) {
+            editor.lines[i] -= editor.cursor.editLength;
+        }
+        else {
+            if (i == editor.linesCount - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    
+    textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+    styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+
+    edi_throwException(ExceptionKind_Todo);
     TODO();
 }
 
-void editor_editEvent_deleteLtr_rendering() {
+void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
+    if (editor.scrollLeft > 0) { TODO(); return; }
+    
+    int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
+
+    if (ringBufferIndex < 0) {
+        TODO(); // The line of text is not vertically within view.
+        return;
+    }
+
+    if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
+        TODO();
+        return;
+    }
+
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    EditLine* editLine = &editor.editLines[ringBufferIndex];
+    if (editLine->editId != editor.cursor.editId) {
+        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[ringBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.cursor.editId;
+    }
+
+    int tokenIndex = 0;
+    Token* token = NULL;
+    int goalColumn = editor.cursor.editColumn + editor.cursor.editEventCountDrawn;
+    editor.cursor.editEventCountDrawn++;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
+    // TODO: You solve horizontal scrolling by just tracking the column in addition to the columnVisual, and then initialize runningColumn to column.
+    // TODO: Well wait^... it depends if you're using columnVisual or not, if you're using columnVisual then you already have this information it's a non-issue.
+    // TODO: all in all it is a non-issue because either way you know what to do.
+    // TODO: If the cursor isn't in view when it doesn't matter you can ignore drawing because a scroll cursor into view will trigger and do the render for you.
+    // TODO: You'd have to watch for delete key at the end of the horizontal viewport not being misconstrued as the end of the line or for any other similar case.
+
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
+        if (goalColumn <= runningColumn + checkToken->textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken->textLength;
+    }
+
+    // If token is null then return or something
+
+    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+        line->tokens[i].columnVisual--;
+    }
+
+    // TODO:...
+    // ...
+    // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+
+    // Shift bytes left by 1 over the deleted character (includes '\0')
+    memmove(token->text + relativeIndex,
+            token->text + relativeIndex + 1,
+            token->textLength - relativeIndex);
+
+    token->textLength--;
+            
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
     TODO();
 }
 
@@ -278,11 +385,12 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
         }
         else {
             editor.cursor.editLength++;
+            editor.cursor.editEventCountOccurred++;
             TODO();
         }
     }
 
-    editor_editEvent_deleteLtr_rendering();
+    editor_editEvent_deleteLtr_rendering(lastValidIndexColumn);
 }
 
 // backspace
