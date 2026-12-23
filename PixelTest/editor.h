@@ -154,7 +154,7 @@ void editor_editEvent_insert(char ch);
 void edi_editEvent_deleteLtr(bool ctrlKey);
 void edi_editEvent_backspaceRtl(bool ctrlKey);
 void edi_editEvent_removeTextNoBatching(void);
-void edi_editEvent_tab(void);
+void edi_editEvent_tab(bool ctrl);
 void edi_editEvent_indentMore(void);
 void edi_editEvent_indentLess(void);
 void edi_editEvent_enter(bool ctrl);

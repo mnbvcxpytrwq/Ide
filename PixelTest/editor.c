@@ -644,7 +644,7 @@ void editor_editEvent_tab_rendering() {
     TODO();
 }
 
-void edi_editEvent_tab(void) {
+void edi_editEvent_tab(bool ctrl) {
     TRY_BATCH_CONTINUE_WITH(EditKind_Tab);
     
     //if (editor.cursor.editEventCountOccurred == 0) {
@@ -1924,6 +1924,9 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl) {
             return 0;
         case VK_RETURN:
             edi_editEvent_enter(ctrl);
+            return 0;
+        case VK_TAB:
+            edi_editEvent_tab(ctrl);
             return 0;
     }
 }
