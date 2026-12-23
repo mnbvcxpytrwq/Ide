@@ -43,9 +43,9 @@ static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(
         pos,
         len,
-        &editor.cursor.insert_buffer_count,
-        &editor.cursor.insert_buffer_capacity,
-        &editor.cursor.insert_buffer);
+        &editor.cursor.insertCount,
+        &editor.cursor.insertCapacity,
+        &editor.cursor.insert);
 }
 
 void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int length) {
@@ -152,8 +152,8 @@ void edi_finalizeEdit_insertLtr(void) {
             break;
         }
     }
-    textByteList_insertBytes(editor.cursor.editPosition, editor.cursor.insert_buffer, /*offset*/ 0, /*length*/ editor.cursor.insert_buffer_count);
-    styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, editor.cursor.insert_buffer_count);
+    textByteList_insertBytes(editor.cursor.editPosition, editor.cursor.insert, /*offset*/ 0, /*length*/ editor.cursor.insertCount);
+    styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, editor.cursor.insertCount);
 
     edi_throwException(ExceptionKind_Todo);
 }
@@ -233,8 +233,8 @@ void editor_editEvent_insert(char ch) {
         editor.cursor.editPosition = getPositionIndex_cursor();
     }
 
-    editor.cursor.insert_buffer[editor.cursor.insert_buffer_count] = ch;
-    editor.cursor.insert_buffer_count++;
+    editor.cursor.insert[editor.cursor.insertCount] = ch;
+    editor.cursor.insertCount++;
 
     editor.cursor.column++;
     editor.cursor.columnVisual++;
@@ -478,7 +478,7 @@ void edi_finalizeEdit(void) {
     editor.cursor.editEventCountOccurred = 0;
     editor.cursor.editEventCountDrawn = 0;
     editor.cursor.editId++;
-    editor.cursor.insert_buffer_count = 0;
+    editor.cursor.insertCount = 0;
 }
 
 void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)

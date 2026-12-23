@@ -77,9 +77,9 @@ typedef struct EditorCursor {
     uint32_t editEventCountDrawn;
     uint32_t editId;
 
-    uint8_t* insert_buffer;
-    size_t insert_buffer_count;
-    size_t insert_buffer_capacity;
+    uint8_t* insert;
+    size_t insertCount;
+    size_t insertCapacity;
 } EditorCursor;
 
 struct EditorState {
