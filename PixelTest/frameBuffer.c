@@ -3,11 +3,9 @@
 struct FrameBuffer frameBuffer = {
     .pixels = NULL,
     .width = 800,
-    .height = 600
-};
+    .height = 600 };
 
-void resizeFramebuffer(int width, int height)
-{
+void resizeFramebuffer(int width, int height) {
     if (width <= 0 || height <= 0)
         return;
 

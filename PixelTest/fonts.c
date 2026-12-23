@@ -3,11 +3,9 @@
 struct FontState font_state = {
     .char_width = 10,
     .line_height = 22,
-    .font_ascent = 16
-};
+    .font_ascent = 16 };
 
-void init_font_cache(HDC hdc, const char *font_name, int pixel_height)
-{
+void init_font_cache(HDC hdc, const char *font_name, int pixel_height) {
     HFONT font = CreateFontA(
         -pixel_height, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
         DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS,
@@ -22,12 +20,10 @@ void init_font_cache(HDC hdc, const char *font_name, int pixel_height)
 
     MAT2 identity = {{0, 1}, {0, 0}, {0, 0}, {0, 1}};
 
-    for (int ch = 32; ch <= 126; ch++)
-    {
+    for (int ch = 32; ch <= 126; ch++) {
         GLYPHMETRICS gm;
         DWORD buf_size = GetGlyphOutlineA(hdc, ch, GGO_GRAY8_BITMAP, &gm, 0, NULL, &identity);
-        if (buf_size != 0 && buf_size != GDI_ERROR)
-        {
+        if (buf_size != 0 && buf_size != GDI_ERROR) {
             uint8_t *buf = (uint8_t *)VirtualAlloc(0, buf_size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
             GetGlyphOutlineA(hdc, ch, GGO_GRAY8_BITMAP, &gm, buf_size, buf, &identity);
     
