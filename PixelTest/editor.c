@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h> // Required for memcmp
+#include <assert.h>
 #include "editor.h"
 #include "fonts.h"
 #include "frameBuffer.h"
@@ -74,10 +75,6 @@ void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int l
     editor.textCount += length;
 }
 
-#include <stdint.h>
-#include <string.h>
-#include <assert.h>
-
 /// @brief Does not clear trailing information.
 void textByteList_removeAt(uint32_t index, uint32_t count) {
     // Bounds checks (written without 'index + count' to prevent uint32_t overflow)
@@ -93,8 +90,7 @@ void textByteList_removeAt(uint32_t index, uint32_t count) {
         memmove(
             &editor.text[index],
             &editor.text[index + count],
-            (size_t)shiftableCount
-        );
+            (size_t)shiftableCount);
     }
 
     editor.textCount -= count;
@@ -526,8 +522,7 @@ void edi_finalizeEdit(void) {
     editor.cursor.insertCount = 0;
 }
 
-void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)
-{
+void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color) {
     if (ch < 32 || ch > 126)
         return;
     struct Glyph *g = &font_state.glyphs[(uint8_t)ch];
@@ -582,8 +577,7 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)
     }
 }
 
-bool editor_load_file(const char *path)
-{
+bool editor_load_file(const char *path) {
     if (!path || path[0] == '\0') {
         return false;
     }
@@ -674,11 +668,13 @@ bool editor_load_file(const char *path)
         if (raw_buffer[i] == CR) {
             if (i + 1 < file_size && raw_buffer[i + 1] == LF) {
                 lineEndingKind = LineEndingKind_Crlf;
-            } else {
+            }
+            else {
                 lineEndingKind = LineEndingKind_Cr;
             }
             break;
-        } else if (raw_buffer[i] == LF) {
+        }
+        else if (raw_buffer[i] == LF) {
             lineEndingKind = LineEndingKind_Lf;
             break;
         }
@@ -705,7 +701,8 @@ bool editor_load_file(const char *path)
             if (i + 1 < file_size && raw_buffer[i + 1] == LF) {
                 // CRLF pair: skip the CR; the next iteration will process LF
                 continue;
-            } else {
+            }
+            else {
                 // Isolated CR: normalize into LF in-place
                 b = LF;
             }
@@ -773,27 +770,27 @@ bool editor_load_file(const char *path)
     free(editor.lines);
     free(editor.filePath);
 
-    editor.filePath            = new_path;
-    editor.text          = raw_buffer;
-    editor.textCount    = text_byte_length;
+    editor.filePath = new_path;
+    editor.text = raw_buffer;
+    editor.textCount = text_byte_length;
     editor.textCapacity = padded_length;
 
-    editor.lines            = lines;
-    editor.linesCount      = linesCount;
-    editor.linesCapacity   = linesCapacity;
+    editor.lines = lines;
+    editor.linesCount = linesCount;
+    editor.linesCapacity = linesCapacity;
 
-    editor.hadBomMark              = had_bom_mark;
-    editor.lineEndingKind     = lineEndingKind;
-    editor.maxLineLength      = maxLineLength;
+    editor.hadBomMark = had_bom_mark;
+    editor.lineEndingKind = lineEndingKind;
+    editor.maxLineLength = maxLineLength;
 
     ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
     ui.layout.editor.contentWidth = editor.maxLineLength * font_state.char_width;
 
     // Reset cursor and scroll
-    editor.cursor.line          = 0;
-    editor.cursor.column        = 0;
-    editor.scrollTop           = 0;
-    editor.scrollLeft          = 0;
+    editor.cursor.line = 0;
+    editor.cursor.column = 0;
+    editor.scrollTop = 0;
+    editor.scrollLeft = 0;
 
     parse();
 
@@ -811,8 +808,7 @@ LineSpan getLineBoundaryPositions(size_t indexLine)
         }
         return (LineSpan){
             editor.lines[indexLine - 1] + 1,
-            editor.lines[indexLine]
-        };
+            editor.lines[indexLine] };
     }
 
     return (LineSpan){ 0, 0 };
@@ -854,16 +850,14 @@ void init_editor(void)
         16,
         &editor.textCount,
         &editor.textCapacity,
-        &editor.text
-    );
+        &editor.text);
     
     ensure_capacity_uint8_t_buffer(
         0,
         16,
         &editor.styleCount,
         &editor.styleCapacity,
-        &editor.style
-    );
+        &editor.style);
     editor.style[0] = 1;
     editor.style[1] = 1;
     editor.style[2] = 1;
@@ -874,17 +868,14 @@ void init_editor(void)
         16,
         &editor.linesCount,
         &editor.linesCapacity,
-        &editor.lines
-    );
+        &editor.lines);
 }
 
-void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect editorView)
-{
+void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect editorView) {
     // 2. Editor right scrollbar (uses ui.layout.verticalScroll directly)
     int prev_scroll_top = editor.scrollTop;
     ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scrollTop);
-    if (editor.scrollTop != prev_scroll_top)
-    {
+    if (editor.scrollTop != prev_scroll_top) {
         scroll_determine_scrolled_into_view();
     }
 
@@ -895,8 +886,7 @@ void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect 
     draw_rect((Rect){ ui.layout.editor.verticalScroll.x, ui.layout.editor.horizontalScroll.y, SCROLLBAR_SIZE, SCROLLBAR_SIZE }, 0x00252526);
 }
 
-static void free_cached_lines(void)
-{
+static void free_cached_lines(void) {
     if (!editor.visibleLines) {
         return;
     }
@@ -918,16 +908,13 @@ static void free_cached_lines(void)
     editor.editLines = NULL;
 }
 
-void render_editor(Rect editorView, int gutter_w)
-{
+void render_editor(Rect editorView, int gutter_w) {
     if (editorView.w <= 0 || editorView.h <= 0) return;
 
     if (ui.mouseClicked &&
         ui.mouseX >= editorView.x && ui.mouseX < editorView.x + editorView.w &&
-        ui.mouseY >= editorView.y && ui.mouseY < editorView.y + editorView.h)
-    {
-        if (editor.linesCount > 0)
-        {
+        ui.mouseY >= editorView.y && ui.mouseY < editorView.y + editorView.h) {
+        if (editor.linesCount > 0) {
             // 1. Convert mouse Y to line index and clamp to [0, linesCount - 1]
             int rel_y = (ui.mouseY - editorView.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
@@ -953,12 +940,10 @@ void render_editor(Rect editorView, int gutter_w)
     int ringBufferIndex = editor.ringBufferIndexZero - 1;
     int lineIndex = editor.virtualIndexLine - 1;
 
-    for (int i = 0; i < editor.virtualCount; i++)
-    {
+    for (int i = 0; i < editor.virtualCount; i++) {
         lineIndex++;
         ringBufferIndex++;
-        if (ringBufferIndex >= editor.virtualCount)
-        {
+        if (ringBufferIndex >= editor.virtualCount) {
             ringBufferIndex = 0;
         }
 
@@ -976,8 +961,7 @@ void render_editor(Rect editorView, int gutter_w)
 
         int x = editorView.x + (0/*col*/ * font_state.char_width) - editor.scrollLeft;
 
-        for (int j = 0; j < line->tokensCount; j++)
-        {
+        for (int j = 0; j < line->tokensCount; j++) {
             Token* token = &line->tokens[j];
             draw_text((token->columnVisual/*col*/ * font_state.char_width) + x, y, token->text, token->colorId);
         }
@@ -991,12 +975,10 @@ void render_editor(Rect editorView, int gutter_w)
     draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
 }
 
-static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int columnVisual, uint8_t styleId)
-{
+static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int columnVisual, uint8_t styleId) {
     int idx = line->tokensCount;
 
-    if (idx >= line->tokensCapacity)
-    {
+    if (idx >= line->tokensCapacity) {
         int oldCapacity = line->tokensCapacity;
         int newCapacity = (oldCapacity == 0) ? 8 : oldCapacity * 2;
         void* newTokens = realloc(line->tokens, (size_t)newCapacity * sizeof(line->tokens[0]));
@@ -1014,8 +996,7 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
     int requiredBytes = bufLen + 1;
 
     // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
-    if (requiredBytes > token->textCapacity)
-    {
+    if (requiredBytes > token->textCapacity) {
         int newTextCap = requiredBytes < 32 ? 32 : requiredBytes;
         char* newText = realloc(token->text, (size_t)newTextCap);
         if (!newText) {
@@ -1034,8 +1015,7 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
     line->tokensCount++;
 }
 
-void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth)
-{
+void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
     if (new_lowerBound < editor.linesCount && new_lowerBound != 0) {
@@ -1057,8 +1037,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
     }
     const int lastVisibleCol = ((scrollLeft + viewportWidth + local_characterWidth - 1) / local_characterWidth) + 1;
 
-    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++)
-    {
+    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++) {
         ringBufferIndex++;
         if (ringBufferIndex >= editor.virtualCount) {
             ringBufferIndex = 0;
@@ -1070,35 +1049,37 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
         new_lineStart = new_lineEnd + 1;
         if (indexLine < editor.linesCount) {
             new_lineEnd = editor.lines[indexLine];
-        } else {
+        }
+        else {
             new_lineEnd = new_lineStart;
         }
 
-        if (new_lineStart != new_lineEnd)
-        {
+        if (new_lineStart != new_lineEnd) {
             const int safeLineEnd = new_lineEnd < editor.styleCount ? new_lineEnd : editor.styleCount;
 
             int innerI = new_lineStart;
             int col = 0;
 
             // Fast-skip leading indentation AND everything left of firstVisibleCol
-            while (innerI < safeLineEnd)
-            {
+            while (innerI < safeLineEnd) {
                 const uint8_t byte = editor.text[innerI];
 
                 if (byte == 0x20) {
                     col++;
                     innerI++;
-                } else if (byte == 0x09) {
+                }
+                else if (byte == 0x09) {
                     col += 4 - (col & 3);
                     innerI++;
-                } else if (col < firstVisibleCol) {
+                }
+                else if (col < firstVisibleCol) {
                     col++;
                     innerI++;
                     while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
                         innerI++;
                     }
-                } else {
+                }
+                else {
                     break;
                 }
             }
@@ -1109,13 +1090,11 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
             int countDrawnCharacters = col;
 
-            while (innerI < safeLineEnd && col < lastVisibleCol)
-            {
+            while (innerI < safeLineEnd && col < lastVisibleCol) {
                 int bufIdx = 0;
                 const uint8_t initialStyleId = editor.style[innerI];
 
-                while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
-                {
+                while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol) {
                     const uint8_t byte = editor.text[innerI];
 
                     if (editor.style[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
@@ -1160,8 +1139,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
                         local_charBuffer,
                         bufIdx,
                         countDrawnCharacters,
-                        initialStyleId
-                    );
+                        initialStyleId);
                 }
 
                 countDrawnCharacters = col;
@@ -1212,8 +1190,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
     }
     const int lastVisibleCol = ((scrollLeft + viewportWidth + local_characterWidth - 1) / local_characterWidth) + 1;
 
-    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++)
-    {
+    for (int indexLine = new_lowerBound; indexLine < loopLimit_argument; indexLine++) {
         ringBufferIndex++;
         if (ringBufferIndex >= editor.virtualCount) {
             ringBufferIndex = 0;
@@ -1225,26 +1202,26 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
         new_lineStart = new_lineEnd + 1;
         if (indexLine < editor.linesCount) {
             new_lineEnd = editor.lines[indexLine];
-        } else {
+        }
+        else {
             new_lineEnd = new_lineStart;
         }
 
-        if (new_lineStart != new_lineEnd)
-        {
+        if (new_lineStart != new_lineEnd) {
             const int safeLineEnd = new_lineEnd < editor.styleCount ? new_lineEnd : editor.styleCount;
 
             int innerI = new_lineStart;
             int col = 0;
 
             // 1. Only skip characters strictly to the LEFT of firstVisibleCol (keep visible indentation!)
-            while (innerI < safeLineEnd && col < firstVisibleCol)
-            {
+            while (innerI < safeLineEnd && col < firstVisibleCol) {
                 const uint8_t byte = editor.text[innerI];
 
                 if (byte == 0x20) {
                     col++;
                     innerI++;
-                } else if (byte == 0x09) {
+                }
+                else if (byte == 0x09) {
                     const int nextCol = col + (4 - (col & 3));
                     // If a tab crosses firstVisibleCol, stop here so its visible spaces are emitted
                     if (nextCol > firstVisibleCol) {
@@ -1252,7 +1229,8 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                     }
                     col = nextCol;
                     innerI++;
-                } else {
+                }
+                else {
                     col++;
                     innerI++;
                     while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
@@ -1261,17 +1239,14 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                 }
             }
 
-            if (innerI < safeLineEnd && col < lastVisibleCol)
-            {
+            if (innerI < safeLineEnd && col < lastVisibleCol) {
                 int countDrawnCharacters = col;
 
-                while (innerI < safeLineEnd && col < lastVisibleCol)
-                {
+                while (innerI < safeLineEnd && col < lastVisibleCol) {
                     int bufIdx = 0;
                     const uint8_t initialStyleId = editor.style[innerI];
 
-                    while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
-                    {
+                    while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol) {
                         const uint8_t byte = editor.text[innerI];
 
                         if (editor.style[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
@@ -1319,8 +1294,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                             local_charBuffer,
                             bufIdx,
                             countDrawnCharacters,
-                            initialStyleId
-                        );
+                            initialStyleId);
                     }
 
                     countDrawnCharacters = col;
@@ -1337,8 +1311,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                 emptyBuf,
                 0,
                 startCol,
-                0 // default style ID
-            );
+                0);
         }
     }
 }
@@ -1353,9 +1326,7 @@ void scroll_determine_scrolled_into_view(void) {
     int new_lowerBound = 0;
 
     if (diff != 0) {
-        //if (cursor_editKind !== 0 /*EditKind.None*/) {
-        //    finalizeEdit();
-        //}
+        FINALIZE_EDIT_IF_PENDING();
 
         if (diff >= editor.virtualCount || diff <= -editor.virtualCount) {
             new_lowerBound = local_currVli;
@@ -1380,8 +1351,7 @@ void scroll_determine_scrolled_into_view(void) {
     }
 }
 
-void setEditorAsFocusContext(void)
-{
+void setEditorAsFocusContext(void) {
     if (ui.focus.focusContextKind == FocusContextKind_Editor)
         return;
     
@@ -1390,19 +1360,15 @@ void setEditorAsFocusContext(void)
     mark_dirty(DirtyKind_Focus, ui.layout.app_area);
 }
 
-void editorRender_explicitlyFocused(void)
-{
+void editorRender_explicitlyFocused(void) {
     draw_rect_outline(ui.layout.editor.area, 0x00D946EF, 2);
 }
 
-void editorLButtonDown(HWND hwnd, UINT msg)
-{
+void editorLButtonDown(HWND hwnd, UINT msg) {
     FINALIZE_EDIT_IF_PENDING();
 
-    if (point_in_rect_aaa(ui.layout.editor.text))
-    {
-        if (editor.linesCount > 0)
-        {
+    if (point_in_rect_aaa(ui.layout.editor.text)) {
+        if (editor.linesCount > 0) {
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
@@ -1416,16 +1382,13 @@ void editorLButtonDown(HWND hwnd, UINT msg)
             mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
     }
-    else if (point_in_rect_aaa(ui.layout.editor.verticalScroll))
-    {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, hwnd))
-        {
+    else if (point_in_rect_aaa(ui.layout.editor.verticalScroll)) {
+        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scrollTop & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, hwnd))
-    {
+    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
 
     }
 }
@@ -1434,8 +1397,7 @@ void editorMouseMove(void) {
     
 }
 
-LRESULT editorMouseWheel(WPARAM wParam)
-{
+LRESULT editorMouseWheel(WPARAM wParam) {
     FINALIZE_EDIT_IF_PENDING();
 
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
@@ -1549,8 +1511,7 @@ void editorSaveFile(const char *path) {
         NULL,
         CREATE_ALWAYS,
         FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
+        NULL);
 
     free(wide_path);
 
@@ -1705,7 +1666,7 @@ void editorLayout(void) {
         ui.layout.editor.gutter.x,
         ui.layout.editor.gutter.y,
         frameBuffer.width - ui.layout.editor.gutter.x,
-        ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h};
+        ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h };
 
     ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
     ui.layout.editor.contentWidth = editor.maxLineLength * font_state.char_width;
