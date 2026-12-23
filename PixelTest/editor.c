@@ -554,7 +554,7 @@ void edi_finalizeEdit_tab(void) {
     int indexLine_editOccurredOn = 0;
     for (int i = editor.linesCount - 1; i >= 0; i--) {
         if (editor.cursor.editPosition <= editor.lines[i]) {
-            editor.lines[i] += editor.cursor.editLength;
+            editor.lines[i] += bytesLength;
         }
         else {
             if (i == editor.linesCount - 1) {
@@ -574,12 +574,128 @@ void edi_finalizeEdit_tab(void) {
 }
 
 void editor_editEvent_tab_rendering() {
+    if (editor.scrollLeft > 0) { TODO(); }
+    
+    int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
+
+    if (ringBufferIndex < 0) {
+        TODO(); // The line of text is not vertically within view.
+    }
+
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    EditLine* editLine = &editor.editLines[ringBufferIndex];
+    if (editLine->editId != editor.cursor.editId) {
+        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[ringBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.cursor.editId;
+    }
+
+    int tokenIndex = 0;
+    Token* token = NULL;
+    int goalColumn = editor.cursor.editColumn + editor.cursor.editEventCountDrawn;
+    editor.cursor.editEventCountDrawn++;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
+        if (goalColumn <= runningColumn + checkToken->textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken->textLength;
+    }
+
+    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+        line->tokens[i].columnVisual += 4;
+    }
+
+    int requiredBytes = (token->textLength) + 4 + 1; // this is plus 2, plus 1 for the line end then +1 for the additional character?
+    if (requiredBytes > token->textCapacity) {
+        int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
+        char* newText = realloc(token->text, (size_t)newTextCap);
+        if (!newText) {
+            FATAL();
+            return; // Out of memory
+        }
+        token->text = newText;
+        token->textCapacity = newTextCap;
+    }
+
+    memmove(token->text + relativeIndex + 4,
+            token->text + relativeIndex,
+            token->textLength - relativeIndex + 1); // +1 to ensure '\0' always shifts
+
+    //char tabC = editor.tabBehavior_trueInsertsTabs_falseInsertsSpaces ? '\t' : ' ';
+    // TODO: if you're not at start of tab then it isn't 4
+    // it's always 4 cause you're in the UI logic here and the UI logic expands tabs into spaces so they draw correctly.
+            
+    for (int i = 0; i < 4; i++) {
+        // TODO: Don't do this with a for loop.
+        token->text[relativeIndex + i] = ' ';
+    }
+    
+    token->textLength += 4;
+
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
     TODO();
 }
 
 void edi_editEvent_tab(void) {
     TRY_BATCH_CONTINUE_WITH(EditKind_Tab);
     
+    //if (editor.cursor.editEventCountOccurred == 0) {
+    //    editor.cursor.editPosition = EDI_getPositionIndex_cursor_raw();
+    //    editor.cursor.line = editor.cursor.line;
+    //    editor.cursor.column = editor.cursor.column;
+    //}
+
+    editor.cursor.editEventCountOccurred++;
+
+    // TODO: I probably don't want these if else statements in here long term.
+    if (editor.tabBehavior_perTabEventOccurredByteLength == 4) {
+        // 4 space characters are being inserted.
+        editor.cursor.columnVisual += editor.tabBehavior_perTabEventOccurredByteLength;
+        editor.cursor.editLength += editor.tabBehavior_perTabEventOccurredByteLength;
+    }
+    else {
+        // 1 tab character ('\t') is being inserted
+        // thus match visual width of the insertion to the next tab-stop.
+
+        // Tab Length (L) = 4 - (col (mod 4));
+        int tabLengthL = 4 - (editor.cursor.columnVisual % 4);
+        editor.cursor.columnVisual += tabLengthL;
+        editor.cursor.editLength += editor.tabBehavior_perTabEventOccurredByteLength;
+        if (editor.cursor.editEventCountOccurred == 1) {
+            //
+            // TODO: Don't do this...
+            // ...but the first tab might not be a tab-width of 4.
+            // Since this code exists already that gets the tabLength,
+            // and cursor_edit_eventCount_occurred was just incremented,
+            // then if 'cursor_edit_eventCount_occurred === 1' then this is the tab being typed
+            // of this edit batch.
+            //
+            // The 'cursor_editLengthVisual' isn't currently being used for
+            // the tab key.
+            // Thus I can store the first tab key's tabWidth in there.
+            //
+            // Then when finalizing the tab edit
+            // I know every tab being inserted after the first is indeed a tabWidth of 4
+            // so I just multiple 4 by editLength (amount of tabs to insert)
+            // then I subtract 4 and then add 'cursor_editLengthVisual'.
+            // or something like that.
+            //
+            editor.cursor.editLengthVisual = tabLengthL;
+        }
+    }
+
+    editor.cursor.column += editor.tabBehavior_perTabEventOccurredByteLength;
+
+    //cursor_STORED_visualWidth = editor.cursor.columnVisual;
+    //EDI_render_request(4 /*RenderKind.TabKey*/);
     TODO();
 
     editor_editEvent_tab_rendering();
