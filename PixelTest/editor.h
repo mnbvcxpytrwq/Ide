@@ -73,6 +73,7 @@ typedef struct EditorCursor {
     uint32_t editLine;
     uint32_t editColumn;
     uint32_t editLength;
+    uint32_t editLengthVisual;
     uint32_t editEventCountOccurred;
     uint32_t editEventCountDrawn;
     uint32_t editId;

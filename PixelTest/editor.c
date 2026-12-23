@@ -359,7 +359,7 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
             token->textLength - relativeIndex);
 
     token->textLength--;
-            
+
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 
     TODO();
@@ -395,19 +395,129 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
 
 // backspace
 void edi_finalizeEdit_backspaceLtr(void) {
+    int indexLine_editOccurredOn = 0;
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        if (editor.cursor.editPosition < editor.lines[i]) {
+            editor.lines[i] -= editor.cursor.editLength;
+        }
+        else {
+            if (i == editor.linesCount - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    
+    textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+    styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+
+    edi_throwException(ExceptionKind_Todo);
     TODO();
 }
 
-void editor_editEvent_backspaceRtl_rendering() {
+void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
+    if (editor.scrollLeft > 0) { TODO(); return; }
+    
+    int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
+
+    if (ringBufferIndex < 0) {
+        TODO(); // The line of text is not vertically within view.
+        return;
+    }
+
+    if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
+        TODO();
+        return;
+    }
+
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    EditLine* editLine = &editor.editLines[ringBufferIndex];
+    if (editLine->editId != editor.cursor.editId) {
+        forPurposeOfEditing_decodeLineTokens(editor.cursor.editLine, editor.cursor.editLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[ringBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.cursor.editId;
+    }
+
+    int tokenIndex = 0;
+    Token* token = NULL;
+    int goalColumn = editor.cursor.editColumn;
+    editor.cursor.editEventCountDrawn++;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
+    // TODO: You solve horizontal scrolling by just tracking the column in addition to the columnVisual, and then initialize runningColumn to column.
+    // TODO: Well wait^... it depends if you're using columnVisual or not, if you're using columnVisual then you already have this information it's a non-issue.
+    // TODO: all in all it is a non-issue because either way you know what to do.
+    // TODO: If the cursor isn't in view when it doesn't matter you can ignore drawing because a scroll cursor into view will trigger and do the render for you.
+    // TODO: You'd have to watch for delete key at the end of the horizontal viewport not being misconstrued as the end of the line or for any other similar case.
+
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
+        if (goalColumn < runningColumn + checkToken->textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken->textLength;
+    }
+
+    // If token is null then return or something
+
+    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+        line->tokens[i].columnVisual--;
+    }
+
+    // TODO:...
+    // ...
+    // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+
+    // Shift bytes left by 1 over the deleted character (includes '\0')
+    memmove(token->text + relativeIndex,
+            token->text + relativeIndex + 1,
+            token->textLength - relativeIndex);
+
+    token->textLength--;
+
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
     TODO();
 }
 
 void edi_editEvent_backspaceRtl(bool ctrl) {
     TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl);
-    
-    TODO();
 
-    editor_editEvent_backspaceRtl_rendering();
+    if (editor.cursor.column == 0) {
+        if (editor.cursor.line > 0) {
+            TODO();
+        }
+        else {
+            TODO();
+            return;
+        }
+    }
+    else {
+        if (ctrl) {
+            TODO();
+        }
+        else {
+            editor.cursor.editPosition -= 1;
+            editor.cursor.editColumn -= 1;
+            editor.cursor.editLength++;
+            editor.cursor.editLengthVisual++;
+            editor.cursor.column -= 1;
+            editor.cursor.columnVisual--;
+            editor.cursor.editEventCountOccurred++;
+            TODO();
+        }
+    }
+
+    editor_editEvent_backspaceRtl_rendering(getLine_lastValidColumn(editor.cursor.line));
 }
 
 // removeTextNoBatching
