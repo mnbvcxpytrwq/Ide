@@ -1739,3 +1739,25 @@ I know something I wanna do actually.
 
 If a line in view is beyond the count of lines of text then show '~'
 and cache the line numbers or etc...
+
+======
+
+Google AI says:
+1. Data Model (Anchor + Cursor)
+Add an anchorLine and anchorColumn (or bool hasSelection) to your Cursor struct:
+```c
+typedef struct {
+    uint32_t line;
+    uint32_t column;
+    uint32_t anchorLine;
+    uint32_t anchorColumn;
+    bool hasSelection;
+    // ... your existing editId / editLine / editColumn fields
+} Cursor;
+```
+• No selection: hasSelection == false (and anchorLine == line, anchorColumn == column).
+• Ordered range helper: Because the user can select backwards (right-to-left or bottom-to-top), write a tiny inline helper that returns (startLine, startCol) and (endLine, endCol) in document order so rendering and deletion never care which direction the selection was dragged:
+
+It's interesting because I've always gone with anchor and end positions.
+
+I'm going to do it with ancor and end positions still but I'm gonna keep in mind that I saw this for later maybe I like it I don't know I'm super tired
