@@ -25,18 +25,18 @@ static inline bool edi_ensureCapacity_text(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(
         pos,
         len,
-        &editor.text_buffer_count,
-        &editor.text_buffer_capacity,
-        &editor.text_buffer);
+        &editor.textCount,
+        &editor.textCapacity,
+        &editor.text);
 }
 
 static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(
         pos,
         len,
-        &editor.style_buffer_count,
-        &editor.style_buffer_capacity,
-        &editor.style_buffer);
+        &editor.styleCount,
+        &editor.styleCapacity,
+        &editor.style);
 }
 
 static inline bool edi_ensureCapacity_insertion(uint32_t pos, uint32_t len) {
@@ -55,23 +55,23 @@ void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int l
     }
 
     // 2. Validate that the target insertion index makes sense
-    if (index < 0 || index > editor.text_buffer_count) {
+    if (index < 0 || index > editor.textCount) {
         FATAL();
     }
 
     edi_ensureCapacity_text(index, length);
 
-    if (index != editor.text_buffer_count) {
-        memmove(editor.text_buffer + index + length,
-                editor.text_buffer + index,
-                editor.text_buffer_count - index);
+    if (index != editor.textCount) {
+        memmove(editor.text + index + length,
+                editor.text + index,
+                editor.textCount - index);
     }
 
     if (length > 0) {
-        memcpy(editor.text_buffer + index, bytes + offset, length);
+        memcpy(editor.text + index, bytes + offset, length);
     }
 
-    editor.text_buffer_count += length;
+    editor.textCount += length;
 }
 
 void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
@@ -81,26 +81,26 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     }
 
     // 2. Validate that the target insertion index makes sense
-    if (index < 0 || index > editor.style_buffer_count) {
+    if (index < 0 || index > editor.styleCount) {
         FATAL();
     }
 
     edi_ensureCapacity_style(index, length);
 
-    if (index != editor.style_buffer_count) {
-        memmove(editor.style_buffer + index + length,
-                editor.style_buffer + index,
-                editor.style_buffer_count - index);
+    if (index != editor.styleCount) {
+        memmove(editor.style + index + length,
+                editor.style + index,
+                editor.styleCount - index);
     }
 
-    memset(editor.style_buffer + index, byte, length);
+    memset(editor.style + index, byte, length);
 
-    editor.style_buffer_count += length;
+    editor.styleCount += length;
 }
 
 int get_gutter_width(void)
 {
-    int lines = max_int(1, editor.line_ends_count);
+    int lines = max_int(1, editor.linesCount);
     int digits = 1;
     while (lines >= 10)
     {
@@ -138,12 +138,12 @@ static inline int toRingBufferIndex(int lineIndex) {
 void edi_finalizeEdit_insertLtr(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     int indexLine_editOccurredOn = 0;
-    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
-        if (editor.cursor.editPosition <= editor.line_ends[i]) {
-            editor.line_ends[i] += editor.cursor.editLength;
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        if (editor.cursor.editPosition <= editor.lines[i]) {
+            editor.lines[i] += editor.cursor.editLength;
         }
         else {
-            if (i == editor.line_ends_count - 1) {
+            if (i == editor.linesCount - 1) {
                 indexLine_editOccurredOn = i;
             }
             else {
@@ -577,7 +577,7 @@ bool editor_load_file(const char *path)
         return false;
     }
 
-    // Guard against files > 4GB (since line_ends uses uint32_t)
+    // Guard against files > 4GB (since lines uses uint32_t)
     if (file_size_li.QuadPart < 0 || file_size_li.QuadPart > UINT32_MAX - 1024) {
         CloseHandle(hFile);
         return false;
@@ -639,17 +639,17 @@ bool editor_load_file(const char *path)
         }
     }
 
-    // Prepare line_ends array (start with a reasonable initial capacity)
-    size_t line_ends_capacity = 256;
-    uint32_t *line_ends = (uint32_t *)malloc(line_ends_capacity * sizeof(uint32_t));
-    if (!line_ends) {
+    // Prepare lines array (start with a reasonable initial capacity)
+    size_t linesCapacity = 256;
+    uint32_t *lines = (uint32_t *)malloc(linesCapacity * sizeof(uint32_t));
+    if (!lines) {
         free(raw_buffer);
         return false;
     }
 
     // 6. In-place normalization loop + record every line_end position
     size_t target_index = 0;
-    size_t line_ends_count = 0;
+    size_t linesCount = 0;
     size_t current_line_start = 0;
     int max_line_length = 0;
 
@@ -667,21 +667,21 @@ bool editor_load_file(const char *path)
         }
 
         if (b == LF) {
-            // Grow line_ends if full
-            if (line_ends_count >= line_ends_capacity) {
-                size_t new_cap = line_ends_capacity * 2;
-                uint32_t *new_lines = (uint32_t *)realloc(line_ends, new_cap * sizeof(uint32_t));
+            // Grow lines if full
+            if (linesCount >= linesCapacity) {
+                size_t new_cap = linesCapacity * 2;
+                uint32_t *new_lines = (uint32_t *)realloc(lines, new_cap * sizeof(uint32_t));
                 if (!new_lines) {
-                    free(line_ends);
+                    free(lines);
                     free(raw_buffer);
                     return false;
                 }
-                line_ends = new_lines;
-                line_ends_capacity = new_cap;
+                lines = new_lines;
+                linesCapacity = new_cap;
             }
 
             // Record the byte index of this '\n'
-            line_ends[line_ends_count++] = (uint32_t)target_index;
+            lines[linesCount++] = (uint32_t)target_index;
 
             int line_len = (int)(target_index - current_line_start);
             if (line_len > max_line_length) {
@@ -694,17 +694,17 @@ bool editor_load_file(const char *path)
     }
 
     // Record the final line end (from after the last '\n' to target_index)
-    if (line_ends_count >= line_ends_capacity) {
-        uint32_t *new_lines = (uint32_t *)realloc(line_ends, (line_ends_capacity + 1) * sizeof(uint32_t));
+    if (linesCount >= linesCapacity) {
+        uint32_t *new_lines = (uint32_t *)realloc(lines, (linesCapacity + 1) * sizeof(uint32_t));
         if (!new_lines) {
-            free(line_ends);
+            free(lines);
             free(raw_buffer);
             return false;
         }
-        line_ends = new_lines;
-        line_ends_capacity += 1;
+        lines = new_lines;
+        linesCapacity += 1;
     }
-    line_ends[line_ends_count++] = (uint32_t)target_index;
+    lines[linesCount++] = (uint32_t)target_index;
 
     int final_line_len = (int)(target_index - current_line_start);
     if (final_line_len > max_line_length) {
@@ -720,28 +720,28 @@ bool editor_load_file(const char *path)
     char *new_path = _strdup(path);
     if (!new_path) {
         free(raw_buffer);
-        free(line_ends);
+        free(lines);
         return false;
     }
 
-    free(editor.text_buffer);
-    free(editor.line_ends);
+    free(editor.text);
+    free(editor.lines);
     free(editor.file_path);
 
     editor.file_path            = new_path;
-    editor.text_buffer          = raw_buffer;
-    editor.text_buffer_count    = text_byte_length;
-    editor.text_buffer_capacity = padded_length;
+    editor.text          = raw_buffer;
+    editor.textCount    = text_byte_length;
+    editor.textCapacity = padded_length;
 
-    editor.line_ends            = line_ends;
-    editor.line_ends_count      = line_ends_count;
-    editor.line_ends_capacity   = line_ends_capacity;
+    editor.lines            = lines;
+    editor.linesCount      = linesCount;
+    editor.linesCapacity   = linesCapacity;
 
     editor.had_bom              = had_bom_mark;
     editor.line_ending_kind     = line_ending_kind;
     editor.max_line_length      = max_line_length;
 
-    ui.layout.editor.contentHeight = editor.line_ends_count * font_state.line_height;
+    ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
     ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
 
     // Reset cursor and scroll
@@ -760,13 +760,13 @@ bool editor_load_file(const char *path)
 
 LineSpan getLineBoundaryPositions(size_t indexLine)
 {
-    if (indexLine < editor.line_ends_count) {
+    if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
-            return (LineSpan){ 0, editor.line_ends[0] };
+            return (LineSpan){ 0, editor.lines[0] };
         }
         return (LineSpan){
-            editor.line_ends[indexLine - 1] + 1,
-            editor.line_ends[indexLine]
+            editor.lines[indexLine - 1] + 1,
+            editor.lines[indexLine]
         };
     }
 
@@ -775,11 +775,11 @@ LineSpan getLineBoundaryPositions(size_t indexLine)
 
 size_t getLineStart_pos(size_t indexLine)
 {
-    if (indexLine < editor.line_ends_count) {
+    if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
             return 0;
         }
-        return editor.line_ends[indexLine - 1] + 1;
+        return editor.lines[indexLine - 1] + 1;
     }
 
     return 0;
@@ -787,12 +787,12 @@ size_t getLineStart_pos(size_t indexLine)
 
 size_t getLine_lastValidColumn(size_t indexLine)
 {
-    if (indexLine < editor.line_ends_count) {
+    if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
-            return editor.line_ends[indexLine];
+            return editor.lines[indexLine];
         }
         else {
-            return editor.line_ends[indexLine] - (editor.line_ends[indexLine - 1] + 1);
+            return editor.lines[indexLine] - (editor.lines[indexLine - 1] + 1);
         }
     }
     return 0;
@@ -807,29 +807,29 @@ void init_editor(void)
     ensure_capacity_uint8_t_buffer(
         0,
         16,
-        &editor.text_buffer_count,
-        &editor.text_buffer_capacity,
-        &editor.text_buffer
+        &editor.textCount,
+        &editor.textCapacity,
+        &editor.text
     );
     
     ensure_capacity_uint8_t_buffer(
         0,
         16,
-        &editor.style_buffer_count,
-        &editor.style_buffer_capacity,
-        &editor.style_buffer
+        &editor.styleCount,
+        &editor.styleCapacity,
+        &editor.style
     );
-    editor.style_buffer[0] = 1;
-    editor.style_buffer[1] = 1;
-    editor.style_buffer[2] = 1;
-    editor.style_buffer_count = 3;
+    editor.style[0] = 1;
+    editor.style[1] = 1;
+    editor.style[2] = 1;
+    editor.styleCount = 3;
 
     ensure_capacity_uint32_t_buffer(
         0,
         16,
-        &editor.line_ends_count,
-        &editor.line_ends_capacity,
-        &editor.line_ends
+        &editor.linesCount,
+        &editor.linesCapacity,
+        &editor.lines
     );
 }
 
@@ -881,11 +881,11 @@ void render_editor(Rect editorView, int gutter_w)
         ui.mouseX >= editorView.x && ui.mouseX < editorView.x + editorView.w &&
         ui.mouseY >= editorView.y && ui.mouseY < editorView.y + editorView.h)
     {
-        if (editor.line_ends_count > 0)
+        if (editor.linesCount > 0)
         {
-            // 1. Convert mouse Y to line index and clamp to [0, line_ends_count - 1]
+            // 1. Convert mouse Y to line index and clamp to [0, linesCount - 1]
             int rel_y = (ui.mouseY - editorView.y) + editor.scroll_top;
-            int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
+            int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
             // 2. Convert mouse X to columnVisual index (add half char_width to snap to nearest edge)
             int rel_x = (ui.mouseX - editorView.x) + editor.scroll_left + (font_state.char_width / 2);
@@ -993,8 +993,8 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 {
     int new_lineStart = 0;
     int new_lineEnd = -1;
-    if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
-        new_lineEnd = editor.line_ends[new_lowerBound - 1];
+    if (new_lowerBound < editor.linesCount && new_lowerBound != 0) {
+        new_lineEnd = editor.lines[new_lowerBound - 1];
     }
 
     char local_charBuffer[2048];
@@ -1023,15 +1023,15 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
         line->tokensCount = 0; // Keep allocated token text buffers alive for reuse
 
         new_lineStart = new_lineEnd + 1;
-        if (indexLine < editor.line_ends_count) {
-            new_lineEnd = editor.line_ends[indexLine];
+        if (indexLine < editor.linesCount) {
+            new_lineEnd = editor.lines[indexLine];
         } else {
             new_lineEnd = new_lineStart;
         }
 
         if (new_lineStart != new_lineEnd)
         {
-            const int safeLineEnd = new_lineEnd < editor.style_buffer_count ? new_lineEnd : editor.style_buffer_count;
+            const int safeLineEnd = new_lineEnd < editor.styleCount ? new_lineEnd : editor.styleCount;
 
             int innerI = new_lineStart;
             int col = 0;
@@ -1039,7 +1039,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             // Fast-skip leading indentation AND everything left of firstVisibleCol
             while (innerI < safeLineEnd)
             {
-                const uint8_t byte = editor.text_buffer[innerI];
+                const uint8_t byte = editor.text[innerI];
 
                 if (byte == 0x20) {
                     col++;
@@ -1050,7 +1050,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
                 } else if (col < firstVisibleCol) {
                     col++;
                     innerI++;
-                    while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                    while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
                         innerI++;
                     }
                 } else {
@@ -1067,13 +1067,13 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             while (innerI < safeLineEnd && col < lastVisibleCol)
             {
                 int bufIdx = 0;
-                const uint8_t initialStyleId = editor.style_buffer[innerI];
+                const uint8_t initialStyleId = editor.style[innerI];
 
                 while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
                 {
-                    const uint8_t byte = editor.text_buffer[innerI];
+                    const uint8_t byte = editor.text[innerI];
 
-                    if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
+                    if (editor.style[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
                         break;
                     }
 
@@ -1097,8 +1097,8 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
                     local_charBuffer[bufIdx++] = (char)byte;
                     if ((byte & 0x80) != 0) {
-                        while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
-                            local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
+                        while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
+                            local_charBuffer[bufIdx++] = (char)editor.text[innerI++];
                         }
                     }
 
@@ -1148,8 +1148,8 @@ Two Details to Watch For
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
-    if (new_lowerBound < editor.line_ends_count && new_lowerBound != 0) {
-        new_lineEnd = editor.line_ends[new_lowerBound - 1];
+    if (new_lowerBound < editor.linesCount && new_lowerBound != 0) {
+        new_lineEnd = editor.lines[new_lowerBound - 1];
     }
 
     char local_charBuffer[2048];
@@ -1178,15 +1178,15 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
         line->tokensCount = 0; // Keep allocated token text buffers alive for reuse
 
         new_lineStart = new_lineEnd + 1;
-        if (indexLine < editor.line_ends_count) {
-            new_lineEnd = editor.line_ends[indexLine];
+        if (indexLine < editor.linesCount) {
+            new_lineEnd = editor.lines[indexLine];
         } else {
             new_lineEnd = new_lineStart;
         }
 
         if (new_lineStart != new_lineEnd)
         {
-            const int safeLineEnd = new_lineEnd < editor.style_buffer_count ? new_lineEnd : editor.style_buffer_count;
+            const int safeLineEnd = new_lineEnd < editor.styleCount ? new_lineEnd : editor.styleCount;
 
             int innerI = new_lineStart;
             int col = 0;
@@ -1194,7 +1194,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
             // 1. Only skip characters strictly to the LEFT of firstVisibleCol (keep visible indentation!)
             while (innerI < safeLineEnd && col < firstVisibleCol)
             {
-                const uint8_t byte = editor.text_buffer[innerI];
+                const uint8_t byte = editor.text[innerI];
 
                 if (byte == 0x20) {
                     col++;
@@ -1210,7 +1210,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                 } else {
                     col++;
                     innerI++;
-                    while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
+                    while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
                         innerI++;
                     }
                 }
@@ -1223,13 +1223,13 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
                 while (innerI < safeLineEnd && col < lastVisibleCol)
                 {
                     int bufIdx = 0;
-                    const uint8_t initialStyleId = editor.style_buffer[innerI];
+                    const uint8_t initialStyleId = editor.style[innerI];
 
                     while (innerI < safeLineEnd && bufIdx < 2044 && col < lastVisibleCol)
                     {
-                        const uint8_t byte = editor.text_buffer[innerI];
+                        const uint8_t byte = editor.text[innerI];
 
-                        if (editor.style_buffer[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
+                        if (editor.style[innerI] != initialStyleId && byte != 0x20 && byte != 0x09) {
                             break;
                         }
 
@@ -1258,8 +1258,8 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
 
                         local_charBuffer[bufIdx++] = (char)byte;
                         if ((byte & 0x80) != 0) {
-                            while (innerI < safeLineEnd && (editor.text_buffer[innerI] & 0xC0) == 0x80) {
-                                local_charBuffer[bufIdx++] = (char)editor.text_buffer[innerI++];
+                            while (innerI < safeLineEnd && (editor.text[innerI] & 0xC0) == 0x80) {
+                                local_charBuffer[bufIdx++] = (char)editor.text[innerI++];
                             }
                         }
 
@@ -1356,10 +1356,10 @@ void editorLButtonDown(HWND hwnd, UINT msg)
 
     if (point_in_rect_aaa(ui.layout.editor.text))
     {
-        if (editor.line_ends_count > 0)
+        if (editor.linesCount > 0)
         {
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scroll_top;
-            int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.line_ends_count - 1);
+            int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
             int rel_x = (ui.mouseX - ui.layout.editor.text.x) + editor.scroll_left + (font_state.char_width / 2);
             int max_col = getLine_lastValidColumn(clicked_line);
@@ -1399,7 +1399,7 @@ LRESULT editorMouseWheel(WPARAM wParam)
 
     editor.scroll_top -= scroll_step;
 
-    int max_scroll = (editor.line_ends_count * font_state.line_height) - viewport_h + font_state.line_height;
+    int max_scroll = (editor.linesCount * font_state.line_height) - viewport_h + font_state.line_height;
     if (max_scroll < 0) max_scroll = 0;
     if (editor.scroll_top < 0) editor.scroll_top = 0;
     if (editor.scroll_top > max_scroll) editor.scroll_top = max_scroll;
@@ -1431,7 +1431,7 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl) {
         editor.cursor.column++;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    else if (editor.cursor.line < editor.line_ends_count - 1) {
+    else if (editor.cursor.line < editor.linesCount - 1) {
         editor.cursor.line++;
         editor.cursor.column = 0;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
@@ -1455,7 +1455,7 @@ LRESULT editorKeyDown_VK_UP(bool ctrl) {
 LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
     FINALIZE_EDIT_IF_PENDING();
     if (ctrl) {
-        int total_content_h = editor.line_ends_count * font_state.line_height;
+        int total_content_h = editor.linesCount * font_state.line_height;
         int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
         int next_scroll_top = min_int(max_scroll_top, editor.scroll_top + font_state.line_height);
         if (next_scroll_top != editor.scroll_top) {
@@ -1474,7 +1474,7 @@ void editorSaveFile(const char *path) {
 
     FINALIZE_EDIT_IF_PENDING();
 
-    if (!path || path[0] == '\0' || !editor.text_buffer) {
+    if (!path || path[0] == '\0' || !editor.text) {
         FATAL();
         return;
         //return false;
@@ -1530,8 +1530,8 @@ void editorSaveFile(const char *path) {
 
     // 2. OPTION A: Fast path if natively LF (2) — single syscall, zero copying
     if (editor.line_ending_kind == 2) {
-        if (editor.text_buffer_count > 0) {
-            if (!WriteFile(hFile, editor.text_buffer, (DWORD)editor.text_buffer_count, &bytesWritten, NULL)) {
+        if (editor.textCount > 0) {
+            if (!WriteFile(hFile, editor.text, (DWORD)editor.textCount, &bytesWritten, NULL)) {
                 CloseHandle(hFile);
                 FATAL();
                 return;
@@ -1547,7 +1547,7 @@ void editorSaveFile(const char *path) {
         uint8_t write_buffer[4096];
         size_t write_idx = 0;
 
-        for (size_t i = 0; i < editor.text_buffer_count; i++) {
+        for (size_t i = 0; i < editor.textCount; i++) {
             if (write_idx >= sizeof(write_buffer) - 2) {
                 if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
                     CloseHandle(hFile);
@@ -1558,7 +1558,7 @@ void editorSaveFile(const char *path) {
                 write_idx = 0;
             }
 
-            uint8_t b = editor.text_buffer[i];
+            uint8_t b = editor.text[i];
 
             if (b == LF) {
                 if (editor.line_ending_kind == 3) {      // Restore CRLF
@@ -1628,7 +1628,7 @@ LRESULT editorEventChar(WPARAM wParam, bool ctrl) {
         }
         else if (ch == '\r') {
             //// TODO: Enter
-            //if (editor.cursor_line < editor.line_ends_count)
+            //if (editor.cursor_line < editor.linesCount)
             //{
             //    editor.cursor_line++;
             //    editor.cursor_column = 0;
@@ -1672,7 +1672,7 @@ void editorLayout(void) {
         frameBuffer.width - ui.layout.editor.gutter.x,
         ui.layout.editor.gutter.h + ui.layout.editor.horizontalScroll.h};
 
-    ui.layout.editor.contentHeight = editor.line_ends_count * font_state.line_height;
+    ui.layout.editor.contentHeight = editor.linesCount * font_state.line_height;
     ui.layout.editor.contentWidth = editor.max_line_length * font_state.char_width;
 
     if (editor.lastSeenEditorViewH != ui.layout.editor.text.h) {

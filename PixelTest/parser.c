@@ -44,9 +44,9 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
     size_t tokenStartPos = pos;
     uint32_t hash = 5381;
 
-    while (pos < editor.text_buffer_count)
+    while (pos < editor.textCount)
     {
-        uint8_t b = editor.text_buffer[pos];
+        uint8_t b = editor.text[pos];
         if (isIdentifierChar[b] != 0)
         {
             hash = ((hash << 5) + hash) + b;
@@ -59,7 +59,7 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
     }
 
     size_t length = pos - tokenStartPos;
-    const uint8_t* tokenPtr = &editor.text_buffer[tokenStartPos];
+    const uint8_t* tokenPtr = &editor.text[tokenStartPos];
 
     uint8_t styleId = TokenColorKind_Identifier;
     bool flagControlKeyword = false;
@@ -363,14 +363,14 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position)
             break;
     }
 
-    // Write the chosen styleId across the entire token in style_buffer
+    // Write the chosen styleId across the entire token in style
     if (length > 0)
     {
         if (flagControlKeyword)
         {
             styleId = TokenColorKind_KeywordControl;
         }
-        memset(&editor.style_buffer[tokenStartPos], styleId, length);
+        memset(&editor.style[tokenStartPos], styleId, length);
     }
 
     // Write the updated position back to the caller
@@ -440,9 +440,9 @@ SyntaxToken Lex_SingleLineComment(void)
 {
     int originalPos = _pos;
     _pos++; // infinite loop otherwise?
-    while (_pos < editor.text_buffer_count)
+    while (_pos < editor.textCount)
     {
-        char c = editor.text_buffer[_pos];
+        char c = editor.text[_pos];
         if (c == '\r' || c == '\n')
         {
             break;
@@ -450,7 +450,7 @@ SyntaxToken Lex_SingleLineComment(void)
         _pos++;
     }
     
-    memset(&editor.style_buffer[originalPos], TokenColorKind_Comment, _pos - originalPos);
+    memset(&editor.style[originalPos], TokenColorKind_Comment, _pos - originalPos);
     return (SyntaxToken){ .syntaxKind = SyntaxKind_SingleLineCommentToken };
 }
 
@@ -460,20 +460,20 @@ SyntaxToken Lex_MultiLineComment(void)
     int originalPos = _pos;
     _pos += 2; // Skip opening "/*" (assuming _pos is currently at '/')
 
-    while (_pos + 1 < editor.text_buffer_count)
+    while (_pos + 1 < editor.textCount)
     {
-        if (editor.text_buffer[_pos] == '*' && editor.text_buffer[_pos + 1] == '/')
+        if (editor.text[_pos] == '*' && editor.text[_pos + 1] == '/')
         {
             _pos += 2; // Consume closing "*/"
-            memset(&editor.style_buffer[originalPos], TokenColorKind_Comment, _pos - originalPos);
+            memset(&editor.style[originalPos], TokenColorKind_Comment, _pos - originalPos);
             return (SyntaxToken){ .syntaxKind = SyntaxKind_MultiLineCommentToken };
         }
         _pos++;
     }
 
     // Unterminated comment: color through the very end of the file
-    _pos = editor.text_buffer_count;
-    memset(&editor.style_buffer[originalPos], TokenColorKind_Comment, _pos - originalPos);
+    _pos = editor.textCount;
+    memset(&editor.style[originalPos], TokenColorKind_Comment, _pos - originalPos);
     return (SyntaxToken){ .syntaxKind = SyntaxKind_MultiLineCommentToken };
 }
 
@@ -483,9 +483,9 @@ SyntaxToken Lex_String(char terminator)
     int originalPos = _pos;
     _pos++; // Skip opening quote (' or ")
 
-    while (_pos < editor.text_buffer_count)
+    while (_pos < editor.textCount)
     {
-        char c = editor.text_buffer[_pos];
+        char c = editor.text[_pos];
 
         if (c == '\\')
         {
@@ -509,21 +509,21 @@ SyntaxToken Lex_String(char terminator)
         _pos++;
     }
 
-    // Clamp _pos in case a trailing '\' at EOF pushed _pos past text_buffer_count
-    if (_pos > editor.text_buffer_count)
+    // Clamp _pos in case a trailing '\' at EOF pushed _pos past textCount
+    if (_pos > editor.textCount)
     {
-        _pos = editor.text_buffer_count;
+        _pos = editor.textCount;
     }
 
-    memset(&editor.style_buffer[originalPos], TokenColorKind_String, _pos - originalPos);
+    memset(&editor.style[originalPos], TokenColorKind_String, _pos - originalPos);
     return (SyntaxToken){ .syntaxKind = SyntaxKind_StringToken };
 }
 
 SyntaxToken Lex(void)
 {
-    while (_pos < editor.text_buffer_count)
+    while (_pos < editor.textCount)
     {
-        char c = editor.text_buffer[_pos];
+        char c = editor.text[_pos];
 
         switch (c)
         {
@@ -600,9 +600,9 @@ SyntaxToken Lex(void)
                 _pos++;
                 return (SyntaxToken){ .syntaxKind = SyntaxKind_WhitespaceToken };
             case '/':
-                if (_pos + 1 < editor.text_buffer_count)
+                if (_pos + 1 < editor.textCount)
                 {
-                    byte next = editor.text_buffer[_pos + 1];
+                    byte next = editor.text[_pos + 1];
                     if (next == (byte)'/')
                         return Lex_SingleLineComment();
                     if (next == (byte)'*')
@@ -633,7 +633,7 @@ SyntaxToken Lex(void)
             case ':': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_ColonToken};
             case '+': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PlusToken};
             case '-':
-                if (_pos + 1 < editor.text_buffer_count && editor.text_buffer[_pos + 1] == '>')
+                if (_pos + 1 < editor.textCount && editor.text[_pos + 1] == '>')
                 {
                     _pos+=2;
                     return (SyntaxToken){.syntaxKind=SyntaxKind_ArrowToken};
@@ -771,20 +771,20 @@ void parse(void)
 {
     _pos = 0;
 
-    editor.style_buffer_count = 0;
+    editor.styleCount = 0;
     ensure_capacity_uint8_t_buffer(
         0,
-        editor.text_buffer_count,
-        &editor.style_buffer_count,
-        &editor.style_buffer_capacity,
-        &editor.style_buffer
+        editor.textCount,
+        &editor.styleCount,
+        &editor.styleCapacity,
+        &editor.style
     );
 
     // Zero out the entire style buffer so non-keywords default to 0 (not garbage!)
-    if (editor.text_buffer_count > 0) {
-        memset(editor.style_buffer, 0, editor.text_buffer_count);
+    if (editor.textCount > 0) {
+        memset(editor.style, 0, editor.textCount);
     }
-    editor.style_buffer_count = editor.text_buffer_count;
+    editor.styleCount = editor.textCount;
 
     SyntaxToken previousToken = (SyntaxToken){0};
 
@@ -809,23 +809,23 @@ void parse(void)
             case SyntaxKind_OpenParenthesisToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken)
                 {
-                    memset(&editor.style_buffer[previousToken.positionIndex], TokenColorKind_Function, previousToken.length);
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Function, previousToken.length);
                 }
                 break;
             case SyntaxKind_ColonToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken)
                 {
-                    memset(&editor.style_buffer[previousToken.positionIndex], TokenColorKind_Member, previousToken.length);
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Member, previousToken.length);
                 }
                 break;
             case SyntaxKind_IdentifierToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken)
                 {
-                    memset(&editor.style_buffer[previousToken.positionIndex], TokenColorKind_Type, previousToken.length);
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Type, previousToken.length);
                 }
                 else if (previousToken.syntaxKind == SyntaxKind_PeriodToken || previousToken.syntaxKind == SyntaxKind_ArrowToken)
                 {
-                    memset(&editor.style_buffer[token.positionIndex], TokenColorKind_Member, token.length);
+                    memset(&editor.style[token.positionIndex], TokenColorKind_Member, token.length);
                 }
                 break;
             default:

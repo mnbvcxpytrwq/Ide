@@ -446,7 +446,7 @@ void footerRender(void) {
     draw_rect(ui.layout.footer.area, 0x00181818);
     char status_text[128];
     snprintf(status_text, sizeof(status_text), "(%d, %d) | (%d) | (0) | (0)",
-            editor.cursor.line + 1, editor.cursor.column + 1, editor.line_ends_count);
+            editor.cursor.line + 1, editor.cursor.column + 1, editor.linesCount);
     draw_text(ui.layout.footer.area.x + 8, ui.layout.footer.area.y + 3, status_text, 0x00CCCCCC);
 }
 

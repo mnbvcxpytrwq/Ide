@@ -90,19 +90,19 @@ struct EditorState {
     EditorCursor cursor;
 
     // Text buffer (equivalent to Uint8Array)
-    uint8_t* text_buffer;
-    size_t text_buffer_count;
-    size_t text_buffer_capacity;
+    uint8_t* text;
+    size_t textCount;
+    size_t textCapacity;
 
     // Style buffer (equivalent to Uint8Array)
-    uint8_t* style_buffer;
-    size_t style_buffer_count;
-    size_t style_buffer_capacity;
+    uint8_t* style;
+    size_t styleCount;
+    size_t styleCapacity;
 
     // Line-end byte offsets (equivalent to Uint32Array)
-    uint32_t* line_ends;
-    size_t line_ends_count;
-    size_t line_ends_capacity;
+    uint32_t* lines;
+    size_t linesCount;
+    size_t linesCapacity;
 
     int scroll_top;
     int scroll_left;
