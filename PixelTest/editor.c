@@ -1195,6 +1195,15 @@ static void free_cached_lines(void) {
     }
 
     for (int i = 0; i < editor.virtualCount; i++) {
+        CachedGutter* gutter = &editor.visibleGutters[i];
+        if (gutter->text) {
+            free(gutter->text);
+        }
+    }
+    free(editor.visibleGutters);
+    editor.visibleGutters = NULL;
+
+    for (int i = 0; i < editor.virtualCount; i++) {
         CachedLine* line = &editor.visibleLines[i];
         if (line->tokens) {
             // Loop up to tokensCapacity (not tokensCount) so pooled buffers from earlier frames are freed
@@ -1214,8 +1223,6 @@ static void free_cached_lines(void) {
 void render_editor() {
     if (ui.layout.editor.text.w <= 0 || ui.layout.editor.text.h <= 0) return;
 
-    Rect gutter_clip = { ui.layout.editor.text.x - ui.layout.editor.gutter.w, ui.layout.editor.text.y, ui.layout.editor.gutter.w - 1, ui.layout.editor.text.h };
-
     int ringBufferIndex = editor.ringBufferIndexZero - 1;
     int lineIndex = editor.virtualIndexLine - 1;
 
@@ -1228,13 +1235,9 @@ void render_editor() {
 
         int y = ui.layout.editor.text.y + (lineIndex * font_state.line_height) - editor.scrollTop;
 
-        // Format 1-based line number and right-align it inside the gutter
-        char num_buf[16];
-        int len = snprintf(num_buf, sizeof(num_buf), "%d", lineIndex + 1);
-        int num_x = (ui.layout.editor.text.x - 12) - (len * font_state.char_width);
-
+        CachedGutter* gutter = &editor.visibleGutters[ringBufferIndex];
         uint32_t num_color = (lineIndex == editor.cursor.line) ? 0x00CCCCCC : 0x006E7681;
-        draw_text_clipped(num_x, y, num_buf, num_color, gutter_clip);
+        draw_text_clipped(gutter->num_x, y, gutter->text, num_color, ui.layout.editor.gutterCLIP);
 
         CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
@@ -1255,9 +1258,9 @@ void render_editor() {
 }
 
 static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int columnVisual, uint8_t styleId) {
-    int idx = line->tokensCount;
+    int index = line->tokensCount;
 
-    if (idx >= line->tokensCapacity) {
+    if (index >= line->tokensCapacity) {
         int oldCapacity = line->tokensCapacity;
         int newCapacity = (oldCapacity == 0) ? 8 : oldCapacity * 2;
         void* newTokens = realloc(line->tokens, (size_t)newCapacity * sizeof(line->tokens[0]));
@@ -1271,7 +1274,7 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
         memset(&line->tokens[oldCapacity], 0, (size_t)(newCapacity - oldCapacity) * sizeof(line->tokens[0]));
     }
 
-    Token* token = &line->tokens[idx];
+    Token* token = &line->tokens[index];
     int requiredBytes = bufLen + 1;
 
     // Reuse existing text buffer if it's big enough; otherwise grow with a small minimum (e.g., 32 bytes)
@@ -1327,9 +1330,18 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
         new_lineStart = new_lineEnd + 1;
         if (indexLine < editor.linesCount) {
+            // fatal > 10 digits (max amount of digits in uint32)
+            int len = snprintf(editor.visibleGutters[ringBufferIndex].text, editor.visibleGutters[ringBufferIndex].textCapacity, "%d", indexLine + 1);
+            editor.visibleGutters[ringBufferIndex].textLength = len;
+            editor.visibleGutters[ringBufferIndex].num_x = (ui.layout.editor.text.x - 12) - (len * font_state.char_width);
             new_lineEnd = editor.lines[indexLine];
         }
         else {
+            // fatal > 10 digits (max amount of digits in uint32)
+            editor.visibleGutters[ringBufferIndex].text[0] = '~';
+            editor.visibleGutters[ringBufferIndex].text[1] = '\0';
+            editor.visibleGutters[ringBufferIndex].textLength = 1;
+            editor.visibleGutters[ringBufferIndex].num_x = (ui.layout.editor.text.x - 12) - (editor.visibleGutters[ringBufferIndex].textLength * font_state.char_width);
             new_lineEnd = new_lineStart;
         }
 
@@ -1951,9 +1963,12 @@ void editorRender(void) {
 void editorLayout(void) {
     int gutter_w = get_gutter_width();
     ui.layout.editor.gutter = (Rect){ui.layout.editor.x, ui.layout.app_content_y, gutter_w, ui.layout.app_content_h - SCROLLBAR_SIZE};
+
     ui.layout.editor.text = (Rect){ui.layout.editor.x + gutter_w, ui.layout.app_content_y, frameBuffer.width - (ui.layout.editor.x + gutter_w) - SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
     ui.layout.editor.verticalScroll = (Rect){frameBuffer.width - SCROLLBAR_SIZE, ui.layout.app_content_y, SCROLLBAR_SIZE, ui.layout.app_content_h - SCROLLBAR_SIZE};
     ui.layout.editor.horizontalScroll = (Rect){ui.layout.editor.x, ui.layout.app_content_y + ui.layout.app_content_h - SCROLLBAR_SIZE, frameBuffer.width - ui.layout.editor.x - SCROLLBAR_SIZE, SCROLLBAR_SIZE};
+
+    ui.layout.editor.gutterCLIP = (Rect){ ui.layout.editor.text.x - ui.layout.editor.gutter.w, ui.layout.editor.text.y, ui.layout.editor.gutter.w - 1, ui.layout.editor.text.h };
 
     ui.layout.editor.area = (Rect){
         ui.layout.editor.gutter.x,
@@ -1968,6 +1983,16 @@ void editorLayout(void) {
         editor.lastSeenEditorViewH = ui.layout.editor.text.h;
         free_cached_lines();
         editor.virtualCount = (ui.layout.editor.text.h + font_state.line_height - 1) / font_state.line_height;
+        editor.visibleGutters = calloc(editor.virtualCount, sizeof(CachedGutter));
+        for (int i = 0; i < editor.virtualCount; i++) {
+            int maxAmountOfDigitsInUint32 = 10;
+            editor.visibleGutters[i].text = malloc(sizeof(uint8_t) * maxAmountOfDigitsInUint32 + 1);
+            editor.visibleGutters[i].text[0] = '~';
+            editor.visibleGutters[i].text[1] = '\0';
+            editor.visibleGutters[i].textLength = 1;
+            editor.visibleGutters[i].textCapacity = 11;
+            editor.visibleGutters[i].num_x = (ui.layout.editor.text.x - 12) - (editor.visibleGutters->textLength * font_state.char_width);
+        }
         editor.visibleLines = calloc(editor.virtualCount, sizeof(CachedLine));
         editor.editLines = calloc(editor.virtualCount, sizeof(EditLine));
     }

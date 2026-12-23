@@ -54,6 +54,14 @@ typedef struct CachedLine {
 } CachedLine;
 
 /// @brief Ring buffer indexed
+typedef struct CachedGutter {
+    char* text;
+    int textCapacity;
+    int textLength;
+    int num_x;
+} CachedGutter;
+
+/// @brief Ring buffer indexed
 /// This struct contains "only the visible text" similar to CachedLine, but it is less strict about what "visible" means.
 /// That is to say, every visible and occupied column equates to 1 char in a token. (whereas lots of whitespace is skipped for CachedLine)
 ///
@@ -123,6 +131,8 @@ struct EditorState {
     int virtualCount;
     int visible_cols;
     int ringBufferIndexZero;
+
+    CachedGutter* visibleGutters;
 
     /// @brief Stores the visible text only. (in short: think of 'editLines', but without any whitespace.) This is used when scrolling, and every entry is populated.
     CachedLine* visibleLines;

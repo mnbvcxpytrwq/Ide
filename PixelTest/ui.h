@@ -45,6 +45,8 @@ typedef struct ExplorerIsland {
 typedef struct EditorIsland {
     Rect area;
     Rect gutter;
+    /// @brief TODO: What is the difference between 'gutter' and 'gutterCLIP' it seems they're equalish. Maybe difference is I see two differences I think idk it doesn't matter right now
+    Rect gutterCLIP;
     Rect text;
     Rect verticalScroll;
     Rect horizontalScroll;
