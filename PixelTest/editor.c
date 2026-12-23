@@ -17,8 +17,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
 void edi_finalizeEdit(void);
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
-static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len)
-{
+static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) {
     return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0);
 }
 
@@ -120,12 +119,10 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     editor.styleCount += length;
 }
 
-int get_gutter_width(void)
-{
+int get_gutter_width(void) {
     int lines = max_int(1, editor.linesCount);
     int digits = 1;
-    while (lines >= 10)
-    {
+    while (lines >= 10) {
         lines /= 10;
         digits++;
     }
@@ -536,8 +533,7 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color) {
     int start_x = cell_x + g->offset_x;
     int start_y = cell_y + g->offset_y + 2;
 
-    for (int row = 0; row < g->height; row++)
-    {
+    for (int row = 0; row < g->height; row++) {
         int py = start_y + row;
         if (py < 0 || py >= frameBuffer.height)
             continue;
@@ -545,8 +541,7 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color) {
         uint32_t *fb_row = frameBuffer.pixels + (py * frameBuffer.width);
         uint8_t *src_row = g->bitmap + (row * g->pitch);
 
-        for (int col = 0; col < g->width; col++)
-        {
+        for (int col = 0; col < g->width; col++) {
             uint32_t alpha = src_row[col];
             if (alpha == 0)
                 continue;
@@ -555,12 +550,10 @@ void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color) {
             if (px < 0 || px >= frameBuffer.width)
                 continue;
 
-            if (alpha >= 64)
-            {
+            if (alpha >= 64) {
                 fb_row[px] = fg_color;
             }
-            else
-            {
+            else {
                 uint32_t bg = fb_row[px];
                 uint32_t bg_r = (bg >> 16) & 0xFF;
                 uint32_t bg_g = (bg >> 8) & 0xFF;
@@ -602,8 +595,7 @@ bool editor_load_file(const char *path) {
         NULL,
         OPEN_EXISTING,
         FILE_ATTRIBUTE_NORMAL,
-        NULL
-    );
+        NULL);
     free(wide_path);
 
     if (hFile == INVALID_HANDLE_VALUE) {
@@ -800,8 +792,7 @@ bool editor_load_file(const char *path) {
     return true;
 }
 
-LineSpan getLineBoundaryPositions(size_t indexLine)
-{
+LineSpan getLineBoundaryPositions(size_t indexLine) {
     if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
             return (LineSpan){ 0, editor.lines[0] };
@@ -814,8 +805,7 @@ LineSpan getLineBoundaryPositions(size_t indexLine)
     return (LineSpan){ 0, 0 };
 }
 
-size_t getLineStart_pos(size_t indexLine)
-{
+size_t getLineStart_pos(size_t indexLine) {
     if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
             return 0;
@@ -826,8 +816,7 @@ size_t getLineStart_pos(size_t indexLine)
     return 0;
 }
 
-size_t getLine_lastValidColumn(size_t indexLine)
-{
+size_t getLine_lastValidColumn(size_t indexLine) {
     if (indexLine < editor.linesCount) {
         if (indexLine == 0) {
             return editor.lines[indexLine];
@@ -843,8 +832,7 @@ size_t getPositionIndex_cursor() {
     return getLineStart_pos(editor.cursor.line) + editor.cursor.column;
 }
 
-void init_editor(void)
-{
+void init_editor(void) {
     ensure_capacity_uint8_t_buffer(
         0,
         16,

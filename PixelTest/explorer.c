@@ -11,8 +11,7 @@ ExplorerState explorer = {
     .hovered_index = -1
 };
 
-static int compare_entries(const void *a, const void *b)
-{
+static int compare_entries(const void *a, const void *b) {
     const ExplorerEntry *ea = (const ExplorerEntry *)a;
     const ExplorerEntry *eb = (const ExplorerEntry *)b;
 
@@ -23,8 +22,7 @@ static int compare_entries(const void *a, const void *b)
 }
 
 // Scans `dir_path` into a temporary sorted array of ExplorerEntry items
-static int explorer_scan_dir(const char *dir_path, int depth, ExplorerEntry **out_items)
-{
+static int explorer_scan_dir(const char *dir_path, int depth, ExplorerEntry **out_items) {
     *out_items = NULL;
     int count = 0;
     int capacity = 0;
@@ -71,8 +69,7 @@ static int explorer_scan_dir(const char *dir_path, int depth, ExplorerEntry **ou
     return count;
 }
 
-static void explorer_expand_dir(int index)
-{
+static void explorer_expand_dir(int index) {
     ExplorerEntry *dir = &explorer.entries[index];
     if (!dir->is_dir || dir->expanded)
         return;
@@ -86,8 +83,7 @@ static void explorer_expand_dir(int index)
 
     // Ensure enough capacity in explorer.entries
     int required = explorer.count + child_count;
-    if (required > explorer.capacity)
-    {
+    if (required > explorer.capacity) {
         int new_cap = max_int(explorer.capacity * 2, required);
         ExplorerEntry *new_arr = (ExplorerEntry *)realloc(explorer.entries, new_cap * sizeof(ExplorerEntry));
         if (!new_arr)
@@ -101,8 +97,7 @@ static void explorer_expand_dir(int index)
 
     // Shift existing entries after `index` to the right to make room
     int tail_count = explorer.count - (index + 1);
-    if (tail_count > 0)
-    {
+    if (tail_count > 0) {
         memmove(&explorer.entries[index + 1 + child_count],
                 &explorer.entries[index + 1],
                 tail_count * sizeof(ExplorerEntry));
@@ -116,8 +111,7 @@ static void explorer_expand_dir(int index)
 }
 
 // Helper to map a mouse Y coordinate to an explorer row index (-1 if none)
-static int explorer_hit_test_row(int mx, int my)
-{
+static int explorer_hit_test_row(int mx, int my) {
     if (!ui.showExplorer || explorer.root_path[0] == '\0')
         return -1;
 
@@ -126,8 +120,7 @@ static int explorer_hit_test_row(int mx, int my)
         ui.layout.explorer.listRect.x,
         ui.layout.explorer.listRect.y + header_h,
         ui.layout.explorer.listRect.w,
-        ui.layout.explorer.listRect.h - header_h
-    };
+        ui.layout.explorer.listRect.h - header_h };
 
     if (!point_in_rect(mx, my, list_area))
         return -1;
@@ -136,8 +129,7 @@ static int explorer_hit_test_row(int mx, int my)
     return (row >= 0 && row < explorer.count) ? row : -1;
 }
 
-static void explorer_collapse_dir(int index)
-{
+static void explorer_collapse_dir(int index) {
     ExplorerEntry *dir = &explorer.entries[index];
     if (!dir->is_dir || !dir->expanded)
         return;
@@ -146,17 +138,14 @@ static void explorer_collapse_dir(int index)
     int remove_end = index + 1;
 
     // Find all contiguous descendants (including nested open subfolders)
-    while (remove_end < explorer.count && explorer.entries[remove_end].depth > parent_depth)
-    {
+    while (remove_end < explorer.count && explorer.entries[remove_end].depth > parent_depth) {
         remove_end++;
     }
 
     int remove_count = remove_end - (index + 1);
-    if (remove_count > 0)
-    {
+    if (remove_count > 0) {
         int tail_count = explorer.count - remove_end;
-        if (tail_count > 0)
-        {
+        if (tail_count > 0) {
             memmove(&explorer.entries[index + 1],
                     &explorer.entries[remove_end],
                     tail_count * sizeof(ExplorerEntry));
@@ -178,8 +167,7 @@ static void explorer_collapse_dir(int index)
         explorer.scrollTop = max_scroll;
 }
 
-static void explorer_clear(void)
-{
+static void explorer_clear(void) {
     free(explorer.entries);
     explorer.entries = NULL;
     explorer.count = 0;
@@ -190,10 +178,8 @@ static void explorer_clear(void)
     ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
-static void explorer_add_entry(const char *name, const char *full_path, bool is_dir, int depth)
-{
-    if (explorer.count >= explorer.capacity)
-    {
+static void explorer_add_entry(const char *name, const char *full_path, bool is_dir, int depth) {
+    if (explorer.count >= explorer.capacity) {
         int new_cap = (explorer.capacity == 0) ? 64 : explorer.capacity * 2;
         ExplorerEntry *new_arr = (ExplorerEntry *)realloc(explorer.entries, new_cap * sizeof(ExplorerEntry));
         if (!new_arr) return;
@@ -211,15 +197,13 @@ static void explorer_add_entry(const char *name, const char *full_path, bool is_
     ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
-void explorer_open_folder(const char *folder_path)
-{
+void explorer_open_folder(const char *folder_path) {
     explorer_clear();
     snprintf(explorer.root_path, sizeof(explorer.root_path), "%s", folder_path);
 
     ExplorerEntry *root_items = NULL;
     int count = explorer_scan_dir(folder_path, 0, &root_items);
-    if (count > 0)
-    {
+    if (count > 0) {
         explorer.entries = root_items;
         explorer.count = count;
         explorer.capacity = count;
@@ -228,8 +212,7 @@ void explorer_open_folder(const char *folder_path)
     ui.layout.explorer.contentHeight = explorer.count * font_state.line_height;
 }
 
-void explorer_render(Rect area)
-{
+void explorer_render(Rect area) {
     // Always clear the explorer panel background (including before a folder is opened,
     // and when collapsing folders reduces explorer.count)
     Rect full_panel = { area.x, area.y, ui.explorerWidth, area.h };
@@ -262,8 +245,7 @@ void explorer_render(Rect area)
 
     int first_row = max_int(0, explorer.scrollTop / row_h);
 
-    for (int i = first_row; i < explorer.count; i++)
-    {
+    for (int i = first_row; i < explorer.count; i++) {
         int y = list_area.y + (i * row_h) - explorer.scrollTop;
         if (y >= list_area.y + list_area.h)
             break;
@@ -288,22 +270,18 @@ void explorer_render(Rect area)
     }
 }
 
-void explorer_received_click(void)
-{
+void explorer_received_click(void) {
     int row = explorer_hit_test_row(ui.mouseX, ui.mouseY);
-    if (row >= 0)
-    {
+    if (row >= 0) {
         explorer.selected_index = row;
-        if (explorer.entries[row].is_dir)
-        {
+        if (explorer.entries[row].is_dir) {
             if (explorer.entries[row].expanded)
                 explorer_collapse_dir(row);
             else
                 explorer_expand_dir(row);
             mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
         }
-        else
-        {
+        else {
             editor_load_file(explorer.entries[row].full_path);
             mark_dirty(DirtyKind_Explorer, ui.layout.explorer.area);
             mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
@@ -312,8 +290,7 @@ void explorer_received_click(void)
     }
 }
 
-void setExplorerAsFocusContext(void)
-{
+void setExplorerAsFocusContext(void) {
     if (ui.focus.focusContextKind == FocusContextKind_Explorer)
         return;
     
@@ -322,30 +299,24 @@ void setExplorerAsFocusContext(void)
     mark_dirty(DirtyKind_Focus, ui.layout.app_area);
 }
 
-void explorerRender_explicitlyFocused(void)
-{
+void explorerRender_explicitlyFocused(void) {
     draw_rect_outline(ui.layout.explorer.area, 0x00D946EF, 2);
 }
 
-void explorerLButtonDown(UINT msg)
-{
-    if (point_in_rect_aaa(ui.layout.explorer.listRect))
-    {
+void explorerLButtonDown(UINT msg) {
+    if (point_in_rect_aaa(ui.layout.explorer.listRect)) {
         explorer_received_click();
     }
-    else if (ui.showExplorer)
-    {
+    else if (ui.showExplorer) {
         vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
     }
 }
 
-void explorerMouseMove()
-{
+void explorerMouseMove() {
 
 }
 
-LRESULT explorerMouseWheel(WPARAM wParam)
-{
+LRESULT explorerMouseWheel(WPARAM wParam) {
     int wheel_delta = GET_WHEEL_DELTA_WPARAM(wParam);
     int scroll_step = (wheel_delta / WHEEL_DELTA) * (font_state.line_height * 3);
     int viewport_h  = frameBuffer.height - 70; // Subtract header (34) + status bar (24) + bottom scrollbar (12)

@@ -85,8 +85,7 @@ LRESULT WindowProc_PAINT(HWND hwnd, UINT msg) {
         ps.rcPaint.left,
         ps.rcPaint.top,
         ps.rcPaint.right - ps.rcPaint.left,
-        ps.rcPaint.bottom - ps.rcPaint.top
-    };
+        ps.rcPaint.bottom - ps.rcPaint.top };
     presentDirtyRect(hdc, paint_rect);
     EndPaint(hwnd, &ps);
     return 0;
@@ -129,8 +128,7 @@ LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
     }
 }
 
-LRESULT WindowProc_CHAR(WPARAM wParam)
-{
+LRESULT WindowProc_CHAR(WPARAM wParam) {
     bool ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     bool shift = (GetKeyState(VK_SHIFT)   & 0x8000) != 0;
 
@@ -141,8 +139,7 @@ LRESULT WindowProc_CHAR(WPARAM wParam)
     return 0;
 }
 
-LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg)
-{
+LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg) {
     switch (ui.activeId) {
         case DragKind_Explorer_VerticalScroll:
             if (ui.showExplorer) {
@@ -174,8 +171,7 @@ LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
     return 0;
 }
 
-LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam)
-{
+LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
     ui.mouseX = GET_X_LPARAM(lParam);
     ui.mouseY = GET_Y_LPARAM(lParam);
 
@@ -314,8 +310,7 @@ void presentDirtyRect(HDC hdc, Rect r) {
         dib_height,         // Total scan lines in DIB
         frameBuffer.pixels,
         &frameBuffer.bitmap_info,
-        DIB_RGB_COLORS
-    );
+        DIB_RGB_COLORS);
 }
 
 /// Here are the issues that stand out in WinMain:
