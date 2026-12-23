@@ -1601,7 +1601,7 @@ I'm 218 lbs rn
     - [ ] simple
     - [ ] complex
 - [ ] Tab
-    - [ ] simple // maybe I can do a simple tab real quick
+    - [x] simple
     - [ ] complex
 - [ ] IndentMore
     - [ ] simple
@@ -1620,6 +1620,15 @@ I'm 218 lbs rn
     - [ ] complex
 
 
+I'm exhausted.
+I tried pushing for the tab.
+And I ended up eating a bit of food cause I let my guard down putting too much focus on the tab logic.
+(slash I like I felt immediately better almost after eating the food and that's when I realized "oh I never listened to the tab event")
+I don't know I don't wanna end up eating anything.
+Energy and motivation are harder to come by in the caloric deficit sometimes and I think I get frustrated and then eat something
+so I can feel like I have more energy and motivation in the times where it is low due to caloric deficit but
+I'd rather be in a caloric deficit and get less done.
+I'm done for the day I Tihknk.
 
 
 =======
