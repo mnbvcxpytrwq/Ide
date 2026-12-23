@@ -321,7 +321,7 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
 
     int tokenIndex = 0;
     Token* token = NULL;
-    int goalColumn = editor.cursor.editColumn + editor.cursor.editEventCountDrawn;
+    int goalColumn = editor.cursor.editColumn;
     editor.cursor.editEventCountDrawn++;
     int runningColumn = 0;
     int relativeIndex = 0;
@@ -334,7 +334,7 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
 
     for (int i = 0; i < line->tokensCount; i++) {
         Token* checkToken = &line->tokens[i];
-        if (goalColumn <= runningColumn + checkToken->textLength) {
+        if (goalColumn < runningColumn + checkToken->textLength) {
             tokenIndex = i;
             token = checkToken;
             relativeIndex = goalColumn - runningColumn;
