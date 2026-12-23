@@ -1688,6 +1688,21 @@ and cast to size_t only at the malloc/realloc boundary (which widens safely with
 
 Would you like to check how your ensure_capacity growth math handles UINT32_MAX overflow so a massive paste can't wrap uint32_t around to a tiny allocation?
 
+====
 
+I'm gonna go lift
+
+I need to do either backspace or delete such that:
+- [ ] do it, then scroll line out of view and back into and have the backspace or delete persist
+- [ ] extra: do the save logic
+- [ ] extra: do both backspace and delete
+
+I feel extremely tired
+
+This is like the hardest part in my opinion.
+
+Cause the initial excitement of changing the project wore off.
+And now you're just looking at all the features you left behind and have to
+re-implement and it's just ugh after ugh lol
 
 
