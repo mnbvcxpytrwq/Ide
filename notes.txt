@@ -1584,8 +1584,38 @@ I haven't missed a day
 
 I'm 218 lbs rn
 
+=====
 
-
+- [ ] InsertLtr
+    - [ ] simple
+    - [ ] complex
+- [ ] DeleteLtr
+    - [ ] simple
+    - [ ] complex
+- [ ] BackspaceRtl
+    - [ ] simple
+    - [ ] complex
+- [ ] RemoveTextNoBatching
+    - [ ] simple
+    - [ ] complex
+- [ ] Tab
+    - [ ] simple
+    - [ ] complex
+- [ ] IndentMore
+    - [ ] simple
+    - [ ] complex
+- [ ] IndentLess
+    - [ ] simple
+    - [ ] complex
+- [ ] Enter
+    - [ ] simple
+    - [ ] complex
+- [ ] Paste
+    - [ ] simple
+    - [ ] complex
+- [ ] Duplicate
+    - [ ] simple
+    - [ ] complex
 
 
 
