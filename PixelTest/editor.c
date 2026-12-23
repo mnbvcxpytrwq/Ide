@@ -1211,34 +1211,10 @@ static void free_cached_lines(void) {
     editor.editLines = NULL;
 }
 
-void render_editor(Rect editorView, int gutter_w) {
-    if (editorView.w <= 0 || editorView.h <= 0) return;
+void render_editor() {
+    if (ui.layout.editor.text.w <= 0 || ui.layout.editor.text.h <= 0) return;
 
-    if (ui.mouseClicked &&
-        ui.mouseX >= editorView.x && ui.mouseX < editorView.x + editorView.w &&
-        ui.mouseY >= editorView.y && ui.mouseY < editorView.y + editorView.h) {
-        if (editor.linesCount > 0) {
-            // 1. Convert mouse Y to line index and clamp to [0, linesCount - 1]
-            int rel_y = (ui.mouseY - editorView.y) + editor.scrollTop;
-            int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
-
-            // 2. Convert mouse X to columnVisual index (add half char_width to snap to nearest edge)
-            int rel_x = (ui.mouseX - editorView.x) + editor.scrollLeft + (font_state.char_width / 2);
-            int max_col =  getLine_lastValidColumn(clicked_line);
-            int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
-
-            editor.cursor.line = clicked_line;
-            editor.cursor.column = clicked_col;
-        }
-    }
-
-    Rect gutter_clip = { editorView.x - gutter_w, editorView.y, gutter_w - 1, editorView.h };
-
-    // 2. Calculate visible line and columnVisual ranges inside `editorView`
-    int first_visible_line = max_int(0, editor.scrollTop / font_state.line_height);
-    int visible_cols       = (editorView.w / font_state.char_width) + 2;
-    int start_col          = max_int(0, editor.scrollLeft / font_state.char_width);
-    int max_col            = start_col + visible_cols;
+    Rect gutter_clip = { ui.layout.editor.text.x - ui.layout.editor.gutter.w, ui.layout.editor.text.y, ui.layout.editor.gutter.w - 1, ui.layout.editor.text.h };
 
     int ringBufferIndex = editor.ringBufferIndexZero - 1;
     int lineIndex = editor.virtualIndexLine - 1;
@@ -1250,19 +1226,19 @@ void render_editor(Rect editorView, int gutter_w) {
             ringBufferIndex = 0;
         }
 
-        int y = editorView.y + (lineIndex * font_state.line_height) - editor.scrollTop;
+        int y = ui.layout.editor.text.y + (lineIndex * font_state.line_height) - editor.scrollTop;
 
         // Format 1-based line number and right-align it inside the gutter
         char num_buf[16];
         int len = snprintf(num_buf, sizeof(num_buf), "%d", lineIndex + 1);
-        int num_x = (editorView.x - 12) - (len * font_state.char_width);
+        int num_x = (ui.layout.editor.text.x - 12) - (len * font_state.char_width);
 
         uint32_t num_color = (lineIndex == editor.cursor.line) ? 0x00CCCCCC : 0x006E7681;
         draw_text_clipped(num_x, y, num_buf, num_color, gutter_clip);
 
         CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
-        int x = editorView.x + (0/*col*/ * font_state.char_width) - editor.scrollLeft;
+        int x = ui.layout.editor.text.x + (0/*col*/ * font_state.char_width) - editor.scrollLeft;
 
         for (int j = 0; j < line->tokensCount; j++) {
             Token* token = &line->tokens[j];
@@ -1270,12 +1246,12 @@ void render_editor(Rect editorView, int gutter_w) {
         }
     }
 
-    // 3. Render cursor inside `editorView`
-    int cx = editorView.x + (editor.cursor.column * font_state.char_width) - editor.scrollLeft;
-    int cy = editorView.y + (editor.cursor.line * font_state.line_height) - editor.scrollTop;
+    // 3. Render cursor inside `ui.layout.editor.text`
+    int cx = ui.layout.editor.text.x + (editor.cursor.column * font_state.char_width) - editor.scrollLeft;
+    int cy = ui.layout.editor.text.y + (editor.cursor.line * font_state.line_height) - editor.scrollTop;
 
     Rect cursor_rect = { cx, cy, 2, font_state.line_height };
-    draw_rect_clipped(cursor_rect, 0x0089B4FA, editorView);
+    draw_rect_clipped(cursor_rect, 0x0089B4FA, ui.layout.editor.text);
 }
 
 static inline void append_cached_token(CachedLine* line, const char* charBuf, int bufLen, int columnVisual, uint8_t styleId) {
@@ -1969,7 +1945,7 @@ void editorRender(void) {
 
     // Render all visible lines & gutter numbers...
     render_scrollbars_editor(ui.layout.editor.text.x, ui.layout.header.area.h, ui.layout.editor.text.h, ui.layout.editor.text);
-    render_editor(ui.layout.editor.text, ui.layout.editor.gutter.w);
+    render_editor();
 }
 
 void editorLayout(void) {
