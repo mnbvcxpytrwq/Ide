@@ -97,53 +97,6 @@ void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     editor.style_buffer_count += length;
 }
 
-void edi_finalizeEdit_insertLtr(void) {
-    //edi_ensureCapacity_text(editor.editPosition, editor.editLength);
-    //edi_ensureCapacity_style(editor.editPosition, editor.editLength);
-
-    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
-    int indexLine_editOccurredOn = 0;
-    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
-        if (editor.editPosition <= editor.line_ends[i]) {
-            editor.line_ends[i] += editor.editLength;
-        }
-        else {
-            if (i == editor.line_ends_count - 1) {
-                indexLine_editOccurredOn = i;
-            }
-            else {
-                indexLine_editOccurredOn = i + 1;
-            }
-            break;
-        }
-    }
-    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ editor.insert_buffer_count);
-    styleBuffer_insertBytes(editor.editPosition, 0, 0, editor.insert_buffer_count);
-
-    edi_throwException(ExceptionKind_Todo);
-}
-
-/// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
-/// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
-/// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
-void edi_finalizeEdit(void) {
-    switch (editor.editKind) {
-        case EditKind_InsertLtr:
-            edi_finalizeEdit_insertLtr();
-            break;
-    }
-
-    editor.editKind = EditKind_None;
-    editor.editLine = 0;
-    editor.editColumn = 0;
-    editor.editPosition = 0;
-    editor.editLength = 0;
-    editor.editEventCountOccurred = 0;
-    editor.editEventCountDrawn = 0;
-    editor.editId++;
-    editor.insert_buffer_count = 0;
-}
-
 int get_gutter_width(void)
 {
     int lines = max_int(1, editor.line_ends_count);
@@ -179,6 +132,29 @@ static inline int toRingBufferIndex(int lineIndex) {
     else {
         return (virtualIndex + editor.ringBuffer_indexZero) % editor.virtualCount;
     }
+}
+
+void edi_finalizeEdit_insertLtr(void) {
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    int indexLine_editOccurredOn = 0;
+    for (int i = editor.line_ends_count - 1; i >= 0; i--) {
+        if (editor.editPosition <= editor.line_ends[i]) {
+            editor.line_ends[i] += editor.editLength;
+        }
+        else {
+            if (i == editor.line_ends_count - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+    textByteList_insertBytes(editor.editPosition, editor.insert_buffer, /*offset*/ 0, /*length*/ editor.insert_buffer_count);
+    styleBuffer_insertBytes(editor.editPosition, 0, 0, editor.insert_buffer_count);
+
+    edi_throwException(ExceptionKind_Todo);
 }
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
@@ -267,7 +243,223 @@ void editor_editEvent_insert(char ch) {
     editor_editEvent_insert_rendering(ch);
 }
 
-void editor_delete(void) {
+void edi_finalizeEdit_deleteLtr(void) {
+    TODO();
+}
+
+void editor_editEvent_deleteLtr_rendering() {
+
+}
+
+void edi_editEvent_deleteLtr(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr)) {
+        editor.editKind = EditKind_DeleteLtr;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_backspaceLtr(void) {
+    TODO();
+}
+
+void editor_editEvent_backspaceRtl_rendering() {
+
+}
+
+void edi_editEvent_backspaceRtl(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl)) {
+        editor.editKind = EditKind_BackspaceRtl;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_removeTextNoBatching(void) {
+    TODO();
+}
+
+void editor_editEvent_removeTextNoBatching_rendering() {
+
+}
+
+void edi_editEvent_removeTextNoBatching(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching)) {
+        editor.editKind = EditKind_RemoveTextNoBatching;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_tab(void) {
+    TODO();
+}
+
+void editor_editEvent_tab_rendering() {
+
+}
+
+void edi_editEvent_tab(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Tab)) {
+        editor.editKind = EditKind_Tab;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_indentMore(void) {
+    TODO();
+}
+
+void editor_editEvent_indentMore_rendering() {
+
+}
+
+void edi_editEvent_indentMore(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentMore)) {
+        editor.editKind = EditKind_IndentMore;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_indentLess(void) {
+    TODO();
+}
+
+void editor_editEvent_indentLess_rendering() {
+
+}
+
+void edi_editEvent_indentLess(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_IndentLess)) {
+        editor.editKind = EditKind_IndentLess;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_enter(void) {
+    TODO();
+}
+
+void editor_editEvent_enter_rendering() {
+
+}
+
+void edi_editEvent_enter(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Enter)) {
+        editor.editKind = EditKind_Enter;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_paste(void) {
+    TODO();
+}
+
+void editor_editEvent_paste_rendering() {
+
+}
+
+void edi_editEvent_paste(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Paste)) {
+        editor.editKind = EditKind_Paste;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+void edi_finalizeEdit_duplicate(void) {
+    TODO();
+}
+
+void editor_editEvent_duplicate_rendering() {
+
+}
+
+void edi_editEvent_duplicate(void) {
+    if (!TRY_BATCH_CONTINUE_WITH(EditKind_Duplicate)) {
+        editor.editKind = EditKind_Duplicate;
+        editor.editLine = editor.cursor_line;
+        editor.editColumn = editor.cursor_column;
+        editor.editPosition = getPositionIndex_cursor();
+    }
+    
+    TODO();
+}
+
+/// @brief TODO: make sure you keep the style buffer size in sync so you don't need bounds checks in your code itself when scrolling to determine the syntax highlighting.
+/// I want to focus on extremely strict mixing of pending edits and cursor movements. So anything that can move the cursor I'll have invoke this conditionally if there is a pending edit.
+/// ^ batch edit checking is extremely minimal, cuz I'm not gonna have to check cursor position given that any other movement of the cursor would have ended up finalizing the pending edit.
+void edi_finalizeEdit(void) {
+    switch (editor.editKind) {
+        case EditKind_InsertLtr:
+            edi_finalizeEdit_insertLtr();
+            break;
+        case EditKind_DeleteLtr:
+            edi_finalizeEdit_deleteLtr();
+            break;
+        case EditKind_BackspaceRtl:
+            edi_finalizeEdit_backspaceLtr();
+            break;
+        case EditKind_RemoveTextNoBatching:
+            edi_finalizeEdit_removeTextNoBatching();
+            break;
+        case EditKind_Tab:
+            edi_finalizeEdit_tab();
+            break;
+        case EditKind_IndentMore:
+            edi_finalizeEdit_indentMore();
+            break;
+        case EditKind_IndentLess:
+            edi_finalizeEdit_indentLess();
+            break;
+        case EditKind_Enter:
+            edi_finalizeEdit_enter();
+            break;
+        case EditKind_Paste:
+            edi_finalizeEdit_paste();
+            break;
+        case EditKind_Duplicate:
+            edi_finalizeEdit_duplicate();
+            break;
+    }
+
+    editor.editKind = EditKind_None;
+    editor.editLine = 0;
+    editor.editColumn = 0;
+    editor.editPosition = 0;
+    editor.editLength = 0;
+    editor.editEventCountOccurred = 0;
+    editor.editEventCountDrawn = 0;
+    editor.editId++;
+    editor.insert_buffer_count = 0;
 }
 
 void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color)

@@ -151,8 +151,15 @@ extern struct EditorState editor;
 int get_gutter_width(void);
 
 void editor_editEvent_insert(char ch);
-
-void editor_delete(void);
+void edi_editEvent_deleteLtr(void);
+void edi_editEvent_backspaceRtl(void);
+void edi_editEvent_removeTextNoBatching(void);
+void edi_editEvent_tab(void);
+void edi_editEvent_indentMore(void);
+void edi_editEvent_indentLess(void);
+void edi_editEvent_enter(void);
+void edi_editEvent_paste(void);
+void edi_editEvent_duplicate(void);
 
 void draw_char(int cell_x, int cell_y, char ch, uint32_t fg_color);
 
