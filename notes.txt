@@ -1732,3 +1732,10 @@ I try to tell myself: "it's good that I feel this initial wall for that reason" 
 Although sometimes no matter how hard you try you get a day where that feeling of reward just never comes.
 So it is important not to get frustrated when in those situations, and then giving up.
 Every emotional state good or bad is just gonna be temporary.
+
+====
+
+I know something I wanna do actually.
+
+If a line in view is beyond the count of lines of text then show '~'
+and cache the line numbers or etc...
