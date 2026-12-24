@@ -23,11 +23,13 @@ static inline bool cursor_hasSelection() {
 static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
         if (!cursor_hasSelection()) {
+            editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
             editor.cursor.selectionAnchor = getPositionIndex_cursor();
         }
     }
     else {
         if (cursor_hasSelection()) {
+            editor.cursor.selectionIndexLineAnchor = editor.cursor.selectionIndexLineEnd;
             editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
         }
     }
@@ -38,6 +40,7 @@ static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
  */
 static inline void postKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
+        editor.cursor.selectionIndexLineEnd = editor.cursor.line;
         editor.cursor.selectionEnd = getPositionIndex_cursor();
     }
 }
@@ -1326,6 +1329,15 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
     line->tokensCount++;
 }
 
+void decode_selection_for_line(int ringBufferIndex, int indexLine) {
+    if (editor.cursor.selectionIndexLineAnchor == indexLine) {
+        editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
+        editor.cachedOverlays[ringBufferIndex].widthVisual = 10;
+        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+        printf("this line has a selection on it?");
+    }
+}
+
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
@@ -1372,6 +1384,10 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
             editor.visibleGutters[ringBufferIndex].textLength = 1;
             editor.visibleGutters[ringBufferIndex].num_x = (ui.layout.editor.text.x - 12) - (editor.visibleGutters[ringBufferIndex].textLength * font_state.char_width);
             new_lineEnd = new_lineStart;
+        }
+
+        if (cursor_hasSelection()) {
+            decode_selection_for_line(ringBufferIndex, indexLine);
         }
 
         if (new_lineStart != new_lineEnd) {
@@ -1769,7 +1785,7 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
         }
         postKeyboardMovementSelectionLogic(shiftKey);
     }
-    printf("%d %d\n", editor.cursor.selectionAnchor, editor.cursor.selectionEnd);
+    //printf("%d %d\n", editor.cursor.selectionAnchor, editor.cursor.selectionEnd);
     return 0;
 }
 
