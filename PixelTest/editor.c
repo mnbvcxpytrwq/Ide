@@ -16,6 +16,32 @@ struct EditorState editor = {.cursor.editId = 1, .tabBehavior_trueInsertsTabs_fa
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 void edi_finalizeEdit(void);
 
+static inline bool cursor_hasSelection() {
+    return editor.cursor.selectionAnchor != editor.cursor.selectionEnd;
+}
+
+static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
+    if (shiftKey) {
+        if (!cursor_hasSelection()) {
+            editor.cursor.selectionAnchor = getPositionIndex_cursor();
+        }
+    }
+    else {
+        if (cursor_hasSelection()) {
+            editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
+        }
+    }
+}
+
+/**
+ * @param {*} shiftKey 
+ */
+static inline void postKeyboardMovementSelectionLogic(bool shiftKey) {
+    if (shiftKey) {
+        editor.cursor.selectionEnd = getPositionIndex_cursor();
+    }
+}
+
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
 static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) {
     return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0);
@@ -1722,17 +1748,25 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
     return 0;
 }
 
-LRESULT editorKeyDown_VK_RIGHT(bool ctrl) {
+LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
-    if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
-        editor.cursor.column++;
-        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    if (cursor_hasSelection() && !shiftKey) {
+
     }
-    else if (editor.cursor.line < editor.linesCount - 1) {
-        editor.cursor.line++;
-        editor.cursor.column = 0;
-        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    else {
+        preKeyboardMovementSelectionLogic(shiftKey);
+        if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
+            editor.cursor.column++;
+            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        }
+        else if (editor.cursor.line < editor.linesCount - 1) {
+            editor.cursor.line++;
+            editor.cursor.column = 0;
+            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        }
+        postKeyboardMovementSelectionLogic(shiftKey);
     }
+    printf("%d %d\n", editor.cursor.selectionAnchor, editor.cursor.selectionEnd);
     return 0;
 }
 
@@ -1888,7 +1922,7 @@ void editorSaveFile(const char *path) {
     //return true;
 }
 
-LRESULT editorKeyDown(WPARAM wParam, bool ctrl) {
+LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
     switch (wParam)
     {
         case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
@@ -1899,7 +1933,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl) {
         case VK_LEFT:
             return editorKeyDown_VK_LEFT(ctrl);
         case VK_RIGHT:
-            return editorKeyDown_VK_RIGHT(ctrl);
+            return editorKeyDown_VK_RIGHT(ctrl, shift);
         case VK_UP:
             return editorKeyDown_VK_UP(ctrl);
         case VK_DOWN:

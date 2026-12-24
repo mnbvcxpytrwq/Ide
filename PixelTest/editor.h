@@ -89,6 +89,9 @@ typedef struct EditorCursor {
     uint8_t* insert;
     size_t insertCount;
     size_t insertCapacity;
+
+    uint32_t selectionAnchor;
+    uint32_t selectionEnd;
 } EditorCursor;
 
 struct EditorState {
@@ -193,7 +196,7 @@ void editorLButtonDown(HWND hwnd, UINT msg);
 
 void editorMouseMove(void);
 LRESULT editorMouseWheel(WPARAM wParam);
-LRESULT editorKeyDown(WPARAM wParam, bool ctrl);
+LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shiftKey);
 
 #define FINALIZE_EDIT_IF_PENDING() if (editor.cursor.editKind != EditKind_None) { edi_finalizeEdit(); }
 

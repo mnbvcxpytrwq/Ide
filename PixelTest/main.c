@@ -109,7 +109,7 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam) {
 
     switch (ui.focus.focusContextKind) {
         case FocusContextKind_Editor:
-            return editorKeyDown(wParam, ctrl);
+            return editorKeyDown(wParam, ctrl, shift);
         case FocusContextKind_Explorer:
             break;
         case FocusContextKind_Header:
