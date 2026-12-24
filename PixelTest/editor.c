@@ -1271,6 +1271,15 @@ void render_editor() {
         uint32_t num_color = (lineIndex == editor.cursor.line) ? 0x00CCCCCC : 0x006E7681;
         draw_text_clipped(gutter->num_x, y, gutter->text, num_color, ui.layout.editor.gutterCLIP);
 
+        CachedOverlay* overlay = &editor.cachedOverlays[ringBufferIndex];
+        if (overlay->widthVisual > 0) {
+            int ox = ui.layout.editor.text.x + (overlay->columnVisual * font_state.char_width) - editor.scrollLeft;
+            int ow = overlay->widthVisual * font_state.char_width;
+
+            Rect overlay_rect = { ox, y, ow, font_state.line_height };
+            draw_rect_clipped(overlay_rect, overlay->colorId, ui.layout.editor.text);
+        }
+
         CachedLine* line = &editor.visibleLines[ringBufferIndex];
 
         int x = ui.layout.editor.text.x + (0/*col*/ * font_state.char_width) - editor.scrollLeft;
