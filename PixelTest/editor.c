@@ -1220,6 +1220,9 @@ static void free_cached_lines(void) {
         return;
     }
 
+    free(editor.cachedOverlays);
+    editor.cachedOverlays = NULL;
+    
     for (int i = 0; i < editor.virtualCount; i++) {
         CachedGutter* gutter = &editor.visibleGutters[i];
         if (gutter->text) {
@@ -2017,6 +2020,7 @@ void editorLayout(void) {
         editor.lastSeenEditorViewH = ui.layout.editor.text.h;
         free_cached_lines();
         editor.virtualCount = (ui.layout.editor.text.h + font_state.line_height - 1) / font_state.line_height;
+        editor.cachedOverlays = calloc(editor.virtualCount, sizeof(CachedOverlay));
         editor.visibleGutters = calloc(editor.virtualCount, sizeof(CachedGutter));
         for (int i = 0; i < editor.virtualCount; i++) {
             int maxAmountOfDigitsInUint32 = 10;
