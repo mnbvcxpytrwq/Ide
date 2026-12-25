@@ -1206,7 +1206,7 @@ void init_editor(void) {
 void render_scrollbars_editor(int x, int app_content_y, int app_content_h, Rect editorView) {
     // 2. Editor right scrollbar (uses ui.layout.verticalScroll directly)
     int prev_scroll_top = editor.scrollTop;
-    ui_vscrollbar(DragKind_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scrollTop);
+    ui_vscrollbar(DragId_Editor_VerticalScroll, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, editorView.h, editor.scrollTop);
     if (editor.scrollTop != prev_scroll_top) {
         scroll_determine_scrolled_into_view();
     }
@@ -1727,12 +1727,12 @@ void editorLButtonDown(HWND hwnd, UINT msg) {
         }
     }
     else if (point_in_rect_aaa(ui.layout.editor.verticalScroll)) {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
+        if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
             scroll_determine_scrolled_into_view();
         }
         // Update editor.scrollTop & set ui.dirty_flags |= DirtyKind_Editor
     }
-    else if (hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
+    else if (hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, hwnd)) {
 
     }
 }

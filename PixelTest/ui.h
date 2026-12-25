@@ -85,6 +85,26 @@ typedef struct Focus {
     int focusTarget;
 } Focus;
 
+typedef struct CursorIcons {
+    HCURSOR cursorArrow;
+    HCURSOR cursorIbeam;
+    HCURSOR cursorSizewe;
+} CursorIcons;
+
+// Track if the user is actively dragging something (scrollbar, splitter, text selection)
+typedef enum DragMode {
+    DragMode_None = 0,
+    DragMode_Text,
+    DragMode_Splitter,
+    DragMode_Scrollbar
+} DragMode;
+
+typedef enum DragId {
+    DragId_Explorer_VerticalScroll = 1,
+    DragId_Editor_VerticalScroll = 2,
+    DragId_Editor_HorizontalScroll = 3,
+} DragId;
+
 typedef struct UIState {
     HWND hwnd;
     bool showExplorer;
@@ -92,22 +112,22 @@ typedef struct UIState {
     int mouseX;
     int mouseY;
     bool mouseDown;
-    bool mouseClicked; // True for 1 frame on WM_LBUTTONDOWN
-    int activeId;     // ID of widget currently being dragged (0 = none)
-    int dragOffset;   // Mouse Y offset inside the thumb when drag started
+    // True for 1 frame on WM_LBUTTONDOWN
+    bool mouseClicked;
+    // this determines the cursor icon
+    DragMode currentDragMode;
+    // ID of widget currently being dragged (0 = none)
+    DragId dragId;
+    // Mouse Y offset inside the thumb when drag started
+    int dragOffset;
     DirtyKind dirtyFlags;
     Rect dirtyRect;
     EditorLayout layout;
     Focus focus;
+    CursorIcons cursorIcons;
 } UIState;
 
 extern UIState ui;
-
-typedef enum {
-    DragKind_Explorer_VerticalScroll = 1,
-    DragKind_Editor_VerticalScroll = 2,
-    DragKind_Editor_HorizontalScroll = 3,
-} DragKind;
 
 typedef struct ScrollbarThumbInfo {
     bool valid;
@@ -145,3 +165,5 @@ void footerRender(void);
 void footerRender_explicitlyFocused(void);
 void setFooterAsFocusContext(void);
 void footerLButtonDown(HWND hwnd);
+
+void uiInit(void);

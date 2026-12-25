@@ -140,19 +140,19 @@ LRESULT WindowProc_CHAR(WPARAM wParam) {
 }
 
 LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg) {
-    switch (ui.activeId) {
-        case DragKind_Explorer_VerticalScroll:
+    switch (ui.dragId) {
+        case DragId_Explorer_VerticalScroll:
             if (ui.showExplorer) {
-                vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+                vscrollbar_handle_mouse(DragId_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
             }
             return 0;
-        case DragKind_Editor_VerticalScroll:
-            if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+        case DragId_Editor_VerticalScroll:
+            if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
                 scroll_determine_scrolled_into_view();
             }
             return 0;
-        case DragKind_Editor_HorizontalScroll:
-            hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+        case DragId_Editor_HorizontalScroll:
+            hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
             return 0;
     }
 }
@@ -171,11 +171,48 @@ LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
     return 0;
 }
 
+LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (LOWORD(lParam) == HTCLIENT) {
+        // 1. If dragging, lock the cursor icon even if the mouse leaves the rect
+        if (ui.currentDragMode == DragMode_Splitter) {
+            SetCursor(ui.cursorIcons.cursorSizewe);
+            return TRUE;
+        }
+        if (ui.currentDragMode == DragMode_Text) {
+            SetCursor(ui.cursorIcons.cursorIbeam);
+            return TRUE;
+        }
+        if (ui.currentDragMode == DragMode_Scrollbar) {
+            SetCursor(ui.cursorIcons.cursorArrow);
+            return TRUE;
+        }
+
+        // 2. Otherwise, pick the icon based on where the mouse is hovering
+        POINT pt;
+        GetCursorPos(&pt);
+        ScreenToClient(ui.hwnd, &pt);
+
+        if (point_in_rect(pt.x, pt.y, ui.layout.editor.text)) {
+            SetCursor(ui.cursorIcons.cursorIbeam);
+        }
+        //else if (point_in_rect(pt, ui.layout.editor_area)) {
+        //    SetCursor(cursor_ibeam);
+        //}
+        //else {
+        //    SetCursor(cursor_arrow);
+        //}
+        return TRUE; // Stop DefWindowProc from resetting the cursor
+    }
+    // For window borders, corners, and title bar (HTLEFT, HTBOTTOMRIGHT, HTCAPTION, etc.),
+    // let Windows set the standard resize/arrow cursors automatically:
+    return DefWindowProcA(ui.hwnd, msg, wParam, lParam);
+}
+
 LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
     ui.mouseX = GET_X_LPARAM(lParam);
     ui.mouseY = GET_Y_LPARAM(lParam);
 
-    if (ui.activeId) {
+    if (ui.dragId) {
         return WindowProc_MOUSEMOVE_activeId(msg);
     }
     else {
@@ -226,21 +263,21 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
     ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     */
 
-    if (ui.activeId) {
-        if (vscrollbar_handle_mouse(DragKind_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+    if (ui.dragId) {
+        if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             //scroll_determine_scrolled_into_view();
         }
-        hscrollbar_handle_mouse(DragKind_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
+        hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
 
         if (ui.showExplorer) {
-            vscrollbar_handle_mouse(DragKind_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+            vscrollbar_handle_mouse(DragId_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
         }
     }
 
     // l-button-up still runs nonId after handling the id (contrary to l-button-down)
-    if (ui.activeId != 0) {
+    if (ui.dragId != 0) {
         ReleaseCapture();
-        ui.activeId = 0;
+        ui.dragId = 0;
     }
     
     ui.mouseDown = false;
@@ -253,9 +290,9 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
 /// - In WM_MOUSEMOVE, WM_LBUTTONDOWN, and WM_LBUTTONUP, hscrollbar_handle_mouse(...) updates editor.scrollLeft, but nothing calls scroll_determine_scrolled_into_view() or new_decodeLineTokens(...).
 /// - Because your new decoder clips tokens to [firstVisibleCol, lastVisibleCol] based on scrollLeft, dragging the horizontal scrollbar will scroll horizontally into blank space until a vertical scroll happens.
 /// 
-/// 3. WM_LBUTTONDOWN -> ui.layout.verticalScroll Sets ui.activeId = DragKind_Editor_VerticalScroll Before vscrollbar_handle_mouse
-/// - In WM_LBUTTONDOWN, you manually set ui.activeId = DragKind_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
-/// - Depending on how vscrollbar_handle_mouse checks ui.activeId on WM_LBUTTONDOWN (e.g., if it checks if (ui.activeId == 0) to initiate a drag and compute dragOffset), pre-setting ui.activeId can either prevent dragOffset from being captured (causing the thumb to jump to the mouse Y) or leave activeId stuck if the user clicked the track instead of the thumb.
+/// 3. WM_LBUTTONDOWN -> ui.layout.verticalScroll Sets ui.dragId = DragId_Editor_VerticalScroll Before vscrollbar_handle_mouse
+/// - In WM_LBUTTONDOWN, you manually set ui.dragId = DragId_Editor_VerticalScroll; SetCapture(hwnd); before calling vscrollbar_handle_mouse(...), whereas for horizontal scroll and explorer scroll you don't.
+/// - Depending on how vscrollbar_handle_mouse checks ui.dragId on WM_LBUTTONDOWN (e.g., if it checks if (ui.dragId == 0) to initiate a drag and compute dragOffset), pre-setting ui.dragId can either prevent dragOffset from being captured (causing the thumb to jump to the mouse Y) or leave dragId stuck if the user clicked the track instead of the thumb.
 ///
 /// 4. WM_MOUSEWHEEL Uses Hardcoded frameBuffer.height - 70 Instead of ui.layout
 /// - int viewport_h = frameBuffer.height - 70; disagrees with WM_MOUSEMOVE / WM_LBUTTONDOWN, which use ui.layout.text.h and ui.layout.verticalScroll.h - (font_state.line_height + 4).
@@ -274,6 +311,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return WindowProc_MOUSEWHEEL(wParam);
         case WM_CHAR:
             return WindowProc_CHAR(wParam);
+        case WM_SETCURSOR:
+            return WindowProc_SETCURSOR(msg, wParam, lParam);
         case WM_MOUSEMOVE:
             return WindowProc_MOUSEMOVE(msg, lParam);
         case WM_LBUTTONDOWN:
@@ -343,6 +382,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     init_font_cache(hdc, "Consolas", 18);
 
     init_editor();
+    uiInit();
 
     ui.focus.focusContextKind = FocusContextKind_Header;
 

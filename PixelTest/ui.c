@@ -200,11 +200,11 @@ void draw_text_clipped(int x, int y, const char *str, uint32_t color, Rect clip)
 
 BOOL scrollbarIdDoesCapture(int id) {
     switch (id) {
-        case DragKind_Explorer_VerticalScroll:
+        case DragId_Explorer_VerticalScroll:
             return false;
-        case DragKind_Editor_VerticalScroll:
+        case DragId_Editor_VerticalScroll:
             return true;
-        case DragKind_Editor_HorizontalScroll:
+        case DragId_Editor_HorizontalScroll:
             return true;
         default:
             return false;
@@ -219,7 +219,7 @@ void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int sc
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.activeId == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.dragId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -233,7 +233,7 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.activeId == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.dragId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -249,7 +249,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
             SetCapture(hwnd);
         }
 
-        ui.activeId = id;
+        ui.dragId = id;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseY - info.thumb.y) : (info.thumb.h / 2);
 
         if (info.scrollable_track > 0) {
@@ -260,7 +260,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0) {
+    if (msg == WM_MOUSEMOVE && ui.dragId == id && info.scrollable_track > 0) {
         int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollTop) {
@@ -270,12 +270,12 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.activeId == id) {
+    if (msg == WM_LBUTTONUP && ui.dragId == id) {
         if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
         
-        ui.activeId = 0;
+        ui.dragId = 0;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -292,7 +292,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
             SetCapture(hwnd);
         }
 
-        ui.activeId = id;
+        ui.dragId = id;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseX - info.thumb.x) : (info.thumb.w / 2);
 
         if (info.scrollable_track > 0) {
@@ -303,7 +303,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.activeId == id && info.scrollable_track > 0) {
+    if (msg == WM_MOUSEMOVE && ui.dragId == id && info.scrollable_track > 0) {
         int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollLeft) {
@@ -313,12 +313,12 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.activeId == id) {
+    if (msg == WM_LBUTTONUP && ui.dragId == id) {
         if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
 
-        ui.activeId = 0;
+        ui.dragId = 0;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -400,4 +400,10 @@ void footerRender(void) {
 
 void footerRender_explicitlyFocused(void) {
     draw_rect_outline(ui.layout.footer.area, 0x00D946EF, 2);
+}
+
+void uiInit(void) {
+    ui.cursorIcons.cursorArrow  = LoadCursorA(NULL, IDC_ARROW);
+    ui.cursorIcons.cursorIbeam  = LoadCursorA(NULL, IDC_IBEAM);
+    ui.cursorIcons.cursorSizewe = LoadCursorA(NULL, IDC_SIZEWE);
 }
