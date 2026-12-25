@@ -1962,3 +1962,119 @@ And I had no idea where the scenes came from.
 ====
 
 k
+
+====
+
+Google AI:
+
+>
+I'm making a Windows text editor with C. Do not respond this is just context.
+
+
+
+
+<
+Got it, I'm ready for your question whenever you are.
+
+What part of your Windows C text editor are you working on next?
+
+
+
+
+>
+how do I change the cursor icon? I think I understand how to handle the mouse move and all but what is the exact API to change the cursor icon?
+
+
+
+
+<
+To change the cursor icon in Win32, call SetCursor(LoadCursorA(NULL, IDC_IBEAM)) (or another IDC_* constant) inside your WM_SETCURSOR message handler and return TRUE.
+
+
+1. Handle WM_SETCURSOR (Recommended)
+Windows sends WM_SETCURSOR every time the mouse moves over your window. If you only call SetCursor in WM_MOUSEMOVE,
+DefWindowProc will immediately overwrite it back to your window class's default cursor (WNDCLASS.hCursor) on the next WM_SETCURSOR pass.
+
+```c
+// Cache cursor handles once at startup (e.g., in WinMain)
+HCURSOR cursor_arrow = LoadCursorA(NULL, IDC_ARROW);
+HCURSOR cursor_ibeam = LoadCursorA(NULL, IDC_IBEAM);
+HCURSOR cursor_sizewe = LoadCursorA(NULL, IDC_SIZEWE); // e.g., explorer splitter
+
+// Inside your WindowProc:
+case WM_SETCURSOR: {
+    // Only override the cursor inside the client area (leave title bar / window borders to Windows)
+    if (LOWORD(lParam) == HTCLIENT) {
+        POINT pt;
+        GetCursorPos(&pt);
+        ScreenToClient(hwnd, &pt);
+
+        if (point_in_rect(pt, ui.layout.editor_area)) {
+            SetCursor(cursor_ibeam);
+        } else {
+            SetCursor(cursor_arrow);
+        }
+        return TRUE; // Tells Windows you handled it so DefWindowProc doesn't reset it
+    }
+    break;
+}
+```
+
+
+2. Prevent Class Cursor Overwrites
+When registering your WNDCLASSA / WNDCLASSEXA:
+• Set wc.hCursor = NULL; if you want full manual control everywhere in the client area, or keep wc.hCursor = LoadCursorA(NULL, IDC_ARROW);
+  and always return TRUE in WM_SETCURSOR when LOWORD(lParam) == HTCLIENT.
+• If wc.hCursor is NULL and you don't handle WM_SETCURSOR, the cursor stays stuck as whatever icon it had when entering the window (like a window-edge resize arrow).
+
+
+Common Built-in Cursor Constants
+• IDC_ARROW — Standard pointer (toolbar, explorer sidebar, scrollbars)
+• IDC_IBEAM — Text selection I-beam (main code viewport)
+• IDC_SIZEWE — Horizontal double arrow (sidebar resize splitter)
+• IDC_HAND — Pointing hand (clickable buttons/tabs)
+
+(Note: Standard system cursors loaded with NULL as the first argument to LoadCursorA are shared by the OS and do not need to be freed with DestroyCursor.)
+
+Would you like to see how to lock the cursor icon while dragging a scrollbar or panel splitter so it doesn't flicker when the mouse leaves the hit-test rect?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
