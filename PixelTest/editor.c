@@ -1406,7 +1406,7 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
         }
         else {
             editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
-            editor.cachedOverlays[ringBufferIndex].widthVisual = getLine_lastValidColumn(indexLine) + 1;
+            editor.cachedOverlays[ringBufferIndex].widthVisual = getLine_lastValidColumn(indexLine) + 1 - smallSelectionColumnVisual;
             editor.cachedOverlays[ringBufferIndex].colorId = settings.appColors.selectionColor;
         }
     }
