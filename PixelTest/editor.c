@@ -1797,6 +1797,7 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
         if (editor.linesCount > 0) {
             SetCapture(hwnd);
             ui.currentDragMode = DragMode_Text;
+            ui.dragId = DragId_Editor_Text;
 
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
@@ -1835,6 +1836,9 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 }
 
 void editorMouseMove(void) {
+}
+
+void editorMouseMove_activeId(void) {
     if (point_in_rect_aaa(ui.layout.editor.text)) {
         if (point_in_rect_aaa(ui.layout.editor.text)) {
             if (editor.linesCount > 0 && ui.mouseDown) {

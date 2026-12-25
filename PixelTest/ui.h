@@ -103,6 +103,7 @@ typedef enum DragId {
     DragId_Explorer_VerticalScroll = 1,
     DragId_Editor_VerticalScroll = 2,
     DragId_Editor_HorizontalScroll = 3,
+    DragId_Editor_Text = 4,
 } DragId;
 
 typedef struct UIState {

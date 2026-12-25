@@ -210,6 +210,7 @@ void editorRender_explicitlyFocused(void);
 void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey);
 
 void editorMouseMove(void);
+void editorMouseMove_activeId(void);
 LRESULT editorMouseWheel(WPARAM wParam);
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shiftKey);
 

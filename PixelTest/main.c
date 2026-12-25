@@ -154,6 +154,9 @@ LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg) {
         case DragId_Editor_HorizontalScroll:
             hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
             return 0;
+        case DragId_Editor_Text:
+            editorMouseMove_activeId();
+            return 0;
     }
 }
 
@@ -330,6 +333,11 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
             return WindowProc_LBUTTONUP(msg);
         case WM_PAINT:
             return WindowProc_PAINT(hwnd, msg);
+        case WM_CAPTURECHANGED:
+            ui.mouseDown = false;
+            ui.currentDragMode = DragMode_None;
+            ui.dragId = 0;
+            return 0;
     }
     return DefWindowProcA(hwnd, msg, wParam, lParam);
 }
