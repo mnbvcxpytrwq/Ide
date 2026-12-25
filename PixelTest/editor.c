@@ -15,6 +15,18 @@ struct EditorState editor = {.cursor.editId = 1, .tabBehavior_trueInsertsTabs_fa
 
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 void edi_finalizeEdit(void);
+void decode_selection_for_line(int ringBufferIndex, int indexLine);
+
+/// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
+static inline int toRingBufferIndex(int lineIndex) {
+    int virtualIndex = lineIndex - editor.virtualIndexLine;
+    if (virtualIndex >= editor.virtualCount || virtualIndex < 0) {
+        return -1;
+    }
+    else {
+        return (virtualIndex + editor.ringBufferIndexZero) % editor.virtualCount;
+    }
+}
 
 static inline bool cursor_hasSelection() {
     return editor.cursor.selectionAnchor != editor.cursor.selectionEnd;
@@ -42,6 +54,10 @@ static inline void postKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
         editor.cursor.selectionIndexLineEnd = editor.cursor.line;
         editor.cursor.selectionEnd = getPositionIndex_cursor();
+        int ringBufferIndex = toRingBufferIndex(editor.cursor.line);
+        if (ringBufferIndex != -1) {
+            decode_selection_for_line(ringBufferIndex, editor.cursor.line);
+        }
     }
 }
 
@@ -177,17 +193,6 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     }
     else {
         return true;
-    }
-}
-
-/// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
-static inline int toRingBufferIndex(int lineIndex) {
-    int virtualIndex = lineIndex - editor.virtualIndexLine;
-    if (virtualIndex >= editor.virtualCount || virtualIndex < 0) {
-        return -1;
-    }
-    else {
-        return (virtualIndex + editor.ringBufferIndexZero) % editor.virtualCount;
     }
 }
 
@@ -1343,7 +1348,6 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
         editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
         editor.cachedOverlays[ringBufferIndex].widthVisual = 10;
         editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
-        printf("this line has a selection on it?");
     }
 }
 
