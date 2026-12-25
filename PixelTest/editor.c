@@ -318,6 +318,7 @@ void editor_editEvent_insert(char ch) {
     editor.cursor.insert[editor.cursor.insertCount] = '\0';
 
     editor.cursor.column++;
+    editor.cursor.columnVisualSTORED = editor.cursor.column;
     editor.cursor.columnVisual++;
     editor.cursor.editEventCountOccurred++;
     editor.cursor.editLength++;
@@ -1152,6 +1153,7 @@ bool editor_load_file(const char *path) {
     // Reset cursor and scroll
     editor.cursor.line = 0;
     editor.cursor.column = 0;
+    editor.cursor.columnVisualSTORED = editor.cursor.column;
     editor.scrollTop = 0;
     editor.scrollLeft = 0;
 
@@ -1827,6 +1829,7 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 
             editor.cursor.line   = clicked_line;
             editor.cursor.column = clicked_col;
+            editor.cursor.columnVisualSTORED = editor.cursor.column;
             if (shiftKey) {
                 editor.cursor.selectionEnd = getPositionIndex_cursor();
                 editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
@@ -1870,6 +1873,7 @@ void editorMouseMove_activeId(void) {
 
                 editor.cursor.line   = clicked_line;
                 editor.cursor.column = clicked_col;
+                editor.cursor.columnVisualSTORED = editor.cursor.column;
 
                 editor.cursor.selectionEnd = getPositionIndex_cursor();
                 editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
@@ -1908,11 +1912,13 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
     FINALIZE_EDIT_IF_PENDING();
     if (editor.cursor.column > 0) {
         editor.cursor.column--;
+        editor.cursor.columnVisualSTORED = editor.cursor.column;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     else if (editor.cursor.line) {
         editor.cursor.line--;
         editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
+        editor.cursor.columnVisualSTORED = editor.cursor.column;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     return 0;
@@ -1927,11 +1933,13 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
         preKeyboardMovementSelectionLogic(shiftKey);
         if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
             editor.cursor.column++;
+            editor.cursor.columnVisualSTORED = editor.cursor.column;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }
         else if (editor.cursor.line < editor.linesCount - 1) {
             editor.cursor.line++;
             editor.cursor.column = 0;
+            editor.cursor.columnVisualSTORED = editor.cursor.column;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }
         postKeyboardMovementSelectionLogic(shiftKey);
@@ -1970,8 +1978,11 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
         if (editor.cursor.line < editor.linesCount - 1) {
             editor.cursor.line++;
             int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
-            if (lastValidColumn < editor.cursor.column) {
+            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
                 editor.cursor.column = lastValidColumn;
+            }
+            else {
+                editor.cursor.column = editor.cursor.columnVisualSTORED;
             }
             //ret_getLineBoundaryPositions_raw(editor.cursor.line);
             //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);

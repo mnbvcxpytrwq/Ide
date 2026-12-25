@@ -82,6 +82,7 @@ typedef struct EditorCursor {
     int line;
     int column;
     int columnVisual;
+    int columnVisualSTORED;
 
     EditKind editKind;
     uint32_t editPosition;
