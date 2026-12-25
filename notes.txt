@@ -2157,7 +2157,13 @@ Key Takeaways
 
 Would you like to integrate this with your existing hit-test rects (ui.layout) or check how SetCapture interacts with WM_CAPTURECHANGED?
 
+====
 
+I picked back up on Mama Mia at the 1 hour mark that I left off on yesterday.
+I just finished it for the second time.
+
+I said I wouldn't watch La La Land a second time as well, but
+I kinda still vibed with Mama Mia during the second watch so I'm gonna give La La Land a second go as well..
 
 
 
