@@ -1953,7 +1953,7 @@ LRESULT editorKeyDown_VK_UP(bool ctrl) {
     return 0;
 }
 
-LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
+LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
     if (ctrl) {
         int total_content_h = editor.linesCount * font_state.line_height;
@@ -1966,7 +1966,19 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl) {
         }
     }
     else {
-        // TODO: this
+        preKeyboardMovementSelectionLogic(shiftKey);
+        if (editor.cursor.line < editor.linesCount - 1) {
+            editor.cursor.line++;
+            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
+            if (lastValidColumn < editor.cursor.column) {
+                editor.cursor.column = lastValidColumn;
+            }
+            //ret_getLineBoundaryPositions_raw(editor.cursor.line);
+            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+        }
+        postKeyboardMovementSelectionLogic(shiftKey);
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+        //EDI_render_request(18 /*RenderKind.Cursor_n*/);
     }
     return 0;
 }
@@ -2107,7 +2119,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
         case VK_UP:
             return editorKeyDown_VK_UP(ctrl);
         case VK_DOWN:
-            return editorKeyDown_VK_DOWN(ctrl);
+            return editorKeyDown_VK_DOWN(ctrl, shift);
         case VK_DELETE:
             edi_editEvent_deleteLtr(ctrl); // Or pass ctrl to your forward-delete handler
             return 0;
