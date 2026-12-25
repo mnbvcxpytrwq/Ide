@@ -34,7 +34,14 @@ static inline bool cursor_hasSelection() {
 
 /// @brief avoid frequent invocations of this because it loops over the overlays and clears them all.
 static inline void cursor_CLEAR_Selection() {
-    editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
+    editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
+    editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
+    editor.cursor.selectionAnchor = getPositionIndex_cursor();
+
+    editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.selectionIndexColumnVisualAnchor;
+    editor.cursor.selectionIndexLineEnd = editor.cursor.selectionIndexLineAnchor;
+    editor.cursor.selectionEnd = editor.cursor.selectionAnchor;
+
     for (int i = 0; i < editor.virtualCount; i++) {
         editor.cachedOverlays[i].widthVisual = 0;
     }
@@ -50,9 +57,13 @@ static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
     }
     else {
         if (cursor_hasSelection()) {
-            //editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column; // Not needed cause cursor_hasSelection() will return false?
-            editor.cursor.selectionIndexLineAnchor = editor.cursor.selectionIndexLineEnd;
-            editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
+            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column; // Not needed cause cursor_hasSelection() will return false?
+            editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
+            editor.cursor.selectionAnchor = getPositionIndex_cursor();
+
+            editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.selectionIndexColumnVisualAnchor;
+            editor.cursor.selectionIndexLineEnd = editor.cursor.selectionIndexLineAnchor;
+            editor.cursor.selectionEnd = editor.cursor.selectionAnchor;
         }
     }
 }
