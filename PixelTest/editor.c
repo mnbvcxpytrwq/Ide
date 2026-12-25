@@ -1615,6 +1615,20 @@ void cursor_FORCE_DECODE_Selection(void) {
     }
 }
 
+void cursor_FORCE_DECODE_Selection_targetLineIndex(int indexLine) {
+    int ringBufferIndex = toRingBufferIndex(indexLine);
+    const int loopLimit_argument = editor.virtualIndexLine + editor.virtualCount;
+
+    if (ringBufferIndex != -1) {
+        if (cursor_hasSelection()) {
+            decode_selection_for_line(ringBufferIndex, indexLine);
+        }
+        else {
+            editor.cachedOverlays[ringBufferIndex].widthVisual = 0;
+        }
+    }
+}
+
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
@@ -1960,7 +1974,7 @@ LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
     }
     else {
         // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-        preKeyboardMovementSelectionLogic(shiftKey);
+        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
         if (editor.cursor.line > 0) {
             editor.cursor.line--;
             int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
@@ -1972,8 +1986,13 @@ LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
             }
             //ret_getLineBoundaryPositions_raw(editor.cursor.line);
             //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
+            if (shiftKey) {
+                // why doesn't this work I thought I was being kinda slick with it tbh
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line - 1);
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+            }
         }
-        postKeyboardMovementSelectionLogic(shiftKey);
         mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
     }
     return 0;
