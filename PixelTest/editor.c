@@ -1922,8 +1922,9 @@ LRESULT editorMouseWheel(WPARAM wParam) {
     return 0;
 }
 
-LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
+LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
+    preKeyboardMovementSelectionLogic(shiftKey);
     if (editor.cursor.column > 0) {
         editor.cursor.column--;
         editor.cursor.columnVisualSTORED = editor.cursor.column;
@@ -1935,13 +1936,25 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl) {
         editor.cursor.columnVisualSTORED = editor.cursor.column;
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
+    postKeyboardMovementSelectionLogic(shiftKey);
     return 0;
 }
 
 LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
     if (cursor_hasSelection() && !shiftKey) {
-
+        uint32_t smallSelectionPosition;
+        uint32_t smallSelectionLine;
+        uint32_t smallSelectionColumnVisual;
+        uint32_t largeSelectionPosition;
+        uint32_t largeSelectionLine;
+        uint32_t largeSelectionColumnVisual;
+        bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+            &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+        editor.cursor.line = largeSelectionLine;
+        editor.cursor.column = largeSelectionColumnVisual;
+        cursor_CLEAR_Selection();
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
@@ -2166,7 +2179,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
             }
             return 0;
         case VK_LEFT:
-            return editorKeyDown_VK_LEFT(ctrl);
+            return editorKeyDown_VK_LEFT(ctrl, shift);
         case VK_RIGHT:
             return editorKeyDown_VK_RIGHT(ctrl, shift);
         case VK_UP:
