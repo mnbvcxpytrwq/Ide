@@ -1739,7 +1739,7 @@ void editorLButtonDown(HWND hwnd, UINT msg) {
 
 void editorMouseMove(void) {
     if (point_in_rect_aaa(ui.layout.editor.text)) {
-        editorMouseMove();
+        //editorMouseMove();
     }
 }
 
