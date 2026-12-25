@@ -207,7 +207,7 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
 void setEditorAsFocusContext(void);
 void editorRender_explicitlyFocused(void);
-void editorLButtonDown(HWND hwnd, UINT msg);
+void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey);
 
 void editorMouseMove(void);
 LRESULT editorMouseWheel(WPARAM wParam);

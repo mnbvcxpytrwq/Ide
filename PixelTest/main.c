@@ -218,15 +218,17 @@ LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
     }
 }
 
-LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, LPARAM lParam) {
+LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
     ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     ui.mouseDown = true;
     ui.mouseClicked = true;
 
+    bool shiftKey = (wParam & MK_SHIFT) != 0;
+
     if (point_in_rect_aaa(ui.layout.editor.area)) {
         setEditorAsFocusContext();
-        editorLButtonDown(hwnd, msg);
+        editorLButtonDown(hwnd, msg, shiftKey);
     }
     else if (point_in_rect_aaa(ui.layout.explorer.area)) {
         setExplorerAsFocusContext();
@@ -314,7 +316,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_MOUSEMOVE:
             return WindowProc_MOUSEMOVE(msg, lParam);
         case WM_LBUTTONDOWN:
-            return WindowProc_LBUTTONDOWN(hwnd, msg, lParam);
+            return WindowProc_LBUTTONDOWN(hwnd, msg, wParam, lParam);
         case WM_LBUTTONUP:
             return WindowProc_LBUTTONUP(msg);
         case WM_PAINT:

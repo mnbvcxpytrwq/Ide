@@ -1574,6 +1574,26 @@ Two Details to Watch For
     }
 }
 
+/// @brief (a large change in selection occurred this checks every visible line) // TODO: optimize the internals of this so you diff the previous selection bounds and determine exactly which visible lines need to be "decoded" for their selection?
+void cursor_FORCE_DECODE_Selection(void) {
+    int ringBufferIndex = editor.ringBufferIndexZero - 1;
+    const int loopLimit_argument = editor.virtualIndexLine + editor.virtualCount;
+
+    for (int indexLine = editor.virtualIndexLine; indexLine < loopLimit_argument; indexLine++) {
+        ringBufferIndex++;
+        if (ringBufferIndex >= editor.virtualCount) {
+            ringBufferIndex = 0;
+        }
+
+        if (cursor_hasSelection()) {
+            decode_selection_for_line(ringBufferIndex, indexLine);
+        }
+        else {
+            editor.cachedOverlays[ringBufferIndex].widthVisual = 0;
+        }
+    }
+}
+
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
     int new_lineStart = 0;
     int new_lineEnd = -1;
@@ -1770,13 +1790,11 @@ void editorRender_explicitlyFocused(void) {
     draw_rect_outline(ui.layout.editor.area, 0x00D946EF, 2);
 }
 
-void editorLButtonDown(HWND hwnd, UINT msg) {
+void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
 
     if (point_in_rect_aaa(ui.layout.editor.text)) {
         if (editor.linesCount > 0) {
-            cursor_CLEAR_Selection();
-
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
@@ -1786,6 +1804,18 @@ void editorLButtonDown(HWND hwnd, UINT msg) {
 
             editor.cursor.line   = clicked_line;
             editor.cursor.column = clicked_col;
+            if (shiftKey) {
+                editor.cursor.selectionEnd = getPositionIndex_cursor();
+                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
+                editor.cursor.selectionIndexLineEnd = editor.cursor.line;
+                cursor_FORCE_DECODE_Selection();
+            }
+            else {
+                editor.cursor.selectionAnchor = getPositionIndex_cursor();
+                editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
+                editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
+                cursor_CLEAR_Selection();
+            }
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
             mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
