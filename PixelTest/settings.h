@@ -11,6 +11,7 @@ typedef struct AppColors {
     uint32_t gutterForegroundColor;
     uint32_t editorBackgroundColor;
     // uint32_t editorForegroundColor;
+    uint32_t selectionColor;
 } AppColors;
 
 typedef struct Settings {

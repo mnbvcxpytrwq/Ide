@@ -37,6 +37,7 @@ static const AppColors APP_colors_dark = {
     .gutterBackgroundColor           = 0x001E2D2D, // rgb(30, 45, 45)
     .gutterForegroundColor           = 0x00858585,
     .editorBackgroundColor           = 0x001E1E1E, // rgb(30, 30, 30)
+    .selectionColor                  = 0x00264F78
 };
 
 static const AppColors APP_colors_light = {
@@ -46,6 +47,7 @@ static const AppColors APP_colors_light = {
     .gutterBackgroundColor           = 0x00FFF6DC, // rgb(255, 246, 220)
     .gutterForegroundColor           = 0x00000000, // 'black'
     .editorBackgroundColor           = 0x00FFFFFF, // 'white'
+    .selectionColor                  = 0x00ADD6FF
 };
 
 void SET_app_isDark(void)
@@ -55,12 +57,5 @@ void SET_app_isDark(void)
     const uint32_t *tokenSource = settings.isDark ? EDI_tokenColors_dark : EDI_tokenColors_light;
     memcpy(settings.tokenColors, tokenSource, sizeof(settings.tokenColors));
 
-    /// Google AI: (Tip: You can also simplify your SET_app_isDark function by copying the whole AppColors struct in one line: settings.appColors = settings.isDark ? APP_colors_dark : APP_colors_light; instead of copying each field manually.)
-    const AppColors *appColorsSource = settings.isDark ? &APP_colors_dark : &APP_colors_light;
-    settings.appColors.commentText = appColorsSource->commentText;
-    settings.appColors.cursor_hasFocus_backgroundColor = appColorsSource->cursor_hasFocus_backgroundColor;
-    settings.appColors.editorBackgroundColor = appColorsSource->editorBackgroundColor;
-    settings.appColors.gutterBackgroundColor = appColorsSource->gutterBackgroundColor;
-    settings.appColors.gutterForegroundColor = appColorsSource->gutterForegroundColor;
-    settings.appColors.standardText = appColorsSource->standardText;
+    settings.appColors = settings.isDark ? APP_colors_dark : APP_colors_light;
 }
