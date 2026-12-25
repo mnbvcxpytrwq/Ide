@@ -1386,10 +1386,17 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
     uint32_t largeSelectionColumnVisual;
     bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
     
-    if (editor.cursor.selectionIndexLineAnchor == indexLine && editor.cursor.selectionIndexLineEnd == indexLine) {
-        editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
-        editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
-        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+    if (editor.cursor.selectionIndexLineAnchor == indexLine) {
+        if (editor.cursor.selectionIndexLineEnd == indexLine) {
+            editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
+            editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
+            editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+        }
+        else {
+            editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
+            editor.cachedOverlays[ringBufferIndex].widthVisual = getLine_lastValidColumn(indexLine) + 1;
+            editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+        }
     }
     else if (editor.cursor.selectionIndexLineEnd == indexLine) {
         editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
