@@ -1347,15 +1347,23 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
 }
 
 /// @brief returns true if anchor was smaller than end.
-static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint32_t* largeSelectionPosition) {
+static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint32_t* smallSelectionColumnVisual, uint32_t* smallSelectionLine, uint32_t* largeSelectionPosition, uint32_t* largeSelectionColumnVisual, uint32_t* largeSelectionLine) {
     if (editor.cursor.selectionAnchor < editor.cursor.selectionEnd) {
         *smallSelectionPosition = editor.cursor.selectionAnchor;
+        *smallSelectionColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+        *smallSelectionLine = editor.cursor.selectionIndexLineAnchor;
         *largeSelectionPosition = editor.cursor.selectionEnd;
+        *largeSelectionColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+        *largeSelectionLine = editor.cursor.selectionIndexLineEnd;
         return true;
     }
     else {
         *largeSelectionPosition = editor.cursor.selectionAnchor;
+        *largeSelectionColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+        *largeSelectionLine = editor.cursor.selectionIndexLineAnchor;
         *smallSelectionPosition = editor.cursor.selectionEnd;
+        *smallSelectionColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+        *smallSelectionLine = editor.cursor.selectionIndexLineEnd;
         return false;
     }
 }
@@ -1365,18 +1373,15 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
         if (editor.cursor.selectionIndexLineEnd == indexLine) {
             // TODO: yeah the way I do the selection is super annoying I'm gonna change it eventually but I have too many pending changing pieces I gotta just catch up to the JS version first.
             uint32_t smallSelectionPosition;
+            uint32_t smallSelectionLine;
+            uint32_t smallSelectionColumnVisual;
             uint32_t largeSelectionPosition;
-            bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &largeSelectionPosition);
-            if (anchorIsSmallSelectionPosition) {
-                editor.cachedOverlays[ringBufferIndex].columnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
-                editor.cachedOverlays[ringBufferIndex].widthVisual = editor.cursor.selectionIndexColumnVisualEnd - editor.cursor.selectionIndexColumnVisualAnchor;
-                editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
-            }
-            else {
-                editor.cachedOverlays[ringBufferIndex].columnVisual = editor.cursor.selectionIndexColumnVisualEnd;
-                editor.cachedOverlays[ringBufferIndex].widthVisual = editor.cursor.selectionIndexColumnVisualAnchor - editor.cursor.selectionIndexColumnVisualEnd;
-                editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
-            }
+            uint32_t largeSelectionLine;
+            uint32_t largeSelectionColumnVisual;
+            bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+            editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
+            editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
+            editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
         }
     }
 }
