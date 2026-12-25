@@ -172,21 +172,22 @@ LRESULT WindowProc_MOUSEMOVE_NOactiveIdNO() {
 }
 
 LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
-    if (LOWORD(lParam) == HTCLIENT) {
-        // 1. If dragging, lock the cursor icon even if the mouse leaves the rect
-        if (ui.currentDragMode == DragMode_Splitter) {
-            SetCursor(ui.cursorIcons.cursorSizewe);
-            return TRUE;
-        }
-        if (ui.currentDragMode == DragMode_Text) {
-            SetCursor(ui.cursorIcons.cursorIbeam);
-            return TRUE;
-        }
-        if (ui.currentDragMode == DragMode_Scrollbar) {
-            SetCursor(ui.cursorIcons.cursorArrow);
-            return TRUE;
-        }
+    // if you capture the cursor this logic isn't needed.
+    //// 1. If dragging, lock the cursor icon even if the mouse leaves the rect
+    //if (ui.currentDragMode == DragMode_Splitter) {
+    //    SetCursor(ui.cursorIcons.cursorSizewe);
+    //    return TRUE;
+    //}
+    //if (ui.currentDragMode == DragMode_Text) {
+    //    SetCursor(ui.cursorIcons.cursorIbeam);
+    //    return TRUE;
+    //}
+    //if (ui.currentDragMode == DragMode_Scrollbar) {
+    //    SetCursor(ui.cursorIcons.cursorArrow);
+    //    return TRUE;
+    //}
 
+    if (LOWORD(lParam) == HTCLIENT) {
         // 2. Otherwise, pick the icon based on where the mouse is hovering
         POINT pt;
         GetCursorPos(&pt);
@@ -195,12 +196,9 @@ LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
         if (point_in_rect(pt.x, pt.y, ui.layout.editor.text)) {
             SetCursor(ui.cursorIcons.cursorIbeam);
         }
-        //else if (point_in_rect(pt, ui.layout.editor_area)) {
-        //    SetCursor(cursor_ibeam);
-        //}
-        //else {
-        //    SetCursor(cursor_arrow);
-        //}
+        else {
+            SetCursor(ui.cursorIcons.cursorArrow);
+        }
         return TRUE; // Stop DefWindowProc from resetting the cursor
     }
     // For window borders, corners, and title bar (HTLEFT, HTBOTTOMRIGHT, HTCAPTION, etc.),

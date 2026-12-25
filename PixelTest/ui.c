@@ -250,6 +250,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         }
 
         ui.dragId = id;
+        ui.currentDragMode = DragMode_Scrollbar;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseY - info.thumb.y) : (info.thumb.h / 2);
 
         if (info.scrollable_track > 0) {
@@ -276,6 +277,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         }
         
         ui.dragId = 0;
+        ui.currentDragMode = DragMode_None;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -293,6 +295,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         }
 
         ui.dragId = id;
+        ui.currentDragMode = DragMode_Scrollbar;
         ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseX - info.thumb.x) : (info.thumb.w / 2);
 
         if (info.scrollable_track > 0) {
@@ -319,6 +322,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         }
 
         ui.dragId = 0;
+        ui.currentDragMode = DragMode_None;
         mark_dirty(dirty_flag, dirty_region);
     }
 
