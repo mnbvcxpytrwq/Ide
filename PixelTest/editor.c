@@ -1398,8 +1398,8 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
     bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
         &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
     
-    if (editor.cursor.selectionIndexLineAnchor == indexLine) {
-        if (editor.cursor.selectionIndexLineEnd == indexLine) {
+    if (smallSelectionLine == indexLine) {
+        if (largeSelectionLine == indexLine) {
             editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
             editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
             editor.cachedOverlays[ringBufferIndex].colorId = settings.appColors.selectionColor;
@@ -1410,7 +1410,7 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
             editor.cachedOverlays[ringBufferIndex].colorId = settings.appColors.selectionColor;
         }
     }
-    else if (editor.cursor.selectionIndexLineEnd == indexLine) {
+    else if (largeSelectionLine == indexLine) {
         editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
         editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual;
         editor.cachedOverlays[ringBufferIndex].colorId = settings.appColors.selectionColor;
