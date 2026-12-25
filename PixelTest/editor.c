@@ -1984,8 +1984,13 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
         if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
+            if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
+                editor.cursor.columnVisual += (4 - (editor.cursor.columnVisual % 4));
+            }
+            else {
+                editor.cursor.columnVisual++;
+            }
             editor.cursor.column++;
-            editor.cursor.columnVisual++;
             editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }

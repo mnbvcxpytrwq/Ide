@@ -173,6 +173,11 @@ typedef void (*DecodeLineTokensFn)(
     int viewportWidth
 );
 
+typedef enum Ascii {
+    Ascii_None = 0,
+    Ascii_Tab = 9,
+} Ascii;
+
 typedef void (*VoidCallbackFn)(void);
 
 extern struct EditorState editor;
