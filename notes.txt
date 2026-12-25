@@ -2172,4 +2172,3 @@ TODO: "Would you like a quick snippet showing how to wire WM_CAPTURECHANGED alon
 ~2 hours should be good for the day I'm gonna go lift.
 
 =====
-
