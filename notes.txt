@@ -2041,24 +2041,121 @@ Would you like to see how to lock the cursor icon while dragging a scrollbar or 
 
 
 
+>
+Based on what you said I take back this statement: "I think I understand how to handle the mouse move and all but what is the exact API to change the cursor icon?".
 
 
 
 
+<
+Here is the complete picture of how WM_MOUSEMOVE and WM_SETCURSOR work together in Win32 so your cursor doesn't flicker or get stuck.
+
+1. The Exact Order Windows Sends Mouse Messages
+
+Whenever you move the mouse over your client area, Windows sends two messages back-to-back:
+1. WM_SETCURSOR — Windows asks: "What cursor icon should be shown right now?"
+2. WM_MOUSEMOVE — Windows tells you: "The mouse is now at (x, y)."
+
+Because WM_SETCURSOR happens every single time the mouse moves, if you don't handle it, DefWindowProc runs and resets the cursor back to your window class's hCursor.
+
+2. How to Structure Both Handlers Cleanly
+
+Track your active drag/hover state in a variable so WM_SETCURSOR and WM_MOUSEMOVE never fight each other:
+
+```c
+// Cache once at startup
+HCURSOR cursor_arrow  = LoadCursorA(NULL, IDC_ARROW);
+HCURSOR cursor_ibeam  = LoadCursorA(NULL, IDC_IBEAM);
+HCURSOR cursor_sizewe = LoadCursorA(NULL, IDC_SIZEWE);
+
+// Track if the user is actively dragging something (scrollbar, splitter, text selection)
+enum DragMode { DRAG_NONE, DRAG_TEXT, DRAG_SPLITTER, DRAG_SCROLLBAR };
+enum DragMode current_drag = DRAG_NONE;
+```
 
 
+Step A: WM_SETCURSOR (Only picks the icon)
+```c
+case WM_SETCURSOR: {
+    if (LOWORD(lParam) == HTCLIENT) {
+        // 1. If dragging, lock the cursor icon even if the mouse leaves the rect
+        if (current_drag == DRAG_SPLITTER) {
+            SetCursor(cursor_sizewe);
+            return TRUE;
+        }
+        if (current_drag == DRAG_TEXT) {
+            SetCursor(cursor_ibeam);
+            return TRUE;
+        }
+        if (current_drag == DRAG_SCROLLBAR) {
+            SetCursor(cursor_arrow);
+            return TRUE;
+        }
 
+        // 2. Otherwise, pick the icon based on where the mouse is hovering
+        POINT pt;
+        GetCursorPos(&pt);
+        ScreenToClient(hwnd, &pt);
 
+        if (point_in_rect(pt, ui.layout.splitter_area)) {
+            SetCursor(cursor_sizewe);
+        } else if (point_in_rect(pt, ui.layout.editor_area)) {
+            SetCursor(cursor_ibeam);
+        } else {
+            SetCursor(cursor_arrow);
+        }
+        return TRUE; // Stop DefWindowProc from resetting the cursor
+    }
+    break; // Let Windows handle title bar & window border resize arrows
+}
+```
 
+Step B: WM_LBUTTONDOWN / WM_MOUSEMOVE / WM_LBUTTONUP (Handles the logic)
+```c
+case WM_LBUTTONDOWN: {
+    POINT pt = { GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) }; // needs <windowsx.h>
+    SetCapture(hwnd); // Keeps receiving mouse events even if dragged outside the window
 
+    if (point_in_rect(pt, ui.layout.splitter_area)) {
+        current_drag = DRAG_SPLITTER;
+    } else if (point_in_rect(pt, ui.layout.editor_area)) {
+        current_drag = DRAG_TEXT;
+        // ... place text cursor ...
+    }
+    break;
+}
 
+case WM_MOUSEMOVE: {
+    int x = GET_X_LPARAM(lParam);
+    int y = GET_Y_LPARAM(lParam);
 
+    if (current_drag == DRAG_SPLITTER) {
+        // ... resize explorer width & call update_layout() ...
+    } else if (current_drag == DRAG_TEXT) {
+        // ... update text selection end ...
+    }
+    // No SetCursor() needed here—WM_SETCURSOR just ran right before this!
+    break;
+}
 
+case WM_LBUTTONUP: {
+    if (current_drag != DRAG_NONE) {
+        current_drag = DRAG_NONE;
+        ReleaseCapture();
+        // Force Windows to immediately re-evaluate the hover cursor without waiting for a mouse move
+        POINT pt;
+        GetCursorPos(&pt);
+        SendMessageA(hwnd, WM_SETCURSOR, (WPARAM)hwnd, MAKELPARAM(HTCLIENT, WM_MOUSEMOVE));
+    }
+    break;
+}
+```
 
+Key Takeaways
+• SetCapture(hwnd) + ReleaseCapture(): Ensures your drag doesn't break if the user moves the mouse outside the window border while holding the left button down.
+• Header note: GET_X_LPARAM and GET_Y_LPARAM come from #include <windowsx.h> (better than LOWORD/HIWORD because coordinates can be negative when dragging off the left/top edge with SetCapture).
 
-
-
-
+Would you like to integrate this with your existing hit-test rects (ui.layout) or check how SetCapture interacts with WM_CAPTURECHANGED?
 
 
 
