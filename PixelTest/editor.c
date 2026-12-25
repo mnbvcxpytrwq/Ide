@@ -1948,7 +1948,7 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     return 0;
 }
 
-LRESULT editorKeyDown_VK_UP(bool ctrl) {
+LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
     if (ctrl) {
         int next_scroll_top = max_int(0, editor.scrollTop - font_state.line_height);
@@ -1957,6 +1957,24 @@ LRESULT editorKeyDown_VK_UP(bool ctrl) {
             mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
             scroll_determine_scrolled_into_view();
         }
+    }
+    else {
+        // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
+        preKeyboardMovementSelectionLogic(shiftKey);
+        if (editor.cursor.line > 0) {
+            editor.cursor.line--;
+            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
+            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
+                editor.cursor.column = lastValidColumn;
+            }
+            else {
+                editor.cursor.column = editor.cursor.columnVisualSTORED;
+            }
+            //ret_getLineBoundaryPositions_raw(editor.cursor.line);
+            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+        }
+        postKeyboardMovementSelectionLogic(shiftKey);
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
     }
     return 0;
 }
@@ -2128,7 +2146,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
         case VK_RIGHT:
             return editorKeyDown_VK_RIGHT(ctrl, shift);
         case VK_UP:
-            return editorKeyDown_VK_UP(ctrl);
+            return editorKeyDown_VK_UP(ctrl, shift);
         case VK_DOWN:
             return editorKeyDown_VK_DOWN(ctrl, shift);
         case VK_DELETE:
