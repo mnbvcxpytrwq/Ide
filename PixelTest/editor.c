@@ -1388,6 +1388,14 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine) {
         editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual;
         editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
     }
+    else if (indexLine > smallSelectionLine && indexLine < largeSelectionLine) {
+        editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
+        editor.cachedOverlays[ringBufferIndex].widthVisual = getLine_lastValidColumn(indexLine) + 1;
+        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+    }
+    else {
+        editor.cachedOverlays[ringBufferIndex].widthVisual = 0;
+    }
 }
 
 void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth) {
@@ -1440,6 +1448,9 @@ void new_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_s
 
         if (cursor_hasSelection()) {
             decode_selection_for_line(ringBufferIndex, indexLine);
+        }
+        else {
+            editor.cachedOverlays[ringBufferIndex].widthVisual = 0;
         }
 
         if (new_lineStart != new_lineEnd) {
