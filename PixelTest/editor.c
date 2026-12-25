@@ -1369,20 +1369,24 @@ static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint
 }
 
 void decode_selection_for_line(int ringBufferIndex, int indexLine) {
-    if (editor.cursor.selectionIndexLineAnchor == indexLine) {
-        if (editor.cursor.selectionIndexLineEnd == indexLine) {
-            // TODO: yeah the way I do the selection is super annoying I'm gonna change it eventually but I have too many pending changing pieces I gotta just catch up to the JS version first.
-            uint32_t smallSelectionPosition;
-            uint32_t smallSelectionLine;
-            uint32_t smallSelectionColumnVisual;
-            uint32_t largeSelectionPosition;
-            uint32_t largeSelectionLine;
-            uint32_t largeSelectionColumnVisual;
-            bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
-            editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
-            editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
-            editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
-        }
+    // TODO: yeah the way I do the selection is super annoying I'm gonna change it eventually but I have too many pending changing pieces I gotta just catch up to the JS version first.
+    uint32_t smallSelectionPosition;
+    uint32_t smallSelectionLine;
+    uint32_t smallSelectionColumnVisual;
+    uint32_t largeSelectionPosition;
+    uint32_t largeSelectionLine;
+    uint32_t largeSelectionColumnVisual;
+    bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+    
+    if (editor.cursor.selectionIndexLineAnchor == indexLine && editor.cursor.selectionIndexLineEnd == indexLine) {
+        editor.cachedOverlays[ringBufferIndex].columnVisual = smallSelectionColumnVisual;
+        editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual - smallSelectionColumnVisual;
+        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+    }
+    else if (editor.cursor.selectionIndexLineEnd == indexLine) {
+        editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
+        editor.cachedOverlays[ringBufferIndex].widthVisual = largeSelectionColumnVisual;
+        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
     }
 }
 
