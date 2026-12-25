@@ -1989,7 +1989,7 @@ LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
             postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
             if (shiftKey) {
                 // why doesn't this work I thought I was being kinda slick with it tbh
-                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line - 1);
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line + 1);
                 cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
             }
         }
@@ -2011,7 +2011,7 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
         }
     }
     else {
-        preKeyboardMovementSelectionLogic(shiftKey);
+        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
         if (editor.cursor.line < editor.linesCount - 1) {
             editor.cursor.line++;
             int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
@@ -2023,8 +2023,13 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
             }
             //ret_getLineBoundaryPositions_raw(editor.cursor.line);
             //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
+            if (shiftKey) {
+                // it's cause I wrote it for UP (albeit wrong), and then tested the DOWN which didn't have the code.
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line - 1);
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+            }
         }
-        postKeyboardMovementSelectionLogic(shiftKey);
         mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
         //EDI_render_request(18 /*RenderKind.Cursor_n*/);
     }
