@@ -1924,19 +1924,36 @@ LRESULT editorMouseWheel(WPARAM wParam) {
 
 LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
-    preKeyboardMovementSelectionLogic(shiftKey);
-    if (editor.cursor.column > 0) {
-        editor.cursor.column--;
-        editor.cursor.columnVisualSTORED = editor.cursor.column;
+    if (cursor_hasSelection() && !shiftKey) {
+        uint32_t smallSelectionPosition;
+        uint32_t smallSelectionLine;
+        uint32_t smallSelectionColumnVisual;
+        uint32_t largeSelectionPosition;
+        uint32_t largeSelectionLine;
+        uint32_t largeSelectionColumnVisual;
+        bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+            &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+        editor.cursor.line = smallSelectionLine;
+        editor.cursor.column = smallSelectionColumnVisual;
+        editor.cursor.columnVisual = smallSelectionColumnVisual;
+        cursor_CLEAR_Selection();
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    else if (editor.cursor.line) {
-        editor.cursor.line--;
-        editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
-        editor.cursor.columnVisualSTORED = editor.cursor.column;
-        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    else {
+        preKeyboardMovementSelectionLogic(shiftKey);
+        if (editor.cursor.column > 0) {
+            editor.cursor.column--;
+            editor.cursor.columnVisualSTORED = editor.cursor.column;
+            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        }
+        else if (editor.cursor.line) {
+            editor.cursor.line--;
+            editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
+            editor.cursor.columnVisualSTORED = editor.cursor.column;
+            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        }
+        postKeyboardMovementSelectionLogic(shiftKey);
     }
-    postKeyboardMovementSelectionLogic(shiftKey);
     return 0;
 }
 
