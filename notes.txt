@@ -2169,7 +2169,7 @@ I kinda still vibed with Mama Mia during the second watch so I'm gonna give La L
 
 TODO: "Would you like a quick snippet showing how to wire WM_CAPTURECHANGED alongside WM_LBUTTONUP so drag state cleanup never runs twice or gets missed?"
 
-
+~2 hours should be good for the day I'm gonna go lift.
 
 
 
