@@ -101,6 +101,8 @@ typedef struct EditorCursor {
     uint32_t selectionEnd;
     uint32_t selectionIndexLineAnchor;
     uint32_t selectionIndexLineEnd;
+    uint32_t selectionIndexColumnVisualAnchor;
+    uint32_t selectionIndexColumnVisualEnd;
 } EditorCursor;
 
 struct EditorState {

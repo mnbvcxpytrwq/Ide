@@ -35,12 +35,14 @@ static inline bool cursor_hasSelection() {
 static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
         if (!cursor_hasSelection()) {
+            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
             editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
             editor.cursor.selectionAnchor = getPositionIndex_cursor();
         }
     }
     else {
         if (cursor_hasSelection()) {
+            //editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column; // Not needed cause cursor_hasSelection() will return false?
             editor.cursor.selectionIndexLineAnchor = editor.cursor.selectionIndexLineEnd;
             editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
         }
@@ -52,6 +54,7 @@ static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
  */
 static inline void postKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
+        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
         editor.cursor.selectionIndexLineEnd = editor.cursor.line;
         editor.cursor.selectionEnd = getPositionIndex_cursor();
         int ringBufferIndex = toRingBufferIndex(editor.cursor.line);
@@ -1343,11 +1346,38 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
     line->tokensCount++;
 }
 
+/// @brief returns true if anchor was smaller than end.
+static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint32_t* largeSelectionPosition) {
+    if (editor.cursor.selectionAnchor < editor.cursor.selectionEnd) {
+        *smallSelectionPosition = editor.cursor.selectionAnchor;
+        *largeSelectionPosition = editor.cursor.selectionEnd;
+        return true;
+    }
+    else {
+        *largeSelectionPosition = editor.cursor.selectionAnchor;
+        *smallSelectionPosition = editor.cursor.selectionEnd;
+        return false;
+    }
+}
+
 void decode_selection_for_line(int ringBufferIndex, int indexLine) {
     if (editor.cursor.selectionIndexLineAnchor == indexLine) {
-        editor.cachedOverlays[ringBufferIndex].columnVisual = 0;
-        editor.cachedOverlays[ringBufferIndex].widthVisual = 10;
-        editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+        if (editor.cursor.selectionIndexLineEnd == indexLine) {
+            // TODO: yeah the way I do the selection is super annoying I'm gonna change it eventually but I have too many pending changing pieces I gotta just catch up to the JS version first.
+            uint32_t smallSelectionPosition;
+            uint32_t largeSelectionPosition;
+            bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(&smallSelectionPosition, &largeSelectionPosition);
+            if (anchorIsSmallSelectionPosition) {
+                editor.cachedOverlays[ringBufferIndex].columnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+                editor.cachedOverlays[ringBufferIndex].widthVisual = editor.cursor.selectionIndexColumnVisualEnd - editor.cursor.selectionIndexColumnVisualAnchor;
+                editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+            }
+            else {
+                editor.cachedOverlays[ringBufferIndex].columnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+                editor.cachedOverlays[ringBufferIndex].widthVisual = editor.cursor.selectionIndexColumnVisualAnchor - editor.cursor.selectionIndexColumnVisualEnd;
+                editor.cachedOverlays[ringBufferIndex].colorId = settings.tokenColors[1];
+            }
+        }
     }
 }
 
