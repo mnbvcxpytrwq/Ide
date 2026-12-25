@@ -32,6 +32,14 @@ static inline bool cursor_hasSelection() {
     return editor.cursor.selectionAnchor != editor.cursor.selectionEnd;
 }
 
+/// @brief avoid frequent invocations of this because it loops over the overlays and clears them all.
+static inline void cursor_CLEAR_Selection() {
+    editor.cursor.selectionAnchor = editor.cursor.selectionEnd;
+    for (int i = 0; i < editor.virtualCount; i++) {
+        editor.cachedOverlays[i].widthVisual = 0;
+    }
+}
+
 static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
         if (!cursor_hasSelection()) {
@@ -1767,6 +1775,8 @@ void editorLButtonDown(HWND hwnd, UINT msg) {
 
     if (point_in_rect_aaa(ui.layout.editor.text)) {
         if (editor.linesCount > 0) {
+            cursor_CLEAR_Selection();
+
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
