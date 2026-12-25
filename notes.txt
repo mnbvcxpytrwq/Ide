@@ -2165,7 +2165,9 @@ I just finished it for the second time.
 I said I wouldn't watch La La Land a second time as well, but
 I kinda still vibed with Mama Mia during the second watch so I'm gonna give La La Land a second go as well..
 
+=====
 
+TODO: "Would you like a quick snippet showing how to wire WM_CAPTURECHANGED alongside WM_LBUTTONUP so drag state cleanup never runs twice or gets missed?"
 
 
 

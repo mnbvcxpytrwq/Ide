@@ -1795,6 +1795,9 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 
     if (point_in_rect_aaa(ui.layout.editor.text)) {
         if (editor.linesCount > 0) {
+            SetCapture(hwnd);
+            ui.currentDragMode = DragMode_Text;
+
             int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
             int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
 
@@ -1833,7 +1836,27 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 
 void editorMouseMove(void) {
     if (point_in_rect_aaa(ui.layout.editor.text)) {
-        //editorMouseMove();
+        if (point_in_rect_aaa(ui.layout.editor.text)) {
+            if (editor.linesCount > 0 && ui.mouseDown) {
+                int rel_y = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
+                int clicked_line = clamp_int(rel_y / font_state.line_height, 0, editor.linesCount - 1);
+
+                int rel_x = (ui.mouseX - ui.layout.editor.text.x) + editor.scrollLeft + (font_state.char_width / 2);
+                int max_col = getLine_lastValidColumn(clicked_line);
+                int clicked_col = clamp_int(rel_x / font_state.char_width, 0, max_col);
+
+                editor.cursor.line   = clicked_line;
+                editor.cursor.column = clicked_col;
+
+                editor.cursor.selectionEnd = getPositionIndex_cursor();
+                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
+                editor.cursor.selectionIndexLineEnd = editor.cursor.line;
+                cursor_FORCE_DECODE_Selection();
+
+                mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+                mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+            }
+        }
     }
 }
 

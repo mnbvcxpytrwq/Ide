@@ -279,6 +279,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         ui.dragId = 0;
         ui.currentDragMode = DragMode_None;
         mark_dirty(dirty_flag, dirty_region);
+        return true;
     }
 
     return false;

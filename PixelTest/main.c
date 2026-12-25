@@ -264,13 +264,22 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
     */
 
     if (ui.dragId) {
-        if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
-            //scroll_determine_scrolled_into_view();
+        if (ui.currentDragMode == DragMode_Scrollbar) {
+            if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+            }
+            else if (hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
+            }
+            else if (ui.showExplorer) {
+                if (vscrollbar_handle_mouse(DragId_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/)) {
+                }
+            }
         }
-        hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/);
-
-        if (ui.showExplorer) {
-            vscrollbar_handle_mouse(DragId_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
+        else if (ui.currentDragMode == DragMode_Text) {
+            ReleaseCapture();
+            ui.dragId = 0;
+            ui.currentDragMode = DragMode_None;
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.text);
+            return true;
         }
     }
 
