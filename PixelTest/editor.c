@@ -2441,6 +2441,10 @@ void editorMouseMove_activeId_detailRankTwo_lessenPositive(uint32_t indexLineCli
     editor.cursor.detailSelection.lessen_column = indexColumnClicked;
     editor.cursor.detailSelection.lessen_columnVisual = indexColumnClickedVisual;
 
+    // TODO: You'd actually need a while loop here so you continually do a lessen if they manage to move their cursor super far or something.
+    // but then at what point do you just reset to origin and then further positive from origin?
+    //
+    // Retrospective comment: like, another while loop beyond the one that is currently here lol
     while (editor.cursor.detailSelection.lessen_column > 0) {
         editor.cursor.detailSelection.lessen_position--;
         editor.cursor.detailSelection.lessen_column--;
