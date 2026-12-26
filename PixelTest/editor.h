@@ -83,6 +83,7 @@ typedef struct DetailSelection {
     uint32_t largePosition;
     uint32_t smallColumnVisual;
     uint32_t largeColumnVisual;
+    uint32_t rank3OriginLine;
 } DetailSelection;
 
 typedef struct EditorCursor {

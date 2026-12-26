@@ -1900,6 +1900,26 @@ getIndexFromX_Result ret_getIndexFromX_RESET(int rx, uint32_t lineStart, uint32_
     return (getIndexFromX_Result){ .column = indexColumn, .columnVisual = visualColumns };
 }
 
+uint32_t getEntireLineVisualWidth(uint32_t lineStart, uint32_t lineEnd) {
+    uint32_t indexColumn = 0;
+    uint32_t visualColumns = 0;
+    uint32_t positionIndex = lineStart;
+
+    while (positionIndex < lineEnd) {
+        int charLength = 1;
+
+        if (editor.text[positionIndex] == Ascii_Tab) {
+            charLength = 4 - (visualColumns % 4);
+        }
+
+        visualColumns += charLength;
+        positionIndex++;
+        indexColumn++;
+    }
+
+    return visualColumns;
+}
+
 CharacterKind getCharacterCurrent_KIND(uint32_t column, uint32_t positionIndex, uint32_t lineEnd) {
     if (column < lineEnd) {
         return CHAR_KIND_TABLE[editor.text[positionIndex]];
@@ -2083,6 +2103,59 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
     }
 }
 
+void editorLButtonDown_detailRankThree(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
+    if (shiftKey) {
+        editorLButtonDown_detailRankOne(shiftKey, indexLineClicked, indexColumnClicked, indexColumnClickedVisual);
+        return;
+    }
+
+    editor.cursor.line = indexLineClicked;
+    editor.cursor.column = indexColumnClicked;
+    editor.cursor.columnVisual = indexColumnClicked;
+    
+    editor.cursor.selectionAnchor = getPositionIndex_overload(editor.cursor.line, 0);
+    editor.cursor.selectionIndexColumnVisualAnchor = 0;
+    editor.cursor.selectionIndexLineAnchor = indexLineClicked;
+    
+    editor.cursor.detailSelection.rank3OriginLine = editor.cursor.line;
+
+    if (editor.cursor.line == editor.linesCount - 1) {
+        LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+        editor.cursor.selectionEnd = lineSpan.end;
+        editor.cursor.selectionIndexColumnVisualEnd = getEntireLineVisualWidth(lineSpan.start, lineSpan.end);
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(indexLineClicked);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+    }
+    else {
+        editor.cursor.line++;
+        editor.cursor.selectionIndexLineEnd = editor.cursor.line;
+        editor.cursor.column = 0;
+        editor.cursor.columnVisual = 0;
+        LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+        editor.cursor.selectionEnd = lineSpan.start;
+        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(indexLineClicked);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+    }
+
+    if (editor.cursor.selectionAnchor < editor.cursor.selectionEnd) {
+        editor.cursor.detailSelection.smallPosition = editor.cursor.selectionAnchor;
+        editor.cursor.detailSelection.largePosition = editor.cursor.selectionEnd;
+        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+    }
+    else {
+        editor.cursor.detailSelection.smallPosition = editor.cursor.selectionEnd;
+        editor.cursor.detailSelection.largePosition = editor.cursor.selectionAnchor;
+        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+    }
+}
+
 void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
 
@@ -2107,10 +2180,10 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 
             //if (editor.cursor.line == indexLine) {
             //    //if (rX >= cursor_cursorTranslateXValue) {
-            //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
+            //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, editor.cursor.column, editor.cursor.columnVisual);
             //    //}
             //    //else {
-            //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
+            //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, editor.cursor.column, editor.cursor.columnVisual);
             //    //}
             //}
             //else {
@@ -2132,7 +2205,7 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 
             if (ui.mouse.clickCount % 3 == 0) {
                 ui.mouse.detailRank = 3;
-                //onMouseDownDetailRankThree(1, shiftKey, indexLine, indexColumn);
+                editorLButtonDown_detailRankThree(shiftKey, indexLine, indexColumn, indexColumnVisual);
             }
             else if (ui.mouse.clickCount % 2 == 0) {
                 ui.mouse.detailRank = 2;
@@ -2187,10 +2260,10 @@ void editorMouseMove_activeId(void) {
 
     //if (editor.cursor.line == indexLine) {
     //    //if (rX >= cursor_cursorTranslateXValue) {
-    //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
+    //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, editor.cursor.column, editor.cursor.columnVisual);
     //    //}
     //    //else {
-    //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
+    //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, editor.cursor.column, editor.cursor.columnVisual);
     //    //}
     //}
     //else {
@@ -2370,7 +2443,7 @@ LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
                 editor.cursor.column = editor.cursor.columnVisualSTORED;
                 editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
             }
-            //ret_getLineBoundaryPositions_raw(editor.cursor.line);
+            //getLineBoundaryPositions(editor.cursor.line);
             //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
             postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
             if (shiftKey) {
@@ -2409,7 +2482,7 @@ LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
                 editor.cursor.column = editor.cursor.columnVisualSTORED;
                 editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
             }
-            //ret_getLineBoundaryPositions_raw(editor.cursor.line);
+            //getLineBoundaryPositions(editor.cursor.line);
             //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
             postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
             if (shiftKey) {
