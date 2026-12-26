@@ -2405,6 +2405,8 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
     }
 
     //editor.cursor.detailSelection.previousEventLargePositionOfTheEventCursor = editor.cursor.detailSelection.largePosition;
+    // TODO: 'lessen_position' can only be determined by going the opposite direction after you found the match so you know where the lessen is
+    // cause you're cursor movement might not actually event linearly ishly or whatever
     editor.cursor.detailSelection.lessen_position = currentPositionIndex;
 
     //editor.cursor.detailSelection.largeColumnVisual = editor.cursor.columnVisual;
@@ -2417,13 +2419,13 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
     }
 }
 
-void editorMouseMove_activeId_detailRankTwo_lessNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_lessenNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
     //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
     //}
 }
 
-void editorMouseMove_activeId_detailRankTwo_lessPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_lessenPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
     //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
     //}
@@ -2462,6 +2464,15 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
         // During 'DetailRank2_Positive' the large position is the cursor.
         if (positionIndexClicked > currentPositionIndex) {
             editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+        else if (positionIndexClicked <= editor.cursor.detailSelection.small_origin_position) {
+            // mass swap from positive to negative
+        }
+        else if (positionIndexClicked <= editor.cursor.detailSelection.large_origin_position) {
+            // swap from positive to origin
+        }
+        else if (positionIndexClicked <= editor.cursor.detailSelection.lessen_position) {
+            editorMouseMove_activeId_detailRankTwo_lessenPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
     }
 
