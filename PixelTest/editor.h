@@ -179,6 +179,12 @@ typedef struct getIndexFromX_Result {
     uint32_t columnVisual;
 } getIndexFromX_Result;
 
+typedef struct getLineAndColumnIndices_RESULT {
+    bool success;
+    uint32_t line;
+    uint32_t column;
+} getLineAndColumnIndices_RESULT;
+
 // 1. Define the function pointer type matching new_decodeLineTokens
 typedef void (*DecodeLineTokensFn)(
     int new_lowerBound,
