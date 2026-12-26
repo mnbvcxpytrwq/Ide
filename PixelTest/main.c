@@ -75,7 +75,7 @@ void render(void) {
         }
     }
     
-    ui.mouse.mouseClicked = false; // Must happen AFTER buttons are checked!
+    ui.mouse.isClicked = false; // Must happen AFTER buttons are checked!
 }
 
 LRESULT WindowProc_PAINT(HWND hwnd, UINT msg) {
@@ -120,7 +120,7 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam) {
 }
 
 LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
-    if (ui.mouse.mouseX >= ui.explorerWidth) {
+    if (ui.mouse.x >= ui.explorerWidth) {
         return editorMouseWheel(wParam);
     }
     else {
@@ -210,8 +210,8 @@ LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
-    ui.mouse.mouseX = GET_X_LPARAM(lParam);
-    ui.mouse.mouseY = GET_Y_LPARAM(lParam);
+    ui.mouse.x = GET_X_LPARAM(lParam);
+    ui.mouse.y = GET_Y_LPARAM(lParam);
 
     if (ui.mouse.dragId) {
         return WindowProc_MOUSEMOVE_activeId(msg);
@@ -222,10 +222,10 @@ LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
 }
 
 LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    ui.mouse.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
-    ui.mouse.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
-    ui.mouse.mouseDown = true;
-    ui.mouse.mouseClicked = true;
+    ui.mouse.x = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
+    ui.mouse.y = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
+    ui.mouse.isDown = true;
+    ui.mouse.isClicked = true;
 
     DWORD now = (DWORD)GetMessageTime();
 
@@ -234,8 +234,8 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
     int max_dy = GetSystemMetrics(SM_CYDOUBLECLK) / 2;
 
     bool is_within_time = (now - ui.mouse.lastClickTime) <= max_time;
-    bool is_within_dist = (abs(ui.mouse.mouseX - ui.mouse.lastClickX) <= max_dx) &&
-                          (abs(ui.mouse.mouseY - ui.mouse.lastClickY) <= max_dy);
+    bool is_within_dist = (abs(ui.mouse.x - ui.mouse.lastClickX) <= max_dx) &&
+                          (abs(ui.mouse.y - ui.mouse.lastClickY) <= max_dy);
 
     if (is_within_time && is_within_dist) {
         ui.mouse.clickCount++;
@@ -245,8 +245,8 @@ LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
     }
     
     ui.mouse.lastClickTime = now;
-    ui.mouse.lastClickX = ui.mouse.mouseX;
-    ui.mouse.lastClickY = ui.mouse.mouseY;
+    ui.mouse.lastClickX = ui.mouse.x;
+    ui.mouse.lastClickY = ui.mouse.y;
 
     bool shiftKey = (wParam & MK_SHIFT) != 0;
 
@@ -276,15 +276,15 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
     //
     // Google AI:
     //
-    // 5. WM_LBUTTONUP Doesn't Update ui.mouseX / ui.mouseY from lParam
-    // - WM_LBUTTONUP passes the stale ui.mouseX / ui.mouseY from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
+    // 5. WM_LBUTTONUP Doesn't Update ui.x / ui.y from lParam
+    // - WM_LBUTTONUP passes the stale ui.x / ui.y from the last WM_MOUSEMOVE instead of reading GET_X_LPARAM(lParam) / GET_Y_LPARAM(lParam).
     //
-    // Make a decision about whether LBUTTONUP should update ui.mouseX / ui.mouseY.
+    // Make a decision about whether LBUTTONUP should update ui.x / ui.y.
     // Because if you capture mouse then LBUTTONUP outside of the app area then what does that mean? Is there a decision to be made about that?
     // 
     /*
-    ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
-    ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
+    ui.x = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
+    ui.y = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     */
 
     if (ui.mouse.dragId) {
@@ -313,7 +313,7 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
         ui.mouse.dragId = 0;
     }
     
-    ui.mouse.mouseDown = false;
+    ui.mouse.isDown = false;
     return 0;
 }
 
@@ -355,7 +355,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_PAINT:
             return WindowProc_PAINT(hwnd, msg);
         case WM_CAPTURECHANGED:
-            ui.mouse.mouseDown = false;
+            ui.mouse.isDown = false;
             ui.mouse.currentDragMode = DragMode_None;
             ui.mouse.dragId = 0;
             return 0;

@@ -1913,8 +1913,8 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
             ui.mouse.currentDragMode = DragMode_Text;
             ui.mouse.dragId = DragId_Editor_Text;
 
-            int rX = max_int(0, ui.mouse.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
-            int rY = max_int(0, ui.mouse.mouseY - ui.layout.editor.text.y + editor.scrollTop);
+            int rX = max_int(0, ui.mouse.x - ui.layout.editor.text.x + editor.scrollLeft);
+            int rY = max_int(0, ui.mouse.y - ui.layout.editor.text.y + editor.scrollTop);
 
             int indexColumn = (int)lround((double)rX / font_state.char_width);
             int indexLine = rY / font_state.line_height; // operands are max_int to >0
@@ -1980,7 +1980,7 @@ void editorMouseMove(void) {
 }
 
 void editorMouseMove_activeId(void) {
-    if (!ui.mouse.mouseDown || editor.linesCount <= 0 || !point_in_rect_aaa(ui.layout.editor.text)) {
+    if (!ui.mouse.isDown || editor.linesCount <= 0 || !point_in_rect_aaa(ui.layout.editor.text)) {
         return;
     }
 
@@ -1993,8 +1993,8 @@ void editorMouseMove_activeId(void) {
     //// Or using double
     //int indexColumn = (int)lround((double)rX / font_state.char_width);
 
-    int rX = max_int(0, ui.mouse.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
-    int rY = max_int(0, ui.mouse.mouseY - ui.layout.editor.text.y + editor.scrollTop);
+    int rX = max_int(0, ui.mouse.x - ui.layout.editor.text.x + editor.scrollLeft);
+    int rY = max_int(0, ui.mouse.y - ui.layout.editor.text.y + editor.scrollTop);
 
     int indexColumn = (int)lround((double)rX / font_state.char_width);
     int indexLine = rY / font_state.line_height; // operands are max_int to >0

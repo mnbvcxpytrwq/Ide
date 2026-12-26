@@ -107,11 +107,11 @@ typedef enum DragId {
 } DragId;
 
 typedef struct UICursor {
-    int mouseX;
-    int mouseY;
-    bool mouseDown;
+    int x;
+    int y;
+    bool isDown;
     // True for 1 frame on WM_LBUTTONDOWN
-    bool mouseClicked;
+    bool isClicked;
     DWORD lastClickTime;
     int lastClickX;
     int lastClickY;

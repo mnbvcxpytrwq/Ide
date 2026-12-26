@@ -78,12 +78,12 @@ bool ui_button(Rect r, const char *label) {
     draw_rect(r, bg);
     draw_text(r.x + 8, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
 
-    return hovered && ui.mouse.mouseClicked;
+    return hovered && ui.mouse.isClicked;
 }
 
 bool ui_checkbox(Rect r, const char *label, bool *checked) {
     bool hovered = point_in_rect_aaa(r);
-    if (hovered && ui.mouse.mouseClicked)
+    if (hovered && ui.mouse.isClicked)
         *checked = !(*checked);
 
     // Draw 14x14 checkbox square
@@ -92,7 +92,7 @@ bool ui_checkbox(Rect r, const char *label, bool *checked) {
     draw_rect(box, *checked ? 0x003794FF : 0x003C3C3C);
 
     draw_text(r.x + 24, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
-    return hovered && ui.mouse.mouseClicked;
+    return hovered && ui.mouse.isClicked;
 }
 
 // Add to ui.c
@@ -244,17 +244,17 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, track)) {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.x, ui.mouse.y, track)) {
         if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
         ui.mouse.dragId = id;
         ui.mouse.currentDragMode = DragMode_Scrollbar;
-        ui.mouse.dragOffset = point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, info.thumb) ? (ui.mouse.mouseY - info.thumb.y) : (info.thumb.h / 2);
+        ui.mouse.dragOffset = point_in_rect(ui.mouse.x, ui.mouse.y, info.thumb) ? (ui.mouse.y - info.thumb.y) : (info.thumb.h / 2);
 
         if (info.scrollable_track > 0) {
-            int new_thumb_y = clamp_int(ui.mouse.mouseY - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
+            int new_thumb_y = clamp_int(ui.mouse.y - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
             *scrollTop = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
@@ -262,7 +262,7 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     }
 
     if (msg == WM_MOUSEMOVE && ui.mouse.dragId == id && info.scrollable_track > 0) {
-        int new_thumb_y = clamp_int(ui.mouse.mouseY - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
+        int new_thumb_y = clamp_int(ui.mouse.y - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollTop) {
             *scrollTop = new_scroll;
@@ -290,17 +290,17 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, track)) {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.x, ui.mouse.y, track)) {
         if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
         ui.mouse.dragId = id;
         ui.mouse.currentDragMode = DragMode_Scrollbar;
-        ui.mouse.dragOffset = point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, info.thumb) ? (ui.mouse.mouseX - info.thumb.x) : (info.thumb.w / 2);
+        ui.mouse.dragOffset = point_in_rect(ui.mouse.x, ui.mouse.y, info.thumb) ? (ui.mouse.x - info.thumb.x) : (info.thumb.w / 2);
 
         if (info.scrollable_track > 0) {
-            int new_thumb_x = clamp_int(ui.mouse.mouseX - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
+            int new_thumb_x = clamp_int(ui.mouse.x - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
             *scrollLeft = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
@@ -308,7 +308,7 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
     }
 
     if (msg == WM_MOUSEMOVE && ui.mouse.dragId == id && info.scrollable_track > 0) {
-        int new_thumb_x = clamp_int(ui.mouse.mouseX - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
+        int new_thumb_x = clamp_int(ui.mouse.x - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollLeft) {
             *scrollLeft = new_scroll;
