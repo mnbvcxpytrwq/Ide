@@ -2376,46 +2376,48 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
     }
 
+    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+    uint32_t line_end = lineSpan.end;
+    uint32_t lineLength = line_end - lineSpan.start;
+
     editor.cursor.line = indexLineClicked;
     editor.cursor.column = indexColumnClicked;
     editor.cursor.columnVisual = indexColumnClickedVisual;
     uint32_t positionIndex = positionIndexClicked;
-
+    
     CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, positionIndex);
     CharacterKind goalCharacterKind = leftCharacterKind;
-
-    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
-    uint32_t line_end = lineSpan.end;
-    uint32_t lineLength = line_end - lineSpan.start;
-    bool rightWasFound = false;
-
-    uint32_t tempPositionIndex = positionIndex;
-    while (editor.cursor.column < lineLength) {
-        CharacterKind rightCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, tempPositionIndex, line_end);
-        if (rightCharacterKind != goalCharacterKind) {
-            //editor.cursor.selectionEnd = tempPositionIndex;
-            //editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
-            rightWasFound = true;
-            break;
+    
+    // 
+    {
+        while (editor.cursor.column < lineLength) {
+            CharacterKind rightCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, line_end);
+            if (rightCharacterKind != goalCharacterKind) {
+                break;
+            }
+            positionIndex++;
+            editor.cursor.column++;
+            editor.cursor.columnVisual++;
         }
-        tempPositionIndex++;
-        editor.cursor.column++;
-        editor.cursor.columnVisual++;
-        //editor.cursor.selectionIndexColumnVISUALEnd++; // TODO: '\t'
     }
 
-    //editor.cursor.detailSelection.previousEventLargePositionOfTheEventCursor = editor.cursor.detailSelection.largePosition;
-    // TODO: 'lessen_position' can only be determined by going the opposite direction after you found the match so you know where the lessen is
-    // cause you're cursor movement might not actually event linearly ishly or whatever
-    editor.cursor.detailSelection.lessen_position = currentPositionIndex;
+    // 
+    {
+        editor.cursor.detailSelection.lessen_position = positionIndexClicked;
+        editor.cursor.detailSelection.lessen_line = indexLineClicked;
+        editor.cursor.detailSelection.lessen_column = indexColumnClicked;
+        editor.cursor.detailSelection.lessen_columnVisual = indexColumnClickedVisual;
 
-    //editor.cursor.detailSelection.largeColumnVisual = editor.cursor.columnVisual;
-    //editor.cursor.detailSelection.largePosition = tempPositionIndex;
+        while (editor.cursor.detailSelection.lessen_column > 0) {
+            editor.cursor.detailSelection.lessen_position--;
+            editor.cursor.detailSelection.lessen_column--;
+            editor.cursor.detailSelection.lessen_columnVisual--;
 
-    if (!rightWasFound) {
-        //// end of line
-        //editor.cursor.selectionEnd = tempPositionIndex;
-        //editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
+            CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.detailSelection.lessen_column, editor.cursor.detailSelection.lessen_position);
+            if (leftCharacterKind != goalCharacterKind) {
+                break;
+            }
+        }
     }
 }
 
@@ -2426,9 +2428,9 @@ void editorMouseMove_activeId_detailRankTwo_lessenNegative(uint32_t indexLineCli
 }
 
 void editorMouseMove_activeId_detailRankTwo_lessenPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
-    //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
-    //}
+    editor.cursor.line = editor.cursor.detailSelection.lessen_line;
+    editor.cursor.column = editor.cursor.detailSelection.lessen_column;
+    editor.cursor.columnVisual = editor.cursor.detailSelection.lessen_columnVisual;
 }
 
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
