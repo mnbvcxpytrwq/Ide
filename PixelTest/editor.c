@@ -2231,6 +2231,21 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
 void editorMouseMove(void) {
 }
 
+void editorMouseMove_activeId_detailRankOne(uint32_t indexLine, uint32_t indexColumn, uint32_t indexColumnVisual) {
+    editor.cursor.line = indexLine;
+    editor.cursor.column = indexColumn;
+    editor.cursor.columnVisual = indexColumnVisual;
+    editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+
+    editor.cursor.selectionEnd = getPositionIndex_cursor();
+    editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+    editor.cursor.selectionIndexLineEnd = editor.cursor.line;
+    
+    cursor_FORCE_DECODE_Selection();
+    mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+}
+
 void editorMouseMove_activeId(void) {
     if (!ui.mouse.isDown || editor.linesCount <= 0 || !point_in_rect_aaa(ui.layout.editor.text)) {
         return;
@@ -2267,8 +2282,10 @@ void editorMouseMove_activeId(void) {
     //    //}
     //}
     //else {
-        getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
+    //    getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
     //}
+
+    getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
     indexColumn = result.column;
     indexColumnVisual = result.columnVisual;
 
@@ -2281,28 +2298,15 @@ void editorMouseMove_activeId(void) {
         return;
     }
 
-    editor.cursor.line = indexLine;
-    editor.cursor.column = indexColumn;
-    editor.cursor.columnVisual = indexColumnVisual;
-    editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-
-    //int clicked_line = clamp_int(rY / font_state.line_height, 0, editor.linesCount - 1);
-//
-    //int max_col = getLine_lastValidColumn(clicked_line);
-    //int clicked_col = clamp_int(rX / font_state.char_width, 0, max_col);
-//
-    //editor.cursor.line   = clicked_line;
-    //editor.cursor.column = clicked_col;
-    //editor.cursor.columnVisual = editor.cursor.column;
-    //editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-
-    editor.cursor.selectionEnd = getPositionIndex_cursor();
-    editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
-    editor.cursor.selectionIndexLineEnd = editor.cursor.line;
-    cursor_FORCE_DECODE_Selection();
-
-    mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-    mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+    if (ui.mouse.detailRank == 3) {
+        //onMouseMoveDetailRankThree(indexLine, indexColumn);
+    }
+    else if (ui.mouse.detailRank == 2) {
+        //onMouseMoveDetailRankTwo(indexLine, indexColumn, indexColumnVisual);
+    }
+    else if (ui.mouse.detailRank == 1) {
+        editorMouseMove_activeId_detailRankOne(indexLine, indexColumn, indexColumnVisual);
+    }
 }
 
 LRESULT editorMouseWheel(WPARAM wParam) {
