@@ -1380,16 +1380,27 @@ static inline void append_cached_token(CachedLine* line, const char* charBuf, in
 }
 
 /// @brief returns true if anchor was smaller than end.
-static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint32_t* smallSelectionColumnVisual, uint32_t* smallSelectionLine, uint32_t* largeSelectionPosition, uint32_t* largeSelectionColumnVisual, uint32_t* largeSelectionLine) {
+static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition,
+                                          uint32_t* smallSelectionLine,
+                                          uint32_t* smallSelectionColumn,
+                                          uint32_t* smallSelectionColumnVisual,
+                                          // ----------------------------------
+                                          uint32_t* largeSelectionPosition,
+                                          uint32_t* largeSelectionLine,
+                                          uint32_t* largeSelectionColumn,
+                                          uint32_t* largeSelectionColumnVisual) {
+
     uint32_t cursorPosition = getPositionIndex_cursor();
 
     if (editor.cursor.anchorPosition < cursorPosition) {
         *smallSelectionPosition = editor.cursor.anchorPosition;
         *smallSelectionLine = editor.cursor.anchorLine;
+        *smallSelectionColumn = editor.cursor.anchorColumn;
         *smallSelectionColumnVisual = editor.cursor.anchorColumnVisual;
 
         *largeSelectionPosition = cursorPosition;
         *largeSelectionLine = editor.cursor.line;
+        *largeSelectionColumn = editor.cursor.column;
         *largeSelectionColumnVisual = editor.cursor.columnVisual;
 
         return true;
@@ -1397,10 +1408,12 @@ static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint
     else {
         *largeSelectionPosition = editor.cursor.anchorPosition;
         *largeSelectionLine = editor.cursor.anchorLine;
+        *largeSelectionColumn = editor.cursor.anchorColumn;
         *largeSelectionColumnVisual = editor.cursor.anchorColumnVisual;
 
         *smallSelectionPosition = cursorPosition;
         *smallSelectionLine = editor.cursor.line;
+        *smallSelectionColumn = editor.cursor.column;
         *smallSelectionColumnVisual = editor.cursor.columnVisual;
 
         return false;
@@ -1408,15 +1421,26 @@ static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition, uint
 }
 
 void decode_selection_for_line(int ringBufferIndex, int indexLine) {
-    // TODO: yeah the way I do the selection is super annoying I'm gonna change it eventually but I have too many pending changing pieces I gotta just catch up to the JS version first.
     uint32_t smallSelectionPosition;
     uint32_t smallSelectionLine;
+    uint32_t smallSelectionColumn;
     uint32_t smallSelectionColumnVisual;
+    // ---------------------------------
     uint32_t largeSelectionPosition;
     uint32_t largeSelectionLine;
+    uint32_t largeSelectionColumn;
     uint32_t largeSelectionColumnVisual;
+    //
     bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
-        &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+        &smallSelectionPosition,
+        &smallSelectionLine,
+        &smallSelectionColumn,
+        &smallSelectionColumnVisual,
+        // -------------------------
+        &largeSelectionPosition,
+        &largeSelectionLine,
+        &largeSelectionColumn,
+        &largeSelectionColumnVisual);
     
     if (smallSelectionLine == indexLine) {
         if (largeSelectionLine == indexLine) {
@@ -2119,17 +2143,15 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
             positionIndex++;
             rightCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, line_end);
             if (rightCharacterKind != goalCharacterKind) {
-                editor.cursor.selectionEnd = positionIndex;
-                editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
                 rightWasFound = true;
                 break;
             }
         }
 
         if (!rightWasFound) {
-            // end of line
-            editor.cursor.selectionEnd = positionIndex;
-            editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
+            //// end of line
+            //editor.cursor.selectionEnd = positionIndex;
+            //editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
         }
 
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
@@ -2333,7 +2355,7 @@ void editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2
     editor.cursor.detailSelection.previousDetailRank2 = incomingDetailRank2;
 }
 
-void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
     }
@@ -2341,7 +2363,7 @@ void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineCl
     editor.cursor.line = indexLineClicked;
     editor.cursor.column = indexColumnClicked;
     editor.cursor.columnVisual = indexColumnClickedVisual;
-    uint32_t positionIndex = nextPositionIndex;
+    uint32_t positionIndex = positionIndexClicked;
 
     CharacterKind goalCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, getLineEnd_pos(editor.cursor.line));
     bool leftWasFound = false;
@@ -2351,8 +2373,6 @@ void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineCl
         // TODO: This is missing at minimum tab width logic here, probably within every other place in this function too.
         CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, tempPositionIndex);
         if (leftCharacterKind != goalCharacterKind) {
-            editor.cursor.selectionEnd = tempPositionIndex;
-            editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
             leftWasFound = true;
             break;
         }
@@ -2370,7 +2390,7 @@ void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineCl
     }
 }
 
-void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
     }
@@ -2378,7 +2398,7 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
     editor.cursor.line = indexLineClicked;
     editor.cursor.column = indexColumnClicked;
     editor.cursor.columnVisual = indexColumnClickedVisual;
-    uint32_t positionIndex = nextPositionIndex;
+    uint32_t positionIndex = positionIndexClicked;
 
     CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, positionIndex);
     CharacterKind goalCharacterKind = leftCharacterKind;
@@ -2416,19 +2436,19 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
     }
 }
 
-void editorMouseMove_activeId_detailRankTwo_lessNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_lessNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
     }
 }
 
-void editorMouseMove_activeId_detailRankTwo_lessPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_lessPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
     }
 }
 
-void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Maintenance) {
         editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Maintenance);
     }
@@ -2448,22 +2468,23 @@ void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicke
 }
 
 void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual) {
-    uint32_t nextPositionIndex = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
+    uint32_t currentPositionIndex = getPositionIndex_cursor();
+    uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
-    if (nextPositionIndex < editor.cursor.detailSelection.smallPosition) {
-        editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, nextPositionIndex);
+    if (positionIndexClicked < editor.cursor.detailSelection.smallPosition) {
+        editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
-    else if (nextPositionIndex > editor.cursor.detailSelection.largePosition) {
-        editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, nextPositionIndex);
+    else if (positionIndexClicked > editor.cursor.detailSelection.largePosition) {
+        editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
-    else if (nextPositionIndex < editor.cursor.detailSelection.INTRAlargeBound) {
-        editorMouseMove_activeId_detailRankTwo_lessNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, nextPositionIndex);
+    else if (positionIndexClicked < editor.cursor.detailSelection.INTRAlargeBound) {
+        editorMouseMove_activeId_detailRankTwo_lessNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
-    else if (nextPositionIndex < editor.cursor.detailSelection.INTRAlargeBound) {
-        editorMouseMove_activeId_detailRankTwo_lessPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, nextPositionIndex);
+    else if (positionIndexClicked < editor.cursor.detailSelection.INTRAlargeBound) {
+        editorMouseMove_activeId_detailRankTwo_lessPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
     else {
-        editorMouseMove_activeId_detailRankTwo_maintenance(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, nextPositionIndex);
+        editorMouseMove_activeId_detailRankTwo_maintenance(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
 
     cursor_FORCE_DECODE_Selection();
@@ -2560,12 +2581,25 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     if (editor.cursor.hasSelection && !shiftKey) {
         uint32_t smallSelectionPosition;
         uint32_t smallSelectionLine;
+        uint32_t smallSelectionColumn;
         uint32_t smallSelectionColumnVisual;
+        // ---------------------------------
         uint32_t largeSelectionPosition;
         uint32_t largeSelectionLine;
+        uint32_t largeSelectionColumn;
         uint32_t largeSelectionColumnVisual;
+        //
         bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
-            &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+            &smallSelectionPosition,
+            &smallSelectionLine,
+            &smallSelectionColumn,
+            &smallSelectionColumnVisual,
+            // -------------------------
+            &largeSelectionPosition,
+            &largeSelectionLine,
+            &largeSelectionColumn,
+            &largeSelectionColumnVisual);
+
         editor.cursor.line = smallSelectionLine;
         editor.cursor.column = smallSelectionColumnVisual;
         editor.cursor.columnVisual = smallSelectionColumnVisual;
@@ -2609,12 +2643,25 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     if (editor.cursor.hasSelection && !shiftKey) {
         uint32_t smallSelectionPosition;
         uint32_t smallSelectionLine;
+        uint32_t smallSelectionColumn;
         uint32_t smallSelectionColumnVisual;
+        // ---------------------------------
         uint32_t largeSelectionPosition;
         uint32_t largeSelectionLine;
+        uint32_t largeSelectionColumn;
         uint32_t largeSelectionColumnVisual;
+        //
         bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
-            &smallSelectionPosition, &smallSelectionColumnVisual, &smallSelectionLine, &largeSelectionPosition, &largeSelectionColumnVisual, &largeSelectionLine);
+            &smallSelectionPosition,
+            &smallSelectionLine,
+            &smallSelectionColumn,
+            &smallSelectionColumnVisual,
+            // -------------------------
+            &largeSelectionPosition,
+            &largeSelectionLine,
+            &largeSelectionColumn,
+            &largeSelectionColumnVisual);
+
         editor.cursor.line = largeSelectionLine;
         editor.cursor.column = largeSelectionColumnVisual;
         editor.cursor.columnVisual = largeSelectionColumnVisual;
