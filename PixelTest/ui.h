@@ -106,26 +106,35 @@ typedef enum DragId {
     DragId_Editor_Text = 4,
 } DragId;
 
-typedef struct UIState {
-    HWND hwnd;
-    bool showExplorer;
-    int explorerWidth;
+typedef struct UICursor {
     int mouseX;
     int mouseY;
     bool mouseDown;
     // True for 1 frame on WM_LBUTTONDOWN
     bool mouseClicked;
+    DWORD lastClickTime;
+    int lastClickX;
+    int lastClickY;
+    int clickCount;
+    int detailRank;
     // this determines the cursor icon
     DragMode currentDragMode;
     // ID of widget currently being dragged (0 = none)
     DragId dragId;
     // Mouse Y offset inside the thumb when drag started
     int dragOffset;
+    CursorIcons cursorIcons;
+} UICursor;
+
+typedef struct UIState {
+    HWND hwnd;
+    bool showExplorer;
+    int explorerWidth;
+    UICursor mouse;
     DirtyKind dirtyFlags;
     Rect dirtyRect;
     EditorLayout layout;
     Focus focus;
-    CursorIcons cursorIcons;
 } UIState;
 
 extern UIState ui;

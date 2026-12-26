@@ -2205,3 +2205,145 @@ TODO:
 - [ ] Ctrl
     - [ ] ArrowLeft
     - [ ] ArrowRight
+
+====
+
+Google AI:
+
+>
+How do I go about implementing single, double, and triple click? The JavaScript equivalent that I did was:
+
+if (event.detail % 3 === 0) {
+    detailRank = 3;
+    onMouseDownDetailRankThree(event.button, event.shiftKey, indexLine, indexColumn);
+}
+else if (event.detail % 2 === 0) {
+    detailRank = 2;
+    onMouseDownDetailRankTwo(event.button, event.shiftKey, indexLine, indexColumn, indexColumnVisual);
+}
+else {
+    detailRank = 1;
+    onMouseDownDetailRankOne(event.button, event.shiftKey, indexLine, indexColumn, indexColumnVisual);
+}
+
+
+
+
+<
+In Win32, Windows does not give you a built-in event.detail counter. Instead, it sends WM_LBUTTONDOWN on the first click, WM_LBUTTONDBLCLK on the second
+(if CS_DBLCLKS is enabled on your window class), and then cycles back to WM_LBUTTONDOWN on the third.
+
+To replicate your exact JavaScript logic, track the click count manually using GetMessageTime() and Windows' system double-click thresholds
+(GetDoubleClickTime, SM_CXDOUBLECLK, SM_CYDOUBLECLK) inside WM_LBUTTONDOWN.
+
+
+1. Disable CS_DBLCLKS on your WNDCLASS
+If CS_DBLCLKS is set, Windows splits clicks into two different messages (WM_LBUTTONDOWN and WM_LBUTTONDBLCLK).
+Omit CS_DBLCLKS from wc.style so every single click arrives uniformly as WM_LBUTTONDOWN, making it much cleaner to run one unified click-counting state machine.
+
+2. Track Click State
+Add a few fields to your mouse/editor state struct to compare the current click against the previous one:
+```c
+typedef struct {
+    DWORD last_click_time;
+    int   last_click_x;
+    int   last_click_y;
+    int   click_count;   // Equivalent to event.detail
+    int   detail_rank;   // 1, 2, or 3
+} MouseClickState;
+```
+
+3. Handle Click Counting in WM_LBUTTONDOWN
+Use GetMessageTime() (which returns the exact timestamp when the click message was queued, avoiding lag issues from GetTickCount()) and
+check if the click fell within the system double-click time and pixel radius:
+```c
+case WM_LBUTTONDOWN: {
+    int x = GET_X_LPARAM(lParam); // #include <windowsx.h>
+    int y = GET_Y_LPARAM(lParam);
+    DWORD now = (DWORD)GetMessageTime();
+
+    UINT max_time = GetDoubleClickTime();
+    int max_dx = GetSystemMetrics(SM_CXDOUBLECLK) / 2;
+    int max_dy = GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+
+    bool is_within_time = (now - mouse.last_click_time) <= max_time;
+    bool is_within_dist = (abs(x - mouse.last_click_x) <= max_dx) &&
+                          (abs(y - mouse.last_click_y) <= max_dy);
+
+    if (is_within_time && is_within_dist) {
+        mouse.click_count++;
+    } else {
+        mouse.click_count = 1;
+    }
+
+    mouse.last_click_time = now;
+    mouse.last_click_x = x;
+    mouse.last_click_y = y;
+
+    bool shift = (wParam & MK_SHIFT) != 0;
+
+    // Exact port of your JS modulo logic
+    if (mouse.click_count % 3 == 0) {
+        mouse.detail_rank = 3;
+        onMouseDownDetailRankThree(1, shift, indexLine, indexColumn);
+    } else if (mouse.click_count % 2 == 0) {
+        mouse.detail_rank = 2;
+        onMouseDownDetailRankTwo(1, shift, indexLine, indexColumn, indexColumnVisual);
+    } else {
+        mouse.detail_rank = 1;
+        onMouseDownDetailRankOne(1, shift, indexLine, indexColumn, indexColumnVisual);
+    }
+
+    SetCapture(hwnd);
+    return 0;
+}
+```
+
+Key Details to Watch For
+• Include <windowsx.h>: Use GET_X_LPARAM and GET_Y_LPARAM instead of LOWORD/HIWORD so multi-monitor negative coordinates don't break your distance check.
+• Modulo Order: Note that in your JS snippet, a 4th rapid click (4 % 2 == 0) triggers rank 2, and a 6th (6 % 3 == 0) triggers rank 3—keeping that exact
+  if / else if / else order preserves the behavior you already have.
+• Drag Behavior: Saving mouse.detail_rank in your state struct lets WM_MOUSEMOVE know whether a drag should extend selection by character (rank 1), word (rank 2), or full line (rank 3).
+
+Would you like to look at how to structure the word-boundary and line-selection logic for ranks 2 and 3, or how to handle drag-extending those selections in WM_MOUSEMOVE?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

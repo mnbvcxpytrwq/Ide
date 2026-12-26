@@ -78,12 +78,12 @@ bool ui_button(Rect r, const char *label) {
     draw_rect(r, bg);
     draw_text(r.x + 8, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
 
-    return hovered && ui.mouseClicked;
+    return hovered && ui.mouse.mouseClicked;
 }
 
 bool ui_checkbox(Rect r, const char *label, bool *checked) {
     bool hovered = point_in_rect_aaa(r);
-    if (hovered && ui.mouseClicked)
+    if (hovered && ui.mouse.mouseClicked)
         *checked = !(*checked);
 
     // Draw 14x14 checkbox square
@@ -92,7 +92,7 @@ bool ui_checkbox(Rect r, const char *label, bool *checked) {
     draw_rect(box, *checked ? 0x003794FF : 0x003C3C3C);
 
     draw_text(r.x + 24, r.y + (r.h - font_state.line_height) / 2, label, 0x00E0E0E0);
-    return hovered && ui.mouseClicked;
+    return hovered && ui.mouse.mouseClicked;
 }
 
 // Add to ui.c
@@ -219,7 +219,7 @@ void ui_vscrollbar(int id, Rect track, int app_content_h, int viewport_h, int sc
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.dragId == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.mouse.dragId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -233,7 +233,7 @@ void ui_hscrollbar(int id, Rect track, int content_w, int viewport_w, int *scrol
         return;
 
     bool hovered_thumb = point_in_rect_aaa(info.thumb);
-    uint32_t thumb_color = (ui.dragId == id) ? 0x006E6E6E :
+    uint32_t thumb_color = (ui.mouse.dragId == id) ? 0x006E6E6E :
                            (hovered_thumb)      ? 0x005A5A5A : 0x00424242;
 
     draw_rect(info.thumb, thumb_color);
@@ -244,25 +244,25 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track)) {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, track)) {
         if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
-        ui.dragId = id;
-        ui.currentDragMode = DragMode_Scrollbar;
-        ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseY - info.thumb.y) : (info.thumb.h / 2);
+        ui.mouse.dragId = id;
+        ui.mouse.currentDragMode = DragMode_Scrollbar;
+        ui.mouse.dragOffset = point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, info.thumb) ? (ui.mouse.mouseY - info.thumb.y) : (info.thumb.h / 2);
 
         if (info.scrollable_track > 0) {
-            int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
+            int new_thumb_y = clamp_int(ui.mouse.mouseY - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
             *scrollTop = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.dragId == id && info.scrollable_track > 0) {
-        int new_thumb_y = clamp_int(ui.mouseY - ui.dragOffset, track.y, track.y + info.scrollable_track);
+    if (msg == WM_MOUSEMOVE && ui.mouse.dragId == id && info.scrollable_track > 0) {
+        int new_thumb_y = clamp_int(ui.mouse.mouseY - ui.mouse.dragOffset, track.y, track.y + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_y - track.y) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollTop) {
             *scrollTop = new_scroll;
@@ -271,13 +271,13 @@ bool vscrollbar_handle_mouse(int id, UINT msg, Rect track, int app_content_h, in
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.dragId == id) {
+    if (msg == WM_LBUTTONUP && ui.mouse.dragId == id) {
         if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
         
-        ui.dragId = 0;
-        ui.currentDragMode = DragMode_None;
+        ui.mouse.dragId = 0;
+        ui.mouse.currentDragMode = DragMode_None;
         mark_dirty(dirty_flag, dirty_region);
         return true;
     }
@@ -290,25 +290,25 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
     if (!info.valid)
         return false;
 
-    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouseX, ui.mouseY, track)) {
+    if (msg == WM_LBUTTONDOWN && point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, track)) {
         if (scrollbarIdDoesCapture(id)) {
             SetCapture(hwnd);
         }
 
-        ui.dragId = id;
-        ui.currentDragMode = DragMode_Scrollbar;
-        ui.dragOffset = point_in_rect(ui.mouseX, ui.mouseY, info.thumb) ? (ui.mouseX - info.thumb.x) : (info.thumb.w / 2);
+        ui.mouse.dragId = id;
+        ui.mouse.currentDragMode = DragMode_Scrollbar;
+        ui.mouse.dragOffset = point_in_rect(ui.mouse.mouseX, ui.mouse.mouseY, info.thumb) ? (ui.mouse.mouseX - info.thumb.x) : (info.thumb.w / 2);
 
         if (info.scrollable_track > 0) {
-            int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
+            int new_thumb_x = clamp_int(ui.mouse.mouseX - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
             *scrollLeft = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         }
         mark_dirty(dirty_flag, dirty_region);
         return true;
     }
 
-    if (msg == WM_MOUSEMOVE && ui.dragId == id && info.scrollable_track > 0) {
-        int new_thumb_x = clamp_int(ui.mouseX - ui.dragOffset, track.x, track.x + info.scrollable_track);
+    if (msg == WM_MOUSEMOVE && ui.mouse.dragId == id && info.scrollable_track > 0) {
+        int new_thumb_x = clamp_int(ui.mouse.mouseX - ui.mouse.dragOffset, track.x, track.x + info.scrollable_track);
         int new_scroll  = (int)(((long long)(new_thumb_x - track.x) * info.max_scroll) / info.scrollable_track);
         if (new_scroll != *scrollLeft) {
             *scrollLeft = new_scroll;
@@ -317,13 +317,13 @@ bool hscrollbar_handle_mouse(int id, UINT msg, Rect track, int content_w, int vi
         }
     }
 
-    if (msg == WM_LBUTTONUP && ui.dragId == id) {
+    if (msg == WM_LBUTTONUP && ui.mouse.dragId == id) {
         if (scrollbarIdDoesCapture(id)) {
             ReleaseCapture();
         }
 
-        ui.dragId = 0;
-        ui.currentDragMode = DragMode_None;
+        ui.mouse.dragId = 0;
+        ui.mouse.currentDragMode = DragMode_None;
         mark_dirty(dirty_flag, dirty_region);
     }
 
@@ -408,7 +408,7 @@ void footerRender_explicitlyFocused(void) {
 }
 
 void uiInit(void) {
-    ui.cursorIcons.cursorArrow  = LoadCursorA(NULL, IDC_ARROW);
-    ui.cursorIcons.cursorIbeam  = LoadCursorA(NULL, IDC_IBEAM);
-    ui.cursorIcons.cursorSizewe = LoadCursorA(NULL, IDC_SIZEWE);
+    ui.mouse.cursorIcons.cursorArrow  = LoadCursorA(NULL, IDC_ARROW);
+    ui.mouse.cursorIcons.cursorIbeam  = LoadCursorA(NULL, IDC_IBEAM);
+    ui.mouse.cursorIcons.cursorSizewe = LoadCursorA(NULL, IDC_SIZEWE);
 }

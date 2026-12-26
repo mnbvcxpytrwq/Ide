@@ -1882,88 +1882,87 @@ getIndexFromX_Result ret_getIndexFromX_RESET(int rx, uint32_t lineStart, uint32_
     return (getIndexFromX_Result){ .column = indexColumn, .columnVisual = visualColumns };
 }
 
+void editorLButtonDown_detailRankOne(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
+    editor.cursor.line = indexLineClicked;
+    editor.cursor.column = indexColumnClicked;
+    editor.cursor.columnVisual = indexColumnClickedVisual;
+    editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+
+    if (shiftKey) {
+        editor.cursor.selectionEnd = getPositionIndex_cursor();
+        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+        editor.cursor.selectionIndexLineEnd = editor.cursor.line;
+        cursor_FORCE_DECODE_Selection();
+    }
+    else {
+        editor.cursor.selectionAnchor = getPositionIndex_cursor();
+        editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
+        editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
+        cursor_CLEAR_Selection();
+    }
+    mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+    mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+}
+
 void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
 
     if (point_in_rect_aaa(ui.layout.editor.text)) {
         if (editor.linesCount > 0) {
             SetCapture(hwnd);
-            ui.currentDragMode = DragMode_Text;
-            ui.dragId = DragId_Editor_Text;
+            ui.mouse.currentDragMode = DragMode_Text;
+            ui.mouse.dragId = DragId_Editor_Text;
 
+            int rX = max_int(0, ui.mouse.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
+            int rY = max_int(0, ui.mouse.mouseY - ui.layout.editor.text.y + editor.scrollTop);
 
-            {
-                int rX = max_int(0, ui.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
-                int rY = max_int(0, ui.mouseY - ui.layout.editor.text.y + editor.scrollTop);
+            int indexColumn = (int)lround((double)rX / font_state.char_width);
+            int indexLine = rY / font_state.line_height; // operands are max_int to >0
+            int indexColumnVisual = indexColumn;
 
-                int indexColumn = (int)lround((double)rX / font_state.char_width);
-                int indexLine = rY / font_state.line_height; // operands are max_int to >0
-                int indexColumnVisual = indexColumn;
-
-                if (indexLine >= editor.linesCount) {
-                    indexLine = editor.linesCount - 1;
-                }
-
-                LineSpan lineSpan = getLineBoundaryPositions(indexLine);
-
-                //if (editor.cursor.line == indexLine) {
-                //    //if (rX >= cursor_cursorTranslateXValue) {
-                //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
-                //    //}
-                //    //else {
-                //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
-                //    //}
-                //}
-                //else {
-                    getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
-                //}
-                indexColumn = result.column;
-                indexColumnVisual = result.columnVisual;
-
-                int lastValidIndexColumn = getLine_lastValidColumn(indexLine);
-                if (indexColumn > lastValidIndexColumn) {
-                    indexColumn = lastValidIndexColumn;
-                }
-
-                //if (editor.cursor.line == indexLine && editor.cursor.column == indexColumn) {
-                //    return;
-                //}
-
-                editor.cursor.line = indexLine;
-                editor.cursor.column = indexColumn;
-                editor.cursor.columnVisual = indexColumnVisual;
-                editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+            if (indexLine >= editor.linesCount) {
+                indexLine = editor.linesCount - 1;
             }
 
+            LineSpan lineSpan = getLineBoundaryPositions(indexLine);
 
+            //if (editor.cursor.line == indexLine) {
+            //    //if (rX >= cursor_cursorTranslateXValue) {
+            //    //    ret_getIndexFromX_sameLine_newRxIsLarger(rX, ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end, cursor_indexColumn, cursorVisualColumnIndex);
+            //    //}
+            //    //else {
+            //    //    ret_getIndexFromX_sameLine_newRxIsSmaller(rX, ret_getLineBoundaryPositions_start, cursor_indexColumn, cursorVisualColumnIndex);
+            //    //}
+            //}
+            //else {
+            //    getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
+            //}
 
+            getIndexFromX_Result result = ret_getIndexFromX_RESET(rX, lineSpan.start, lineSpan.end);
+            indexColumn = result.column;
+            indexColumnVisual = result.columnVisual;
 
+            int lastValidIndexColumn = getLine_lastValidColumn(indexLine);
+            if (indexColumn > lastValidIndexColumn) {
+                indexColumn = lastValidIndexColumn;
+            }
 
-            //int rY = (ui.mouseY - ui.layout.editor.text.y) + editor.scrollTop;
-            //int clicked_line = clamp_int(rY / font_state.line_height, 0, editor.linesCount - 1);
-//
-            //int rX = (ui.mouseX - ui.layout.editor.text.x) + editor.scrollLeft + (font_state.char_width / 2);
-            //int max_col = getLine_lastValidColumn(clicked_line);
-            //int clicked_col = clamp_int(rX / font_state.char_width, 0, max_col);
-//
-            //editor.cursor.line   = clicked_line;
-            //editor.cursor.column = clicked_col;
-            //editor.cursor.columnVisual = clicked_col;
-            //editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-            if (shiftKey) {
-                editor.cursor.selectionEnd = getPositionIndex_cursor();
-                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
-                editor.cursor.selectionIndexLineEnd = editor.cursor.line;
-                cursor_FORCE_DECODE_Selection();
+            //if (editor.cursor.line == indexLine && editor.cursor.column == indexColumn) {
+            //    return;
+            //}
+
+            if (ui.mouse.clickCount % 3 == 0) {
+                ui.mouse.detailRank = 3;
+                //onMouseDownDetailRankThree(1, shiftKey, indexLine, indexColumn);
+            }
+            else if (ui.mouse.clickCount % 2 == 0) {
+                ui.mouse.detailRank = 2;
+                //onMouseDownDetailRankTwo(1, shiftKey, indexLine, indexColumn, indexColumnVisual);
             }
             else {
-                editor.cursor.selectionAnchor = getPositionIndex_cursor();
-                editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
-                editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
-                cursor_CLEAR_Selection();
+                ui.mouse.detailRank = 1;
+                editorLButtonDown_detailRankOne(shiftKey, indexLine, indexColumn, indexColumnVisual);
             }
-            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-            mark_dirty(DirtyKind_Status, ui.layout.footer.area);
         }
     }
     else if (point_in_rect_aaa(ui.layout.editor.verticalScroll)) {
@@ -1981,7 +1980,7 @@ void editorMouseMove(void) {
 }
 
 void editorMouseMove_activeId(void) {
-    if (!ui.mouseDown || editor.linesCount <= 0 || !point_in_rect_aaa(ui.layout.editor.text)) {
+    if (!ui.mouse.mouseDown || editor.linesCount <= 0 || !point_in_rect_aaa(ui.layout.editor.text)) {
         return;
     }
 
@@ -1994,8 +1993,8 @@ void editorMouseMove_activeId(void) {
     //// Or using double
     //int indexColumn = (int)lround((double)rX / font_state.char_width);
 
-    int rX = max_int(0, ui.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
-    int rY = max_int(0, ui.mouseY - ui.layout.editor.text.y + editor.scrollTop);
+    int rX = max_int(0, ui.mouse.mouseX - ui.layout.editor.text.x + editor.scrollLeft);
+    int rY = max_int(0, ui.mouse.mouseY - ui.layout.editor.text.y + editor.scrollTop);
 
     int indexColumn = (int)lround((double)rX / font_state.char_width);
     int indexLine = rY / font_state.line_height; // operands are max_int to >0

@@ -271,7 +271,7 @@ void explorer_render(Rect area) {
 }
 
 void explorer_received_click(void) {
-    int row = explorer_hit_test_row(ui.mouseX, ui.mouseY);
+    int row = explorer_hit_test_row(ui.mouse.mouseX, ui.mouse.mouseY);
     if (row >= 0) {
         explorer.selected_index = row;
         if (explorer.entries[row].is_dir) {

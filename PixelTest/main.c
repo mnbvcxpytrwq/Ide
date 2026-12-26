@@ -75,7 +75,7 @@ void render(void) {
         }
     }
     
-    ui.mouseClicked = false; // Must happen AFTER buttons are checked!
+    ui.mouse.mouseClicked = false; // Must happen AFTER buttons are checked!
 }
 
 LRESULT WindowProc_PAINT(HWND hwnd, UINT msg) {
@@ -120,7 +120,7 @@ LRESULT WindowProc_KEYDOWN(WPARAM wParam) {
 }
 
 LRESULT WindowProc_MOUSEWHEEL(WPARAM wParam) {
-    if (ui.mouseX >= ui.explorerWidth) {
+    if (ui.mouse.mouseX >= ui.explorerWidth) {
         return editorMouseWheel(wParam);
     }
     else {
@@ -140,7 +140,7 @@ LRESULT WindowProc_CHAR(WPARAM wParam) {
 }
 
 LRESULT WindowProc_MOUSEMOVE_activeId(UINT msg) {
-    switch (ui.dragId) {
+    switch (ui.mouse.dragId) {
         case DragId_Explorer_VerticalScroll:
             if (ui.showExplorer) {
                 vscrollbar_handle_mouse(DragId_Explorer_VerticalScroll, msg, ui.layout.explorer.verticalScroll, ui.layout.explorer.contentHeight, ui.layout.explorer.listHeight, &explorer.scrollTop, DirtyKind_Explorer, ui.layout.explorer.area, NULL /*hwnd*/);
@@ -197,10 +197,10 @@ LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
         ScreenToClient(ui.hwnd, &pt);
 
         if (point_in_rect(pt.x, pt.y, ui.layout.editor.text)) {
-            SetCursor(ui.cursorIcons.cursorIbeam);
+            SetCursor(ui.mouse.cursorIcons.cursorIbeam);
         }
         else {
-            SetCursor(ui.cursorIcons.cursorArrow);
+            SetCursor(ui.mouse.cursorIcons.cursorArrow);
         }
         return TRUE; // Stop DefWindowProc from resetting the cursor
     }
@@ -210,10 +210,10 @@ LRESULT WindowProc_SETCURSOR(UINT msg, WPARAM wParam, LPARAM lParam) {
 }
 
 LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
-    ui.mouseX = GET_X_LPARAM(lParam);
-    ui.mouseY = GET_Y_LPARAM(lParam);
+    ui.mouse.mouseX = GET_X_LPARAM(lParam);
+    ui.mouse.mouseY = GET_Y_LPARAM(lParam);
 
-    if (ui.dragId) {
+    if (ui.mouse.dragId) {
         return WindowProc_MOUSEMOVE_activeId(msg);
     }
     else {
@@ -222,10 +222,31 @@ LRESULT WindowProc_MOUSEMOVE(UINT msg, LPARAM lParam) {
 }
 
 LRESULT WindowProc_LBUTTONDOWN(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
-    ui.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
-    ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
-    ui.mouseDown = true;
-    ui.mouseClicked = true;
+    ui.mouse.mouseX = GET_X_LPARAM(lParam); // AKA?: (int)(short)LOWORD(lParam);
+    ui.mouse.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
+    ui.mouse.mouseDown = true;
+    ui.mouse.mouseClicked = true;
+
+    DWORD now = (DWORD)GetMessageTime();
+
+    UINT max_time = GetDoubleClickTime();
+    int max_dx = GetSystemMetrics(SM_CXDOUBLECLK) / 2;
+    int max_dy = GetSystemMetrics(SM_CYDOUBLECLK) / 2;
+
+    bool is_within_time = (now - ui.mouse.lastClickTime) <= max_time;
+    bool is_within_dist = (abs(ui.mouse.mouseX - ui.mouse.lastClickX) <= max_dx) &&
+                          (abs(ui.mouse.mouseY - ui.mouse.lastClickY) <= max_dy);
+
+    if (is_within_time && is_within_dist) {
+        ui.mouse.clickCount++;
+    }
+    else {
+        ui.mouse.clickCount = 1;
+    }
+    
+    ui.mouse.lastClickTime = now;
+    ui.mouse.lastClickX = ui.mouse.mouseX;
+    ui.mouse.lastClickY = ui.mouse.mouseY;
 
     bool shiftKey = (wParam & MK_SHIFT) != 0;
 
@@ -266,8 +287,8 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
     ui.mouseY = GET_Y_LPARAM(lParam); // AKA?: (int)(short)HIWORD(lParam);
     */
 
-    if (ui.dragId) {
-        if (ui.currentDragMode == DragMode_Scrollbar) {
+    if (ui.mouse.dragId) {
+        if (ui.mouse.currentDragMode == DragMode_Scrollbar) {
             if (vscrollbar_handle_mouse(DragId_Editor_VerticalScroll, msg, ui.layout.editor.verticalScroll, ui.layout.editor.contentHeight, ui.layout.editor.text.h, &editor.scrollTop, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
             }
             else if (hscrollbar_handle_mouse(DragId_Editor_HorizontalScroll, msg, ui.layout.editor.horizontalScroll, ui.layout.editor.contentWidth, ui.layout.editor.text.w, &editor.scrollLeft, DirtyKind_Editor, ui.layout.editor.area, NULL /*hwnd*/)) {
@@ -277,22 +298,22 @@ LRESULT WindowProc_LBUTTONUP(UINT msg) {
                 }
             }
         }
-        else if (ui.currentDragMode == DragMode_Text) {
+        else if (ui.mouse.currentDragMode == DragMode_Text) {
             ReleaseCapture();
-            ui.dragId = 0;
-            ui.currentDragMode = DragMode_None;
+            ui.mouse.dragId = 0;
+            ui.mouse.currentDragMode = DragMode_None;
             mark_dirty(DirtyKind_Editor, ui.layout.editor.text);
             return true;
         }
     }
 
     // l-button-up still runs nonId after handling the id (contrary to l-button-down)
-    if (ui.dragId != 0) {
+    if (ui.mouse.dragId != 0) {
         ReleaseCapture();
-        ui.dragId = 0;
+        ui.mouse.dragId = 0;
     }
     
-    ui.mouseDown = false;
+    ui.mouse.mouseDown = false;
     return 0;
 }
 
@@ -334,9 +355,9 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
         case WM_PAINT:
             return WindowProc_PAINT(hwnd, msg);
         case WM_CAPTURECHANGED:
-            ui.mouseDown = false;
-            ui.currentDragMode = DragMode_None;
-            ui.dragId = 0;
+            ui.mouse.mouseDown = false;
+            ui.mouse.currentDragMode = DragMode_None;
+            ui.mouse.dragId = 0;
             return 0;
     }
     return DefWindowProcA(hwnd, msg, wParam, lParam);
