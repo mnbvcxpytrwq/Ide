@@ -2453,11 +2453,18 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
     uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
     if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin) {
-        // During maintenance_origin the large position is the cursor.
+        // During 'DetailRank2_Maintenance_Origin' the large position is the cursor.
         if (positionIndexClicked > currentPositionIndex) {
             editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
     }
+    else if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Positive) {
+        // During 'DetailRank2_Positive' the large position is the cursor.
+        if (positionIndexClicked > currentPositionIndex) {
+            editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+    }
+
 
     //if (positionIndexClicked < editor.cursor.detailSelection.smallPosition) {
     //    editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
