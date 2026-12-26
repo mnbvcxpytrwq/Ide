@@ -2335,6 +2335,9 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
             editor.cursor.columnVisual--;
         }
 
+        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.columnVisual;
+        editor.cursor.detailSelection.smallPosition = tempPositionIndex;
+
         if (!leftWasFound) {
             editor.cursor.selectionEnd = tempPositionIndex;
             editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
@@ -2348,7 +2351,7 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
 
         editor.cursor.line = indexLineClicked;
         editor.cursor.column = indexColumnClicked;
-        editor.cursor.columnVisual = editor.cursor.columnVisual;
+        editor.cursor.columnVisual = indexColumnClickedVisual;
         uint32_t positionIndex = nextPositionIndex;
 
         editor.cursor.selectionEnd = positionIndex;
@@ -2377,13 +2380,21 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
             editor.cursor.selectionIndexColumnVisualEnd++; // TODO: '\t'
         }
 
+        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.columnVisual;
+        editor.cursor.detailSelection.largePosition = tempPositionIndex;
+
         if (!rightWasFound) {
+            //printf("----if (!rightWasFound)\n");
             // end of line
             editor.cursor.selectionEnd = tempPositionIndex;
             editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
         }
+        else {
+            //printf("----else\n");
+        }
     }
     else {
+        //printf("c\n");
         if (editor.cursor.selectionAnchor > editor.cursor.selectionEnd) {
             editor.cursor.selectionAnchor = editor.cursor.detailSelection.smallPosition;
             editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.smallColumnVisual;
