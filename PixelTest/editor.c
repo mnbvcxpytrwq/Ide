@@ -2171,7 +2171,7 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
         &editor.cursor.detailSelection.large_origin_columnVisual);
 
     editor.cursor.detailSelection.isLessenable = false;
-    editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Maintenance_Origin;
+    editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Origin;
 }
 
 void editorLButtonDown_detailRankThree(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
@@ -2315,12 +2315,12 @@ void editorMouseMove_activeId_detailRankOne(uint32_t indexLine, uint32_t indexCo
 
 void editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2 incomingDetailRank2) {
     bool incomingNeedsCursorToBeTheLargeSelectionPosition =
-        incomingDetailRank2 == DetailRank2_Maintenance_Origin ||
+        incomingDetailRank2 == DetailRank2_Origin ||
         incomingDetailRank2 == DetailRank2_Maintenance_Positive ||
         incomingDetailRank2 == DetailRank2_Positive;
 
     bool previousHasCursorToBeTheLargeSelectionPosition =
-        editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin ||
+        editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Origin ||
         editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Positive ||
         editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Positive;
 
@@ -2460,7 +2460,7 @@ void editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(uint32_t in
     editor.cursor.column = editor.cursor.detailSelection.large_origin_column;
     editor.cursor.columnVisual = editor.cursor.detailSelection.large_origin_columnVisual;
 
-    editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Maintenance_Origin;
+    editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Origin;
 }
 
 void editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
@@ -2473,7 +2473,16 @@ void editorMouseMove_activeId_detailRankTwo_swapFromOriginToPositive(uint32_t in
 }
 
 void editorMouseMove_activeId_detailRankTwo_swapFromOriginToNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    
+    editor.cursor.line = editor.cursor.detailSelection.small_origin_line;
+    editor.cursor.column = editor.cursor.detailSelection.small_origin_column;
+    editor.cursor.columnVisual = editor.cursor.detailSelection.small_origin_columnVisual;
+
+    editor.cursor.anchorPosition = editor.cursor.detailSelection.large_origin_position;
+    editor.cursor.anchorLine = editor.cursor.detailSelection.large_origin_line;
+    editor.cursor.anchorColumn = editor.cursor.detailSelection.large_origin_column;
+    editor.cursor.anchorColumnVisual = editor.cursor.detailSelection.large_origin_columnVisual;
+
+    editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Negative;
 }
 
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
@@ -2499,8 +2508,8 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
     uint32_t currentPositionIndex = getPositionIndex_cursor();
     uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
-    if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin) {
-        // During 'DetailRank2_Maintenance_Origin'
+    if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Origin) {
+        // During 'DetailRank2_Origin'
         // - large position is the cursor
         // - small position is the anchor
         if (positionIndexClicked > currentPositionIndex) {
