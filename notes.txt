@@ -2192,3 +2192,16 @@ I did:
 5 sets of squats
 --
 2 sets of calf raises just to feel something
+
+====
+
+TODO:
+- [ ] Mouse detail rank
+    - [ ] 1
+    - [ ] 2
+    - [ ] 3
+- [ ] gutter mouse down starts mouse detail rank 3 mouse move
+    - [ ] consider using the funky cursor idk
+- [ ] Ctrl
+    - [ ] ArrowLeft
+    - [ ] ArrowRight
