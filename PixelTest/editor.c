@@ -2170,6 +2170,13 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
         &editor.cursor.detailSelection.large_origin_column,
         &editor.cursor.detailSelection.large_origin_columnVisual);
 
+    // The first time you set the INTRA variables it is a bit awkward.
+    // But doing it this way results in the order of if statements to be such that you'll go from maintenance to further_negative if you immediately move the cursor to the left of the selection.
+    // (vice versa)
+    //
+    // Other than the origin case, the INTRA bounds... maybe you only need one INTRA actually.
+    // Because the other intra is the other origin.
+
     editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.small_origin_position;
     editor.cursor.detailSelection.INTRAlargeBound_line = editor.cursor.detailSelection.small_origin_line;
     editor.cursor.detailSelection.INTRAlargeBound_column = editor.cursor.detailSelection.small_origin_column;
