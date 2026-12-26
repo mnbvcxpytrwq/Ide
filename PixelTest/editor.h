@@ -85,15 +85,11 @@ typedef enum DetailRank2 {
 } DetailRank2;
 
 typedef struct DetailSelection {
-    uint32_t INTRAsmallBound;
-    uint32_t INTRAsmallBound_line;
-    uint32_t INTRAsmallBound_column;
-    uint32_t INTRAsmallBound_columnVisual;
-
-    uint32_t INTRAlargeBound;
-    uint32_t INTRAlargeBound_line;
-    uint32_t INTRAlargeBound_column;
-    uint32_t INTRAlargeBound_columnVisual;
+    bool isLessenable;
+    uint32_t lessen_position;
+    uint32_t lessen_line;
+    uint32_t lessen_column;
+    uint32_t lessen_columnVisual;
 
     uint32_t small_origin_position;
     uint32_t small_origin_line;

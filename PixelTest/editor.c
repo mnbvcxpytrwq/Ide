@@ -2170,30 +2170,7 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
         &editor.cursor.detailSelection.large_origin_column,
         &editor.cursor.detailSelection.large_origin_columnVisual);
 
-    // The first time you set the INTRA variables it is a bit awkward.
-    // But doing it this way results in the order of if statements to be such that you'll go from maintenance to further_negative if you immediately move the cursor to the left of the selection.
-    // (vice versa)
-    //
-    // Other than the origin case, the INTRA bounds... maybe you only need one INTRA actually.
-    // Because the other intra is the other origin.
-    //
-    // It's cause I'm trying to return early if the cursor is within the current selection,
-    // and not at a point that would lessen it.
-    //
-    // I think you only can ever:
-    // when you further, you go in reverse to find the position index that lessens.
-    // Because you might have this large movement in the cursor where you didn't capture some "linear" sequence of events.
-    // So you can't just remember the previous "positive" position index.
-
-    editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.small_origin_position;
-    editor.cursor.detailSelection.INTRAlargeBound_line = editor.cursor.detailSelection.small_origin_line;
-    editor.cursor.detailSelection.INTRAlargeBound_column = editor.cursor.detailSelection.small_origin_column;
-    editor.cursor.detailSelection.INTRAlargeBound_columnVisual = editor.cursor.detailSelection.small_origin_columnVisual;
-
-    editor.cursor.detailSelection.INTRAsmallBound = editor.cursor.detailSelection.large_origin_position;
-    editor.cursor.detailSelection.INTRAsmallBound_line = editor.cursor.detailSelection.large_origin_line;
-    editor.cursor.detailSelection.INTRAsmallBound_column = editor.cursor.detailSelection.large_origin_column;
-    editor.cursor.detailSelection.INTRAsmallBound_columnVisual = editor.cursor.detailSelection.large_origin_columnVisual;
+    editor.cursor.detailSelection.isLessenable = false;
 }
 
 void editorLButtonDown_detailRankThree(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
@@ -2421,7 +2398,7 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
     }
 
     editor.cursor.detailSelection.previousEventLargePositionOfTheEventCursor = editor.cursor.detailSelection.largePosition;
-    editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.largePosition;
+    editor.cursor.detailSelection.lessen_position = editor.cursor.detailSelection.largePosition;
 
     editor.cursor.detailSelection.largeColumnVisual = editor.cursor.columnVisual;
     editor.cursor.detailSelection.largePosition = tempPositionIndex;
@@ -2468,16 +2445,23 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
     uint32_t currentPositionIndex = getPositionIndex_cursor();
     uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
+    if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance) {
+        // During maintenance the large position is the cursor.
+        if () {
+
+        }
+    }
+
     if (positionIndexClicked < editor.cursor.detailSelection.smallPosition) {
         editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
     else if (positionIndexClicked > editor.cursor.detailSelection.largePosition) {
         editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
-    else if (positionIndexClicked < editor.cursor.detailSelection.INTRAlargeBound) {
+    else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
         editorMouseMove_activeId_detailRankTwo_lessNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
-    else if (positionIndexClicked < editor.cursor.detailSelection.INTRAlargeBound) {
+    else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
         editorMouseMove_activeId_detailRankTwo_lessPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
     }
     else {
