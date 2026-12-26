@@ -80,8 +80,11 @@ typedef struct EditLine {
 
 typedef enum DetailRank2 {
     DetailRank2_Negative = 1,
-    DetailRank2_Positive = 1,
-    DetailRank2_Maintenance = 1
+    DetailRank2_Positive = 2,
+    /// @brief TODO: 'DetailRank2_Maintenance_Origin' might just be 'DetailRank2_Maintenance_Negative' or 'DetailRank2_Maintenance_Positive' but with 'DetailSelection.isLessenable' set to 'false'
+    DetailRank2_Maintenance_Origin = 3,
+    DetailRank2_Maintenance_Negative = 4,
+    DetailRank2_Maintenance_Positive = 5,
 } DetailRank2;
 
 typedef struct DetailSelection {

@@ -2311,57 +2311,61 @@ void editorMouseMove_activeId_detailRankOne(uint32_t indexLine, uint32_t indexCo
 }
 
 void editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2 incomingDetailRank2) {
-    if (incomingDetailRank2 == DetailRank2_Negative && editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
+    bool incomingNeedsCursorToBeTheLargeSelectionPosition =
+        incomingDetailRank2 == DetailRank2_Maintenance_Origin ||
+        incomingDetailRank2 == DetailRank2_Maintenance_Positive ||
+        incomingDetailRank2 == DetailRank2_Positive;
+
+    bool previousHasCursorToBeTheLargeSelectionPosition =
+        editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin ||
+        editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Positive ||
+        editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Positive;
+
+    if (incomingNeedsCursorToBeTheLargeSelectionPosition && !previousHasCursorToBeTheLargeSelectionPosition) {
         editor.cursor.anchorPosition = editor.cursor.detailSelection.largePosition;
         editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.largeColumnVisual;
     }
-    else if (incomingDetailRank2 == DetailRank2_Positive && editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Negative) {
-        // 'DetailRank2_Maintenance' isn't an issue here, thus the if statement checks for previous negative specifically.
-        editor.cursor.anchorPosition = editor.cursor.detailSelection.smallPosition;
-        editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.smallColumnVisual;
+    else if (!incomingNeedsCursorToBeTheLargeSelectionPosition && previousHasCursorToBeTheLargeSelectionPosition) {
+        editor.cursor.anchorPosition = editor.cursor.detailSelection.largePosition;
+        editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.largeColumnVisual;
     }
-    else if (incomingDetailRank2 == DetailRank2_Maintenance && editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Negative) {
-        // 'DetailRank2_Positive' isn't an issue here, thus the if statement checks for previous negative specifically.
-        editor.cursor.anchorPosition = editor.cursor.detailSelection.smallPosition;
-        editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.smallColumnVisual;
-    }
-
+        
     editor.cursor.detailSelection.previousDetailRank2 = incomingDetailRank2;
 }
 
 void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
-        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
-    }
-
-    editor.cursor.line = indexLineClicked;
-    editor.cursor.column = indexColumnClicked;
-    editor.cursor.columnVisual = indexColumnClickedVisual;
-    uint32_t positionIndex = positionIndexClicked;
-
-    CharacterKind goalCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, getLineEnd_pos(editor.cursor.line));
-    bool leftWasFound = false;
-    uint32_t tempPositionIndex = positionIndex;
-
-    while (editor.cursor.column > 0) {
-        // TODO: This is missing at minimum tab width logic here, probably within every other place in this function too.
-        CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, tempPositionIndex);
-        if (leftCharacterKind != goalCharacterKind) {
-            leftWasFound = true;
-            break;
-        }
-        tempPositionIndex--;
-        editor.cursor.column--;
-        editor.cursor.columnVisual--;
-    }
-
-    editor.cursor.detailSelection.smallColumnVisual = editor.cursor.columnVisual;
-    editor.cursor.detailSelection.smallPosition = tempPositionIndex;
-
-    if (!leftWasFound) {
-        editor.cursor.selectionEnd = tempPositionIndex;
-        editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
-    }
+    //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
+    //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
+    //}
+//
+    //editor.cursor.line = indexLineClicked;
+    //editor.cursor.column = indexColumnClicked;
+    //editor.cursor.columnVisual = indexColumnClickedVisual;
+    //uint32_t positionIndex = positionIndexClicked;
+//
+    //CharacterKind goalCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, getLineEnd_pos(editor.cursor.line));
+    //bool leftWasFound = false;
+    //uint32_t tempPositionIndex = positionIndex;
+//
+    //while (editor.cursor.column > 0) {
+    //    // TODO: This is missing at minimum tab width logic here, probably within every other place in this function too.
+    //    CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, tempPositionIndex);
+    //    if (leftCharacterKind != goalCharacterKind) {
+    //        leftWasFound = true;
+    //        break;
+    //    }
+    //    tempPositionIndex--;
+    //    editor.cursor.column--;
+    //    editor.cursor.columnVisual--;
+    //}
+//
+    //editor.cursor.detailSelection.smallColumnVisual = editor.cursor.columnVisual;
+    //editor.cursor.detailSelection.smallPosition = tempPositionIndex;
+//
+    //if (!leftWasFound) {
+    //    editor.cursor.selectionEnd = tempPositionIndex;
+    //    editor.cursor.selectionIndexColumnVISUALEnd = editor.cursor.columnVisual;
+    //}
 }
 
 void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
@@ -2411,62 +2415,62 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
 }
 
 void editorMouseMove_activeId_detailRankTwo_lessNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
-        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
-    }
+    //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
+    //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
+    //}
 }
 
 void editorMouseMove_activeId_detailRankTwo_lessPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
-        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
-    }
+    //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
+    //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
+    //}
 }
 
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
-    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Maintenance) {
-        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Maintenance);
-    }
-
-    if (editor.cursor.anchorPosition > editor.cursor.selectionEnd) {
-        editor.cursor.anchorPosition = editor.cursor.detailSelection.smallPosition;
-        editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.smallColumnVisual;
-    }
-
-    getLineAndColumnIndices_RESULT lineAndColumnIndices = getLineAndColumnIndices(editor.cursor.detailSelection.largePosition);
-    uint32_t largeLineAndColumnIndices_indexLine = lineAndColumnIndices.line;
-    uint32_t largeLineAndColumnIndices_indexColumn = lineAndColumnIndices.column;
-    editor.cursor.line = largeLineAndColumnIndices_indexLine;
-    editor.cursor.column = largeLineAndColumnIndices_indexColumn;
-    editor.cursor.columnVisual = editor.cursor.detailSelection.largeColumnVisual;
-    editor.cursor.selectionEnd = editor.cursor.detailSelection.largePosition;
+    //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Maintenance) {
+    //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Maintenance);
+    //}
+//
+    //if (editor.cursor.anchorPosition > editor.cursor.selectionEnd) {
+    //    editor.cursor.anchorPosition = editor.cursor.detailSelection.smallPosition;
+    //    editor.cursor.selectionIndexColumnVISUALAnchor = editor.cursor.detailSelection.smallColumnVisual;
+    //}
+//
+    //getLineAndColumnIndices_RESULT lineAndColumnIndices = getLineAndColumnIndices(editor.cursor.detailSelection.largePosition);
+    //uint32_t largeLineAndColumnIndices_indexLine = lineAndColumnIndices.line;
+    //uint32_t largeLineAndColumnIndices_indexColumn = lineAndColumnIndices.column;
+    //editor.cursor.line = largeLineAndColumnIndices_indexLine;
+    //editor.cursor.column = largeLineAndColumnIndices_indexColumn;
+    //editor.cursor.columnVisual = editor.cursor.detailSelection.largeColumnVisual;
+    //editor.cursor.selectionEnd = editor.cursor.detailSelection.largePosition;
 }
 
 void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual) {
     uint32_t currentPositionIndex = getPositionIndex_cursor();
     uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
-    if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance) {
-        // During maintenance the large position is the cursor.
-        if () {
-
+    if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin) {
+        // During maintenance_origin the large position is the cursor.
+        if (positionIndexClicked > currentPositionIndex) {
+            editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
     }
 
-    if (positionIndexClicked < editor.cursor.detailSelection.smallPosition) {
-        editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
-    }
-    else if (positionIndexClicked > editor.cursor.detailSelection.largePosition) {
-        editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
-    }
-    else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
-        editorMouseMove_activeId_detailRankTwo_lessNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
-    }
-    else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
-        editorMouseMove_activeId_detailRankTwo_lessPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
-    }
-    else {
-        editorMouseMove_activeId_detailRankTwo_maintenance(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
-    }
+    //if (positionIndexClicked < editor.cursor.detailSelection.smallPosition) {
+    //    editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+    //}
+    //else if (positionIndexClicked > editor.cursor.detailSelection.largePosition) {
+    //    editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+    //}
+    //else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
+    //    editorMouseMove_activeId_detailRankTwo_lessNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+    //}
+    //else if (positionIndexClicked < editor.cursor.detailSelection.lessen_position) {
+    //    editorMouseMove_activeId_detailRankTwo_lessPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+    //}
+    //else {
+    //    editorMouseMove_activeId_detailRankTwo_maintenance(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+    //}
 
     cursor_FORCE_DECODE_Selection();
     mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
