@@ -2525,6 +2525,7 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
         }
         else if (positionIndexClicked <= editor.cursor.detailSelection.small_origin_position) {
             editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+            // TODO: swapFromOriginToNegative here
             editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
         else if (positionIndexClicked <= editor.cursor.detailSelection.large_origin_position) {
@@ -2543,6 +2544,7 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
         }
         else if (positionIndexClicked >= editor.cursor.detailSelection.large_origin_position) {
             editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+            // TODO: swapFromOriginToPositve here
             editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
         else if (positionIndexClicked >= editor.cursor.detailSelection.small_origin_position) {
