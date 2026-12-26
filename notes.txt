@@ -2307,8 +2307,13 @@ Key Details to Watch For
 
 Would you like to look at how to structure the word-boundary and line-selection logic for ranks 2 and 3, or how to handle drag-extending those selections in WM_MOUSEMOVE?
 
+===
 
+hmm I saw 500 Days of Summer for the first time today.
 
+It was on my list of "movies that I see referenced but I haven't seen yet".
+Neutral shrug is what I'm thinking about the movie at the moment.
+I'm glad I crossed it off the list cause I was getting fomo about not having seen it, I can say that much.
 
 
 
