@@ -78,6 +78,13 @@ typedef struct EditLine {
     CachedLine* line;
 } EditLine;
 
+typedef struct DetailSelection {
+    uint32_t smallPosition;
+    uint32_t largePosition;
+    uint32_t smallColumnVisual;
+    uint32_t largeColumnVisual;
+} DetailSelection;
+
 typedef struct EditorCursor {
     int line;
     int column;
@@ -104,6 +111,8 @@ typedef struct EditorCursor {
     uint32_t selectionIndexLineEnd;
     uint32_t selectionIndexColumnVisualAnchor;
     uint32_t selectionIndexColumnVisualEnd;
+
+    DetailSelection detailSelection;
 } EditorCursor;
 
 struct EditorState {
@@ -182,6 +191,13 @@ typedef enum Ascii {
     Ascii_None = 0,
     Ascii_Tab = 9
 } Ascii;
+
+typedef enum CharacterKind {
+    CharacterKind_None = 0,
+    CharacterKind_Whitespace = 1,
+    CharacterKind_Punctuation = 2,
+    CharacterKind_LetterOrDigit = 3
+} CharacterKind;
 
 typedef void (*VoidCallbackFn)(void);
 

@@ -14,6 +14,9 @@
 
 struct EditorState editor = {.cursor.editId = 1, .tabBehavior_trueInsertsTabs_falseInsertsSpaces = true, .tabBehavior_perTabEventOccurredByteLength = 1};
 
+/// @brief 1 = Whitespace, 2 = Punctuation, 3 = LetterOrDigit
+uint8_t* CHAR_KIND_TABLE;
+
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 void edi_finalizeEdit(void);
 void decode_selection_for_line(int ringBufferIndex, int indexLine);
@@ -1207,7 +1210,22 @@ size_t getPositionIndex_cursor() {
     return getLineStart_pos(editor.cursor.line) + editor.cursor.column;
 }
 
+size_t getPositionIndex_overload(uint32_t line, uint32_t column) {
+    return getLineStart_pos(line) + column;
+}
+
 void init_editor(void) {
+    CHAR_KIND_TABLE = malloc(sizeof(uint8_t) * 256);
+    memset(CHAR_KIND_TABLE, 2, sizeof(uint8_t) * 256);
+    CHAR_KIND_TABLE[9] = 1; // Whitespace: '\t' (9)
+    CHAR_KIND_TABLE[10] = 1; // Whitespace: '\n' (10)
+    CHAR_KIND_TABLE[13] = 1; // Whitespace: '\r' (13)
+    CHAR_KIND_TABLE[32] = 1; // Whitespace: ' ' (32)
+    for (int i = 48; i <= 57; i++) { CHAR_KIND_TABLE[i] = 3; } // Digits: '0'-'9' (48-57)
+    for (int i = 65; i <= 90; i++) { CHAR_KIND_TABLE[i] = 3; } // Uppercase: 'A'-'Z' (65-90)
+    CHAR_KIND_TABLE[95] = 3; // Underscore: '_' (95)
+    for (int i = 97; i <= 122; i++) { CHAR_KIND_TABLE[i] = 3; } // Lowercase: 'a'-'z' (97-122)
+
     ensure_capacity_uint8_t_buffer(
         0,
         16,
@@ -1882,6 +1900,24 @@ getIndexFromX_Result ret_getIndexFromX_RESET(int rx, uint32_t lineStart, uint32_
     return (getIndexFromX_Result){ .column = indexColumn, .columnVisual = visualColumns };
 }
 
+CharacterKind getCharacterCurrent_KIND(uint32_t column, uint32_t positionIndex, uint32_t lineEnd) {
+    if (column < lineEnd) {
+        return CHAR_KIND_TABLE[editor.text[positionIndex]];
+    }
+    else {
+        return CharacterKind_None;
+    }
+}
+
+CharacterKind getCharacterPrevious_KIND(uint32_t column, uint32_t positionIndex) {
+    if (column != 0) {
+        return CHAR_KIND_TABLE[editor.text[positionIndex - 1]];
+    }
+    else {
+        return CharacterKind_None;
+    }
+}
+
 void editorLButtonDown_detailRankOne(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
     editor.cursor.line = indexLineClicked;
     editor.cursor.column = indexColumnClicked;
@@ -1902,6 +1938,149 @@ void editorLButtonDown_detailRankOne(bool shiftKey, int indexLineClicked, int in
     }
     mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+}
+
+void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
+    if (shiftKey) {
+        editorLButtonDown_detailRankOne(shiftKey, indexLineClicked, indexColumnClicked, indexColumnClickedVisual);
+        return;
+    }
+
+    editor.cursor.line = indexLineClicked;
+    editor.cursor.column = indexColumnClicked;
+    editor.cursor.columnVisual = indexColumnClickedVisual;
+    uint32_t positionIndex = getPositionIndex_cursor();
+    
+    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+    int line_start = lineSpan.start;
+    int line_end = lineSpan.end;
+
+    CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, positionIndex);
+    CharacterKind rightCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, line_end);
+
+    if (leftCharacterKind == rightCharacterKind) {
+        CharacterKind goalCharacterKind = rightCharacterKind;
+
+        uint32_t tempIndexColumn = editor.cursor.column;
+        uint32_t tempIndexColumnVisual = editor.cursor.columnVisual;
+        uint32_t tempPositionIndex = getPositionIndex_overload(editor.cursor.line, tempIndexColumn);
+        while (tempIndexColumn > 0) {
+            tempIndexColumn--;
+            tempIndexColumnVisual--; // TODO: if '\t'
+            tempPositionIndex--;
+            leftCharacterKind = getCharacterPrevious_KIND(tempIndexColumn, tempPositionIndex);
+            if (leftCharacterKind != goalCharacterKind) {
+                editor.cursor.selectionAnchor = tempPositionIndex;
+                editor.cursor.selectionIndexColumnVisualAnchor = tempIndexColumnVisual;
+                break;
+            }
+        }
+
+        uint32_t lineLength = line_end - line_start;
+        bool rightWasFound = false;
+        tempIndexColumn = editor.cursor.column;
+        tempIndexColumnVisual = editor.cursor.columnVisual;
+        tempPositionIndex = getPositionIndex_overload(editor.cursor.line, tempIndexColumn);
+        while (tempIndexColumn < lineLength) {
+            tempIndexColumn++;
+            tempIndexColumnVisual++; // TODO: if '\t'
+            tempPositionIndex++;
+            rightCharacterKind = getCharacterCurrent_KIND(tempIndexColumn, tempPositionIndex, line_end);
+            if (rightCharacterKind != goalCharacterKind) {
+                editor.cursor.column = tempIndexColumn;
+                editor.cursor.selectionEnd = tempPositionIndex;
+                editor.cursor.selectionIndexColumnVisualEnd = tempIndexColumnVisual;
+                editor.cursor.columnVisual = tempIndexColumnVisual;
+                rightWasFound = true;
+                break;
+            }
+        }
+
+        if (!rightWasFound) {
+            // end of line
+            editor.cursor.column = tempIndexColumn;
+            editor.cursor.selectionEnd = tempPositionIndex;
+            editor.cursor.selectionIndexColumnVisualEnd = tempIndexColumnVisual;
+            editor.cursor.columnVisual = tempIndexColumnVisual;
+        }
+
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+    }
+    else if (leftCharacterKind > rightCharacterKind) {
+        CharacterKind goalCharacterKind = leftCharacterKind;
+
+        uint32_t tempIndexColumn = editor.cursor.column;
+        uint32_t tempIndexColumnVisual = editor.cursor.columnVisual;
+        uint32_t originalPositionIndex = getPositionIndex_overload(editor.cursor.line, tempIndexColumn);
+        uint32_t tempPositionIndex = originalPositionIndex;
+
+        while (editor.cursor.column > 0) {
+            tempIndexColumn--;
+            tempIndexColumnVisual--; // TODO: if '\t'
+            tempPositionIndex--;
+            leftCharacterKind = getCharacterPrevious_KIND(tempIndexColumn, tempPositionIndex);
+            if (leftCharacterKind != goalCharacterKind) {
+                editor.cursor.selectionAnchor = tempPositionIndex;
+                editor.cursor.selectionIndexColumnVisualAnchor = tempIndexColumnVisual;
+                break;
+            }
+        }
+
+        editor.cursor.selectionEnd = originalPositionIndex;
+        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+    }
+    else {
+        CharacterKind goalCharacterKind = rightCharacterKind;
+
+        uint32_t positionIndex = getPositionIndex_overload(editor.cursor.line, editor.cursor.column);
+        editor.cursor.selectionAnchor = positionIndex;
+        editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
+
+        uint32_t lineLength = line_end - line_start;
+        bool rightWasFound = false;
+
+        while (editor.cursor.column < lineLength) {
+            editor.cursor.column++;
+            editor.cursor.columnVisual++;
+            positionIndex++;
+            rightCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, positionIndex, line_end);
+            if (rightCharacterKind != goalCharacterKind) {
+                editor.cursor.selectionEnd = positionIndex;
+                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+                rightWasFound = true;
+                break;
+            }
+        }
+
+        if (!rightWasFound) {
+            // end of line
+            editor.cursor.selectionEnd = positionIndex;
+            editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
+        }
+
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+        mark_dirty(DirtyKind_Status, ui.layout.footer.area);
+        cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+    }
+
+    if (editor.cursor.selectionAnchor < editor.cursor.selectionEnd) {
+        editor.cursor.detailSelection.smallPosition = editor.cursor.selectionAnchor;
+        editor.cursor.detailSelection.largePosition = editor.cursor.selectionEnd;
+        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+    }
+    else {
+        editor.cursor.detailSelection.smallPosition = editor.cursor.selectionEnd;
+        editor.cursor.detailSelection.largePosition = editor.cursor.selectionAnchor;
+        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVisualEnd;
+        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVisualAnchor;
+    }
 }
 
 void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
@@ -1957,7 +2136,7 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
             }
             else if (ui.mouse.clickCount % 2 == 0) {
                 ui.mouse.detailRank = 2;
-                //onMouseDownDetailRankTwo(1, shiftKey, indexLine, indexColumn, indexColumnVisual);
+                editorLButtonDown_detailRankTwo(shiftKey, indexLine, indexColumn, indexColumnVisual);
             }
             else {
                 ui.mouse.detailRank = 1;
