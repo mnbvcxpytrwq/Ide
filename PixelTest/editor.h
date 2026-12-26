@@ -81,6 +81,18 @@ typedef struct EditLine {
 typedef struct DetailSelection {
     uint32_t smallPosition;
     uint32_t largePosition;
+
+    uint32_t INTRAsmallBound;
+    uint32_t INTRAsmallBound_line;
+    uint32_t INTRAsmallBound_column;
+    uint32_t INTRAsmallBound_columnVisual;
+
+    uint32_t INTRAlargeBound;
+    uint32_t INTRAlargeBound_line;
+    uint32_t INTRAlargeBound_column;
+    uint32_t INTRAlargeBound_columnVisual;
+
+    uint32_t previousEventLargePositionOfTheEventCursor;
     uint32_t smallColumnVisual;
     uint32_t largeColumnVisual;
     uint32_t rank3OriginLine;
