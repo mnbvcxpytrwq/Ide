@@ -85,16 +85,6 @@ typedef enum DetailRank2 {
 } DetailRank2;
 
 typedef struct DetailSelection {
-    uint32_t smallPosition;
-    uint32_t small_line;
-    uint32_t small_column;
-    uint32_t small_columnVisual;
-
-    uint32_t largePosition;
-    uint32_t large_line;
-    uint32_t large_column;
-    uint32_t large_columnVisual;
-
     uint32_t INTRAsmallBound;
     uint32_t INTRAsmallBound_line;
     uint32_t INTRAsmallBound_column;

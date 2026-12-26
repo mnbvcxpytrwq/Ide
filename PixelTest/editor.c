@@ -2159,44 +2159,26 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
         cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
     }
 
-    getSelectionSmallLarge(
-        editor.cursor.detailSelection.small_origin_position,
-        editor.cursor.detailSelection.small_origin_line,
-        editor.cursor.detailSelection.small_origin_column,
-        editor.cursor.detailSelection.small_origin_columnVisual,
-        editor.cursor.detailSelection.large_origin_position,
-        editor.cursor.detailSelection.large_origin_line,
-        editor.cursor.detailSelection.large_origin_column,
-        editor.cursor.detailSelection.large_origin_visual
-    );
+    bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+        &editor.cursor.detailSelection.small_origin_position,
+        &editor.cursor.detailSelection.small_origin_line,
+        &editor.cursor.detailSelection.small_origin_column,
+        &editor.cursor.detailSelection.small_origin_columnVisual,
+        // -------------------------
+        &editor.cursor.detailSelection.large_origin_position,
+        &editor.cursor.detailSelection.large_origin_line,
+        &editor.cursor.detailSelection.large_origin_column,
+        &editor.cursor.detailSelection.large_origin_columnVisual);
 
-    if (editor.cursor.anchorPosition < editor.cursor.selectionEnd) {
-        editor.cursor.detailSelection.smallPosition = editor.cursor.anchorPosition;
-        editor.cursor.detailSelection.largePosition = editor.cursor.selectionEnd;
-        
-        editor.cursor.detailSelection.previousEventLargePositionOfTheEventCursor = editor.cursor.detailSelection.smallPosition;
+    editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.small_origin_position;
+    editor.cursor.detailSelection.INTRAlargeBound_line = editor.cursor.detailSelection.small_origin_line;
+    editor.cursor.detailSelection.INTRAlargeBound_column = editor.cursor.detailSelection.small_origin_column;
+    editor.cursor.detailSelection.INTRAlargeBound_columnVisual = editor.cursor.detailSelection.small_origin_columnVisual;
 
-        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVISUALAnchor;
-        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVISUALEnd;
-
-        editor.cursor.detailSelection.INTRAsmallBound = editor.cursor.detailSelection.smallPosition;
-        getLineAndColumnIndices_RESULT INTRAsmall_lineAndColumnIndices = getLineAndColumnIndices(editor.cursor.detailSelection.smallPosition);
-        editor.cursor.detailSelection.INTRAsmallBound_line = INTRAsmall_lineAndColumnIndices.line;
-        editor.cursor.detailSelection.INTRAsmallBound_column = INTRAsmall_lineAndColumnIndices.column;
-        //editor.cursor.detailSelection.INTRAsmallBound_columnVisual;
-
-        editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.smallPosition;
-        //editor.cursor.detailSelection.INTRAlargeBound_line;
-        //editor.cursor.detailSelection.INTRAlargeBound_column;
-        //editor.cursor.detailSelection.INTRAlargeBound_columnVisual;
-    }
-    else {
-        editor.cursor.detailSelection.smallPosition = editor.cursor.selectionEnd;
-        editor.cursor.detailSelection.largePosition = editor.cursor.anchorPosition;
-        editor.cursor.detailSelection.previousEventLargePositionOfTheEventCursor = editor.cursor.detailSelection.largePosition;
-        editor.cursor.detailSelection.smallColumnVisual = editor.cursor.selectionIndexColumnVISUALEnd;
-        editor.cursor.detailSelection.largeColumnVisual = editor.cursor.selectionIndexColumnVISUALAnchor;
-    }
+    editor.cursor.detailSelection.INTRAsmallBound = editor.cursor.detailSelection.large_origin_position;
+    editor.cursor.detailSelection.INTRAsmallBound_line = editor.cursor.detailSelection.large_origin_line;
+    editor.cursor.detailSelection.INTRAsmallBound_column = editor.cursor.detailSelection.large_origin_column;
+    editor.cursor.detailSelection.INTRAsmallBound_columnVisual = editor.cursor.detailSelection.large_origin_columnVisual;
 }
 
 void editorLButtonDown_detailRankThree(bool shiftKey, int indexLineClicked, int indexColumnClicked, int indexColumnClickedVisual) {
