@@ -2431,6 +2431,28 @@ void editorMouseMove_activeId_detailRankTwo_lessenPositive(uint32_t indexLineCli
     editor.cursor.line = editor.cursor.detailSelection.lessen_line;
     editor.cursor.column = editor.cursor.detailSelection.lessen_column;
     editor.cursor.columnVisual = editor.cursor.detailSelection.lessen_columnVisual;
+
+    CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, getPositionIndex_cursor());
+    CharacterKind goalCharacterKind = leftCharacterKind;
+
+    // 
+    {
+        editor.cursor.detailSelection.lessen_position = positionIndexClicked;
+        editor.cursor.detailSelection.lessen_line = indexLineClicked;
+        editor.cursor.detailSelection.lessen_column = indexColumnClicked;
+        editor.cursor.detailSelection.lessen_columnVisual = indexColumnClickedVisual;
+
+        while (editor.cursor.detailSelection.lessen_column > 0) {
+            editor.cursor.detailSelection.lessen_position--;
+            editor.cursor.detailSelection.lessen_column--;
+            editor.cursor.detailSelection.lessen_columnVisual--;
+
+            CharacterKind leftCharacterKind = getCharacterPrevious_KIND(editor.cursor.detailSelection.lessen_column, editor.cursor.detailSelection.lessen_position);
+            if (leftCharacterKind != goalCharacterKind) {
+                break;
+            }
+        }
+    }
 }
 
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
