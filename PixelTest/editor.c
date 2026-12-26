@@ -2176,6 +2176,14 @@ void editorLButtonDown_detailRankTwo(bool shiftKey, int indexLineClicked, int in
     //
     // Other than the origin case, the INTRA bounds... maybe you only need one INTRA actually.
     // Because the other intra is the other origin.
+    //
+    // It's cause I'm trying to return early if the cursor is within the current selection,
+    // and not at a point that would lessen it.
+    //
+    // I think you only can ever:
+    // when you further, you go in reverse to find the position index that lessens.
+    // Because you might have this large movement in the cursor where you didn't capture some "linear" sequence of events.
+    // So you can't just remember the previous "positive" position index.
 
     editor.cursor.detailSelection.INTRAlargeBound = editor.cursor.detailSelection.small_origin_position;
     editor.cursor.detailSelection.INTRAlargeBound_line = editor.cursor.detailSelection.small_origin_line;
