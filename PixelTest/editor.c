@@ -2464,7 +2464,8 @@ void editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(uint32_t in
 
     editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Origin;
 
-    // lessen positive is bugged?
+    // TODO: both of the lessen are bugged I think. They're not correctly determining the lessen...
+    // ...I might be done though for today.
 }
 
 void editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
