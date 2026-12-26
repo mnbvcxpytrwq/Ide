@@ -164,6 +164,11 @@ typedef struct LineSpan {
     uint32_t end;
 } LineSpan; // Or LineBounds / LineRange
 
+typedef struct getIndexFromX_Result {
+    uint32_t column;
+    uint32_t columnVisual;
+} getIndexFromX_Result;
+
 // 1. Define the function pointer type matching new_decodeLineTokens
 typedef void (*DecodeLineTokensFn)(
     int new_lowerBound,
@@ -175,7 +180,7 @@ typedef void (*DecodeLineTokensFn)(
 
 typedef enum Ascii {
     Ascii_None = 0,
-    Ascii_Tab = 9,
+    Ascii_Tab = 9
 } Ascii;
 
 typedef void (*VoidCallbackFn)(void);

@@ -1925,6 +1925,31 @@ LRESULT editorMouseWheel(WPARAM wParam) {
     return 0;
 }
 
+getIndexFromX_Result ret_getIndexFromColumn_RESET(uint32_t targetColumn, uint32_t lineStart, uint32_t lineEnd) {
+    uint32_t indexColumn = 0;
+    uint32_t visualColumns = 0;
+    uint32_t positionIndex = lineStart;
+
+    while (positionIndex < lineEnd) {
+        int charLength = 1;
+
+        if (editor.text[positionIndex] == Ascii_Tab) {
+            charLength = 4 - (visualColumns % 4);
+        }
+
+        // If the click is before the midpoint of this character/tab, target this index
+        if (targetColumn == indexColumn) {
+            return (getIndexFromX_Result){ .column = indexColumn, .columnVisual = visualColumns };
+        }
+
+        visualColumns += charLength;
+        positionIndex++;
+        indexColumn++;
+    }
+
+    return (getIndexFromX_Result){ .column = indexColumn, .columnVisual = visualColumns };
+}
+
 LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     FINALIZE_EDIT_IF_PENDING();
     if (cursor_hasSelection() && !shiftKey) {
@@ -1946,8 +1971,19 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
         if (editor.cursor.column > 0) {
+            bool visualCorruption = false;
             editor.cursor.column--;
-            editor.cursor.columnVisual--;
+            if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
+                visualCorruption = true;
+            }
+            else {
+                editor.cursor.columnVisual--;
+            }
+            if (visualCorruption) {
+                LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+                getIndexFromX_Result result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
+                editor.cursor.columnVisual = result.columnVisual;
+            }
             editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }
