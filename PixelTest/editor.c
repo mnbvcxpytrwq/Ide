@@ -35,7 +35,7 @@ static inline bool cursor_hasSelection() {
 
 /// @brief avoid frequent invocations of this because it loops over the overlays and clears them all.
 static inline void cursor_CLEAR_Selection() {
-    editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
+    editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
     editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
     editor.cursor.selectionAnchor = getPositionIndex_cursor();
 
@@ -51,14 +51,14 @@ static inline void cursor_CLEAR_Selection() {
 static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
         if (!cursor_hasSelection()) {
-            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
+            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
             editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
             editor.cursor.selectionAnchor = getPositionIndex_cursor();
         }
     }
     else {
         if (cursor_hasSelection()) {
-            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column; // Not needed cause cursor_hasSelection() will return false?
+            editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual; // Not needed cause cursor_hasSelection() will return false?
             editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
             editor.cursor.selectionAnchor = getPositionIndex_cursor();
 
@@ -74,7 +74,7 @@ static inline void preKeyboardMovementSelectionLogic(bool shiftKey) {
  */
 static inline void postKeyboardMovementSelectionLogic(bool shiftKey) {
     if (shiftKey) {
-        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
+        editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
         editor.cursor.selectionIndexLineEnd = editor.cursor.line;
         editor.cursor.selectionEnd = getPositionIndex_cursor();
         int ringBufferIndex = toRingBufferIndex(editor.cursor.line);
@@ -1952,13 +1952,13 @@ void editorLButtonDown(HWND hwnd, UINT msg, bool shiftKey) {
             //editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             if (shiftKey) {
                 editor.cursor.selectionEnd = getPositionIndex_cursor();
-                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
+                editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
                 editor.cursor.selectionIndexLineEnd = editor.cursor.line;
                 cursor_FORCE_DECODE_Selection();
             }
             else {
                 editor.cursor.selectionAnchor = getPositionIndex_cursor();
-                editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.column;
+                editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.columnVisual;
                 editor.cursor.selectionIndexLineAnchor = editor.cursor.line;
                 cursor_CLEAR_Selection();
             }
@@ -2046,7 +2046,7 @@ void editorMouseMove_activeId(void) {
     //editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
 
     editor.cursor.selectionEnd = getPositionIndex_cursor();
-    editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.column;
+    editor.cursor.selectionIndexColumnVisualEnd = editor.cursor.columnVisual;
     editor.cursor.selectionIndexLineEnd = editor.cursor.line;
     cursor_FORCE_DECODE_Selection();
 
