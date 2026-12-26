@@ -86,7 +86,14 @@ typedef enum DetailRank2 {
 
 typedef struct DetailSelection {
     uint32_t smallPosition;
+    uint32_t small_line;
+    uint32_t small_column;
+    uint32_t small_columnVisual;
+
     uint32_t largePosition;
+    uint32_t large_line;
+    uint32_t large_column;
+    uint32_t large_columnVisual;
 
     uint32_t INTRAsmallBound;
     uint32_t INTRAsmallBound_line;
@@ -135,13 +142,12 @@ typedef struct EditorCursor {
     uint8_t* insert;
     size_t insertCount;
     size_t insertCapacity;
-
-    uint32_t selectionAnchor;
-    uint32_t selectionEnd;
-    uint32_t selectionIndexLineAnchor;
-    uint32_t selectionIndexLineEnd;
-    uint32_t selectionIndexColumnVisualAnchor;
-    uint32_t selectionIndexColumnVisualEnd;
+    
+    uint32_t anchorPosition;
+    uint32_t anchorLine;
+    uint32_t anchorColumn;
+    uint32_t anchorColumnVisual;
+    bool hasSelection;
 
     DetailSelection detailSelection;
 } EditorCursor;
