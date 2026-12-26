@@ -2315,10 +2315,28 @@ void editorMouseMove_activeId_detailRankOne(uint32_t indexLine, uint32_t indexCo
     mark_dirty(DirtyKind_Status, ui.layout.footer.area);
 }
 
-void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
-    if (editor.cursor.selectionAnchor < editor.cursor.selectionEnd) {
+void editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2 incomingDetailRank2) {
+    if (incomingDetailRank2 == DetailRank2_Negative && editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
         editor.cursor.selectionAnchor = editor.cursor.detailSelection.largePosition;
         editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.largeColumnVisual;
+    }
+    else if (incomingDetailRank2 == DetailRank2_Positive && editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Negative) {
+        // 'DetailRank2_Maintenance' isn't an issue here, thus the if statement checks for previous negative specifically.
+        editor.cursor.selectionAnchor = editor.cursor.detailSelection.smallPosition;
+        editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.smallColumnVisual;
+    }
+    else if (incomingDetailRank2 == DetailRank2_Maintenance && editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Negative) {
+        // 'DetailRank2_Positive' isn't an issue here, thus the if statement checks for previous negative specifically.
+        editor.cursor.selectionAnchor = editor.cursor.detailSelection.smallPosition;
+        editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.smallColumnVisual;
+    }
+
+    editor.cursor.detailSelection.previousDetailRank2 = incomingDetailRank2;
+}
+
+void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
+        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
     }
 
     editor.cursor.line = indexLineClicked;
@@ -2357,9 +2375,8 @@ void editorMouseMove_activeId_detailRankTwo_furtherNegative(uint32_t indexLineCl
 }
 
 void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
-    if (editor.cursor.selectionAnchor > editor.cursor.selectionEnd) {
-        editor.cursor.selectionAnchor = editor.cursor.detailSelection.smallPosition;
-        editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.smallColumnVisual;
+    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
+        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
     }
 
     editor.cursor.line = indexLineClicked;
@@ -2407,14 +2424,22 @@ void editorMouseMove_activeId_detailRankTwo_furtherPositive(uint32_t indexLineCl
 }
 
 void editorMouseMove_activeId_detailRankTwo_lessNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
-    
+    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Negative) {
+        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Negative);
+    }
 }
 
 void editorMouseMove_activeId_detailRankTwo_lessPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
-
+    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Positive) {
+        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Positive);
+    }
 }
 
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t nextPositionIndex) {
+    if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Maintenance) {
+        editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Maintenance);
+    }
+
     if (editor.cursor.selectionAnchor > editor.cursor.selectionEnd) {
         editor.cursor.selectionAnchor = editor.cursor.detailSelection.smallPosition;
         editor.cursor.selectionIndexColumnVisualAnchor = editor.cursor.detailSelection.smallColumnVisual;

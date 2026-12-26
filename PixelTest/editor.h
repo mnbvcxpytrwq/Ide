@@ -78,6 +78,12 @@ typedef struct EditLine {
     CachedLine* line;
 } EditLine;
 
+typedef enum DetailRank2 {
+    DetailRank2_Negative = 1,
+    DetailRank2_Positive = 1,
+    DetailRank2_Maintenance = 1
+} DetailRank2;
+
 typedef struct DetailSelection {
     uint32_t smallPosition;
     uint32_t largePosition;
@@ -91,6 +97,18 @@ typedef struct DetailSelection {
     uint32_t INTRAlargeBound_line;
     uint32_t INTRAlargeBound_column;
     uint32_t INTRAlargeBound_columnVisual;
+
+    uint32_t small_origin_position;
+    uint32_t small_origin_line;
+    uint32_t small_origin_column;
+    uint32_t small_origin_columnVisual;
+    
+    uint32_t large_origin_position;
+    uint32_t large_origin_line;
+    uint32_t large_origin_column;
+    uint32_t large_origin_columnVisual;
+
+    DetailRank2 previousDetailRank2;
 
     uint32_t previousEventLargePositionOfTheEventCursor;
     uint32_t smallColumnVisual;
