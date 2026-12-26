@@ -2463,6 +2463,19 @@ void editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(uint32_t in
     editor.cursor.detailSelection.previousDetailRank2 = DetailRank2_Maintenance_Origin;
 }
 
+void editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
+    
+}
+
+/// @brief This function does nothing, but 'editorMouseMove_activeId_detailRankTwo_swapFromOriginToNegative' is necessary and this function just keeps the pattern.
+void editorMouseMove_activeId_detailRankTwo_swapFromOriginToPositive(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
+    
+}
+
+void editorMouseMove_activeId_detailRankTwo_swapFromOriginToNegative(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
+    
+}
+
 void editorMouseMove_activeId_detailRankTwo_maintenance(uint32_t indexLineClicked, uint32_t indexColumnClicked, uint32_t indexColumnClickedVisual, uint32_t positionIndexClicked, uint32_t currentPositionIndex) {
     //if (editor.cursor.detailSelection.previousDetailRank2 != DetailRank2_Maintenance) {
     //    editorMouseMove_activeId_detailRankTwo_VALIDATE_DetailRank2Enum(DetailRank2_Maintenance);
@@ -2487,25 +2500,52 @@ void editorMouseMove_activeId_detailRankTwo(uint32_t indexLineClicked, uint32_t 
     uint32_t positionIndexClicked = getPositionIndex_overload(indexLineClicked, indexColumnClicked);
 
     if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Maintenance_Origin) {
-        // During 'DetailRank2_Maintenance_Origin' the large position is the cursor.
+        // During 'DetailRank2_Maintenance_Origin'
+        // - large position is the cursor
+        // - small position is the anchor
         if (positionIndexClicked > currentPositionIndex) {
+            editorMouseMove_activeId_detailRankTwo_swapFromOriginToPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
             editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+        else if (positionIndexClicked < editor.cursor.anchorPosition) {
+            editorMouseMove_activeId_detailRankTwo_swapFromOriginToNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+            editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
     }
     else if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Positive) {
-        // During 'DetailRank2_Positive' the large position is the cursor.
+        // During 'DetailRank2_Positive':
+        // - large position is the cursor
+        // - small position is the anchor
         if (positionIndexClicked > currentPositionIndex) {
             editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
         else if (positionIndexClicked <= editor.cursor.detailSelection.small_origin_position) {
-            // mass swap from positive to negative
+            editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+            editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
         else if (positionIndexClicked <= editor.cursor.detailSelection.large_origin_position) {
-            // swap from positive to origin
             editorMouseMove_activeId_detailRankTwo_swapFromPositiveToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
         else if (positionIndexClicked <= editor.cursor.detailSelection.lessen_position) {
             editorMouseMove_activeId_detailRankTwo_lessenPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+    }
+    else if (editor.cursor.detailSelection.previousDetailRank2 == DetailRank2_Negative) {
+        // During 'DetailRank2_Negative':
+        // - large position is the anchor
+        // - small position is the cursor
+        if (positionIndexClicked < currentPositionIndex) {
+            editorMouseMove_activeId_detailRankTwo_furtherNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+        else if (positionIndexClicked >= editor.cursor.detailSelection.large_origin_position) {
+            editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+            editorMouseMove_activeId_detailRankTwo_furtherPositive(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+        else if (positionIndexClicked >= editor.cursor.detailSelection.small_origin_position) {
+            editorMouseMove_activeId_detailRankTwo_swapFromNegativeToOrigin(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
+        }
+        else if (positionIndexClicked >= editor.cursor.detailSelection.lessen_position) {
+            editorMouseMove_activeId_detailRankTwo_lessenNegative(indexLineClicked, indexColumnClicked, indexColumnClickedVisual, positionIndexClicked, currentPositionIndex);
         }
     }
 
