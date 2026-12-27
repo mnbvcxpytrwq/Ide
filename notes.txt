@@ -2950,6 +2950,39 @@ Would you like to add Name##_RemoveAt or Name##_InsertAt using memmove, or inclu
 
 
 
+>
+If I create a variable that is locally scoped to a function, and this variable is a value.
+
+If I return from that function a reference to the locally scoped value variable.
+
+What happens?
+
+
+
+
+<
+Returning a pointer (reference) to a locally scoped variable results in undefined behavior because the variable is destroyed the instant the function returns, leaving you with a dangling pointer.
+
+What actually happens in memory
+
+1. Inside the function: The local variable lives on the call stack inside that function's stack frame.
+2. On return &localVar;: The function hands back the memory address of that stack slot, and then immediately pops (releases) its stack frame.
+3. In the caller: That memory address now belongs to unused stack space.
+	• Immediately after: Reading *ptr might appear to work by pure luck because nothing has overwritten those stack bytes yet.
+	• Moments later: As soon as you call any other function (even printf), the new function's stack frame overwrites that exact memory with its own local variables or
+      return addresses—silently corrupting your data or crashing the program.
+
+Contrast with what you wrote earlier
+• Bad (List_N* return): List_N local = ...; return &local; → Returns the address of a dying stack slot (undefined behavior).
+• Good (List_N return): List_N local = ...; return local; → Copies the bytes of the value into the caller's stack frame before the local frame disappears (100% safe).
+
+Modern compiler behavior
+
+GCC and Clang will flag this immediately with -Wreturn-local-addr (warning: function returns address of local variable), and under -O2 optimization,
+compilers will often optimize the returned pointer straight to NULL (0) since reading it is undefined behavior.
+
+Would you like to look at the two ways to safely return a pointer when you actually need one (passing an out-parameter from the caller vs. allocating on the heap with malloc)?
+
 
 
 
