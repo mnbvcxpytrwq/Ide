@@ -37,6 +37,92 @@ static const uint8_t isIdentifierChar[256] = {
     1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
 };
 
+typedef struct ScopeUndoEntry
+{
+    int IdentifierHash;
+    bool ExistedBefore;
+    //SyntaxNode* PreviousNode; // Null if ExistedBefore is false
+} ScopeUndoEntry;
+
+typedef struct List_ScopeUndoEntry
+{
+    int aaa;
+} List_ScopeUndoEntry;
+
+typedef struct Dictionary_int_SyntaxNode {
+    int aaa;
+} Dictionary_int_SyntaxNode;
+
+typedef struct Scope {
+    int aaa;
+} Scope;
+
+typedef struct GlobalNode {
+    int aaa;
+} GlobalNode;
+
+typedef struct SyntaxNode {
+    int aaa;
+} SyntaxNode;
+
+typedef struct Dictionary_int_VariableDeclarationNode {
+    int aaa;
+} Dictionary_int_VariableDeclarationNode;
+
+typedef struct List_VariableDeclarationNode {
+    int aaa;
+} List_VariableDeclarationNode;
+
+//Stack<StructDeclarationNode> _classDeclarationContextStack = new();
+
+int _pos = 0;
+int _posOfPreviousNode = 0;
+
+// Stack<List<ScopeUndoEntry>> _undoStack = new();
+
+Dictionary_int_SyntaxNode* _environmentVariables;
+
+/// <summary>
+
+/// @brief
+/// These are not cleared between lex invocations, if you lex an identifier token then a number token you'll still have the hash of the identifier token in here.
+/// 
+/// Additionally if you lex a keyword you'll get the keyword's hash in this variable.
+/// Since you already have to track whether it was your Lex invocation that wrote to this the idea that a keyword writes to it
+/// feels sensible because blind reading of this is already known to be unreliable.
+int _identifierHash;
+
+/// @brief
+/// These are not cleared between lex invocations, if you lex an identifier token then a number token you'll still have the hash of the identifier token in here.
+/// 
+/// Additionally if you lex a keyword you'll get the keyword's hash in this variable.
+/// Since you already have to track whether it was your Lex invocation that wrote to this the idea that a keyword writes to it
+/// feels sensible because blind reading of this is already known to be unreliable.
+int _peekIdentifierHash;
+
+Scope* _globalScope;// => ref _globalNode.GetScope();
+
+GlobalNode* _globalNode;
+
+/// <summary>
+/// null! => the parse function is immediately constructed.
+/// </summary>
+SyntaxNode* _currentScopeProvider;
+Scope* _currentScope; //=> ref _currentScopeProvider.GetScope();
+
+/// <summary>
+/// Order matters thus <see cref="_pendingVariableDeclarationNodeList"/>
+/// </summary>
+Dictionary_int_VariableDeclarationNode _pendingVariableDeclarationNodeDictionary;// = new();
+
+/// <summary>
+/// Order of the pending variables matters (and all must be accounted for) thus this exists in addition to the <see cref="_pendingVariableDeclarationNodeDictionary"/>
+/// </summary>
+List_VariableDeclarationNode _pendingVariableDeclarationNodeList;// = new();
+
+bool _peekTokenExists;
+SyntaxToken _peekToken;
+
 SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
     size_t pos = *position;
     size_t tokenStartPos = pos;
@@ -57,7 +143,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
     const uint8_t* tokenPtr = &editor.text[tokenStartPos];
 
     uint8_t styleId = TokenColorKind_Identifier;
-    bool flagControlKeyword = false;
 
     SyntaxKind syntaxKind = SyntaxKind_IdentifierToken;
 
@@ -70,49 +155,43 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
             break;
         case 5863476: // if
             if (span_equals(tokenPtr, length, "if", 2)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_IfKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 193491852: // for
             if (span_equals(tokenPtr, length, "for", 3)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_ForKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 422601765: // return
             if (span_equals(tokenPtr, length, "return", 6)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_ReturnKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 482686839: // switch
             if (span_equals(tokenPtr, length, "switch", 6)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_SwitchKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 2090140897: // case
             if (span_equals(tokenPtr, length, "case", 4)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_CaseKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 2090224750: // else
             if (span_equals(tokenPtr, length, "else", 4)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_ElseKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
@@ -125,25 +204,22 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
             break;
         case 279132286: // while
             if (span_equals(tokenPtr, length, "while", 5)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_WhileKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 254582602: // break
             if (span_equals(tokenPtr, length, "break", 5)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_BreakKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
         case 1118763914: // continue
             if (span_equals(tokenPtr, length, "continue", 8)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_ContinueKeywordToken;
-                flagControlKeyword = true;
                 break;
             }
             break;
@@ -182,9 +258,8 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
             break;
         case 5863320U: // "do"
             if (span_equals(tokenPtr, length, "do", 2)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_DoKeywordToken;
-                flagControlKeyword = true;
             }
             break;
         case 4181547808U: // "double"
@@ -213,9 +288,8 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
             break;
         case 2090299934U: // "goto"
             if (span_equals(tokenPtr, length, "goto", 4)) {
-                styleId = TokenColorKind_Keyword;
+                styleId = TokenColorKind_KeywordControl;
                 syntaxKind = SyntaxKind_GotoKeywordToken;
-                flagControlKeyword = true;
             }
             break;
         case 80755812U: // "inline"
@@ -321,9 +395,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
 
     // Write the chosen styleId across the entire token in style
     if (length > 0) {
-        if (flagControlKeyword) {
-            styleId = TokenColorKind_KeywordControl;
-        }
         memset(&editor.style[tokenStartPos], styleId, length);
     }
 
@@ -332,61 +403,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
     
     return (SyntaxToken){ .syntaxKind = syntaxKind, .length = length, .positionIndex = tokenStartPos };
 }
-/*
-static const uint8_t isIdentifierStart[256] = {
-    // 0x00 - 0x1F (Control characters)
-    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-    // 0x20 - 0x2F (Space, !"#$%&'()*+,-./) -> '$' is 0x24
-    0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0,
-    // 0x30 - 0x3F ('0'-'9' are 0x30-0x39 -> 0 so numbers don't trigger identifiers)
-    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-    // 0x40 - 0x4F ('@', 'A'-'O')
-    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    // 0x50 - 0x5F ('P'-'Z', [\]^_) -> '_' is 0x5F
-    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,1,
-    // 0x60 - 0x6F ('`', 'a'-'o')
-    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    // 0x70 - 0x7F ('p'-'z', {|}~ DEL)
-    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,0,
-    // 0x80 - 0xFF (UTF-8 continuation/leading bytes)
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
-};
-
-static const SyntaxKind s_singleCharTokenKinds[256] = {
-    ['('] = OpenParenthesisToken,
-    [')'] = CloseParenthesisToken,
-    ['{'] = OpenBraceToken,
-    ['}'] = CloseBraceToken,
-    ['['] = OpenSquareToken,
-    [']'] = CloseSquareToken,
-    ['='] = EqualsToken,
-    [','] = CommaToken,
-    [';'] = SemicolonToken,
-    ['<'] = OpenAngleToken,
-    ['>'] = CloseAngleToken,
-    ['&'] = AmpersandToken,
-    ['.'] = PeriodToken,
-    ['|'] = PipeToken,
-    [':'] = ColonToken,
-    ['+'] = PlusToken,
-    ['-'] = MinusToken,
-    ['*'] = StarToken,
-    ['^'] = CaretToken,
-    ['%'] = PercentToken,
-    ['$'] = DollarSignToken,
-    ['#'] = PoundToken,
-    ['@'] = AtToken,
-    ['!'] = BangToken,
-};
-*/
 
 size_t _pos;
 
@@ -596,110 +612,42 @@ SyntaxToken Lex(void) {
     return (SyntaxToken){ .positionIndex = _pos, .syntaxKind = SyntaxKind_EndOfFileToken };
 }
 
-void Parse(void) {
-    /*
-    // TODO: Lexical scope might need to be set to null after the parse idk. It's gonna hold the global definitions.
-
-    _globalNode = new GlobalNode(0, 0);
-    OpenScope(_globalNode, 0);
-    _lexicalScope = new();
-
-    _syntaxHighlightByteList = new byte[_doc.Count];
-
-    _doc.HasBeenParsedAtLeastOnce = true;
-
-    while (_pos < _doc.Count)
+SyntaxToken PeekToken()
+{
+    if (_peekTokenExists)
     {
-        SyntaxToken token;
-        if (_peekTokenExists)
-        {
-            token = ConsumePeekToken();
-        }
-        else
-        {
-            token = NextToken();
-        }
-        switch (token.SyntaxKind)
-        {
-            case SyntaxKind.EndOfFileToken:
-                goto exitOuterWhileLoop;
-            case SyntaxKind.FunctionKeywordToken:
-                ParseFunctionDefinitionNode(default, false);
-                break;
-            case SyntaxKind.ClassKeywordToken:
-                ParseClassDefinitionNode();
-                break;
-            case SyntaxKind.ConstructorKeywordToken:
-                ParseConstructorDefinitionNode(token);
-                break;
-            case SyntaxKind.ImportKeywordToken:
-                ParseImportNode();
-                break;
-            case SyntaxKind.IdentifierToken:
-                if (_currentScope.Type == BodyKind.ClassBody &&
-                    PeekToken().SyntaxKind == SyntaxKind.OpenParenthesisToken)
-                {
-                    ParseFunctionDefinitionNode(token, true);
-                }
-                else
-                {
-                    ParseAssumedReference(token);
-                }
-                // TODO: 'this' keyword.
-                break;
-            case SyntaxKind.StringToken:
-                if (_seenLineEnd_flagForStringsAndComments)
-                {
-                }
-                break;
-            case SyntaxKind.CloseBraceToken:
-                var distanceFromPreviousNode = (_pos - 1/*tokenLength*//*) - _posOfPreviousNode;
-                if (_currentScope.AttemptEndScope(distanceFromPreviousNode, token.SyntaxKind) && _currentScope.ParentScopeProvider is not null)
-                {
-                    _posOfPreviousNode = (_pos - 1/*tokenLength*//*);
-                    CloseScope();
-                }
-                break;
-            case SyntaxKind.IfKeywordToken:
-                ParseIfStatement();
-                break;
-            case SyntaxKind.ElseKeywordToken:
-                // TODO: Don't just eat these without connecting the entire flow of the if/elseif/else
-                if (PeekToken().SyntaxKind == SyntaxKind.IfKeywordToken)
-                {
-                    // 'else if'
-                    ConsumePeekToken();
-                    ParseIfStatement();
-                    break;
-                }
-                // 'else' hit this
-                ParseElseStatement();
-                break;
-            case SyntaxKind.ForKeywordToken:
-                ParseForStatement();
-                break;
-            case SyntaxKind.OpenBraceToken:
-                ParseBlockNode(token);
-                break;
-            case SyntaxKind.LetKeywordToken:
-            case SyntaxKind.ConstKeywordToken:
-            case SyntaxKind.VarKeywordToken:
-                ParseVariableDeclaration(token);
-                break;
-            case SyntaxKind.ThisKeywordToken:
-                ParseThisKeyword(token);
-                break;
-            case SyntaxKind.WhitespaceToken:
-                break;
-        }
-        _previousPreviousTokenSyntaxKind = _previousTokenSyntaxKind;
-        _previousTokenSyntaxKind = token.SyntaxKind;
+        return _peekToken;
     }
+    _peekTokenExists = true; // This comes first so the Lexer knows to set the _peekIdentifierHash;
+    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
+    return _peekToken;
+}
 
-    exitOuterWhileLoop:
-    Program._activeParser = null;
-    return new JavaScriptCompilationUnit(_functionDefinitionStartPositionList, _globalNode, _lexicalScope);
-    */
+SyntaxToken ConsumePeekToken()
+{
+    _peekTokenExists = false;
+    _identifierHash = _peekIdentifierHash;
+    return _peekToken;
+}
+
+SyntaxToken NextToken()
+{
+    _peekTokenExists = false;
+    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
+    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
+    return _peekToken;
+}
+
+SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind)
+{
+    _peekTokenExists = false;
+    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
+    while ((_peekToken = Lex()).syntaxKind != syntaxKind)
+    {
+        if (_peekToken.syntaxKind == SyntaxKind_EndOfFileToken)
+            break;
+    }
+    return _peekToken;
 }
 
 void parse(void) {
@@ -757,4 +705,99 @@ void parse(void) {
         }
         previousToken = token;
     }
+}
+
+Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
+    return scopeProviderNode->scope;
+}
+
+void SetStart_ofScope(Scope* scope, uint32_t value) {
+    scope->start = value;
+}
+
+void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
+    Scope* scope = GetScope_fromProvider(scopeProviderNode);
+    uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
+    SetStart_ofScope(scope, distanceFromPreviousNode);
+    _posOfPreviousNode = (_pos - tokenLength);
+    scope.ParentScopeProvider = _currentScopeProvider;
+    scope.BodyList = new();
+    _currentScopeProvider = scopeProviderNode;
+
+    // Push a new bucket to track changes for this specific scope level
+    // TODO: This new list per scope isn't as bad as the dictionary was most importantly because the list is only a temporary object that isn't tied to the scope reference...
+    // ...but I would still probably want to get rid of this allocation long term...
+    // ...(i.e.: they both had an allocation but this new list won't clog up GC for the entire length of the Scope object's existence)...
+    // ...and I intend to keep the scope objects around so this is good.
+    if (scopeProviderNode != _globalNode)
+    {
+        _undoStack.Push((List_ScopeUndoEntry){0});
+    }
+}
+
+void CloseScope()
+{
+    if (_undoStack.Count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
+
+    if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
+    {
+        _classDeclarationContextStack.Pop();
+    }
+
+    if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
+    {
+        _currentScopeProvider = _currentScope.ParentScopeProvider;
+    }
+
+    // Pop the undo log for the scope we are leaving
+    ScopeUndoEntry* undoList = _undoStack.Pop();
+
+    // Roll back the changes in reverse order
+    for (int i = undoList.Count - 1; i >= 0; i--)
+    {
+        ScopeUndoEntry* entry = undoList[i];
+        if (entry.ExistedBefore)
+        {
+            // Restore the shadowed variable from the parent scope
+            _lexicalScope[entry.IdentifierHash] = entry.PreviousNode;
+        }
+        else
+        {
+            // It was a brand new variable local to this scope; remove it entirely
+            _lexicalScope.Remove(entry.IdentifierHash);
+        }
+    }
+}
+
+bool TryGetValue_fromEnvironmentVariables(int identifierHash, SyntaxNode** outSyntaxNode) {
+    (*outSyntaxNode) = &(SyntaxNode){0}; // TODO: leaks from the stack?
+}
+
+void DeclareVariable(int identifierHash, SyntaxNode* node)
+{
+    // 1. Record the current state before we overwrite/shadow anything
+    ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
+
+    SyntaxNode* oldNode;
+
+    if (TryGetValue_fromEnvironmentVariables(identifierHash, &oldNode))
+    {
+        entry.ExistedBefore = true;
+        entry.PreviousNode = oldNode; // Capture the shadowed node
+    }
+    else
+    {
+        entry.ExistedBefore = false;
+    }
+
+    // Log this change to the current scope's undo list
+    if (_undoStack.Count > 0)
+    {
+        _undoStack.Peek().Add(entry);
+    }
+
+    // 2. Perform the actual declaration/shadowing
+    _lexicalScope[identifierHash] = node;
+
+    _currentScope.CountOfChildrenThatAreDefinitions++;
 }
