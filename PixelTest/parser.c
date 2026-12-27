@@ -727,17 +727,17 @@ typedef struct List_ScopeUndoEntry {
     ScopeUndoEntry* items;
 } List_ScopeUndoEntry;
 
-void List_ScopeUndoEntry_add(ScopeUndoEntry scopeUndoEntry) {
-    if (_undoStack.count == _undoStack.capacity) {
-        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
-        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
+    if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
+        uint32_t new_cap = (list_ScopeUndoEntry->capacity == 0) ? 8 : (list_ScopeUndoEntry->capacity * 2);
+        ScopeUndoEntry* new_items = realloc(list_ScopeUndoEntry->items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
         if (new_items == NULL) {
             FATAL();
         }
-        _undoStack.capacity = new_cap;
+        list_ScopeUndoEntry->capacity = new_cap;
     }
 
-    _undoStack.items[_undoStack.count] = scopeUndoEntry;
+    list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
 }
 
 typedef struct Stack_List_ScopeUndoEntry {
@@ -825,18 +825,24 @@ void CloseScope()
     List_ScopeUndoEntry undoList = Stack_List_ScopeUndoEntry_pop();
 
     // Roll back the changes in reverse order
-    for (int i = undoList.Count - 1; i >= 0; i--)
+    for (int i = undoList.count - 1; i >= 0; i--)
     {
-        ScopeUndoEntry* entry = undoList[i];
-        if (entry.ExistedBefore)
+        ScopeUndoEntry* entry = &undoList.items[i];
+        // TODO: make a decision 'free(entry->PreviousNode);'
+        //entry.
+        if (entry->ExistedBefore)
         {
             // Restore the shadowed variable from the parent scope
-            _lexicalScope[entry.IdentifierHash] = entry.PreviousNode;
+            
+            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, entry->PreviousNode);
+            //_environmentVariables[entry->IdentifierHash] = entry->PreviousNode;
         }
         else
         {
-            // It was a brand new variable local to this scope; remove it entirely
-            _lexicalScope.Remove(entry.IdentifierHash);
+            // TODO: This without question causes holes in the _environmentVariables memory.
+            // TODO: make a decision 'free(...);' the node that is already there
+            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, NULL);
+            //_lexicalScope.Remove(entry.IdentifierHash);
         }
     }
 }
