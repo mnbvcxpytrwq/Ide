@@ -767,9 +767,9 @@ void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
     _undoStack.count++;
 }
 
-List_ScopeUndoEntry Stack_List_ScopeUndoEntry_peek() {
+List_ScopeUndoEntry* Stack_List_ScopeUndoEntry_peek() {
     if (_undoStack.count > 0) {
-        return _undoStack.items[_undoStack.count - 1];
+        return &_undoStack.items[_undoStack.count - 1];
     }
     FATAL();
 }
@@ -875,8 +875,8 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
     // Log this change to the current scope's undo list
     if (_undoStack.count > 0)
     {
-        List_ScopeUndoEntry list_scopeUndoEntry = Stack_List_ScopeUndoEntry_peek();
-        List_ScopeUndoEntry_add(&list_scopeUndoEntry, entry);
+        //List_ScopeUndoEntry* list_scopeUndoEntry = Stack_List_ScopeUndoEntry_peek();
+        List_ScopeUndoEntry_add(Stack_List_ScopeUndoEntry_peek(), entry);
     }
 //
     //// 2. Perform the actual declaration/shadowing
@@ -964,6 +964,8 @@ void parse(void) {
         memset(editor.style, 0, editor.textCount);
     }
     editor.styleCount = editor.textCount;
+
+    OpenScope(0);
 
     SyntaxToken previousToken = (SyntaxToken){0};
 
