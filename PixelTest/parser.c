@@ -779,7 +779,7 @@ List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
         List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
         _undoStack.items[_undoStack.count - 1].count = 0;
         _undoStack.items[_undoStack.count - 1].capacity = 0;
-        free(_undoStack.items[_undoStack.count - 1].items);
+        //free(_undoStack.items[_undoStack.count - 1].items);
         _undoStack.items[_undoStack.count - 1].items = NULL;
 
         _undoStack.count--;
