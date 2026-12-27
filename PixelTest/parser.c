@@ -37,8 +37,7 @@ static const uint8_t isIdentifierChar[256] = {
     1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
 };
 
-typedef struct ScopeUndoEntry
-{
+typedef struct ScopeUndoEntry {
     int IdentifierHash;
     bool ExistedBefore;
     /// @brief Null if ExistedBefore is false
@@ -72,6 +71,27 @@ List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
 }
 
 List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
+
+// reference vs pointer
+// I'm gonna say reference is a "pointer" to a pointer.
+// and that a "pointer" is a "pointer" to a value.
+//
+// This mimics garbage collected languages because
+// a reference is essentially a "managed pointer".
+// So that when the GC compacts the heap it can update the references to point to the correct address in memory.
+// 
+// And updating the reference is the goal of this function, when reallocating the list.
+
+List_N_Add(List_N** listReference) {
+
+    if (list->count == list->capacity) {
+
+    }
+}
+
+typedef struct Stack_N {
+    int aaa;
+} Stack_N;
 
 //typedef struct List_ScopeUndoEntry {
 //    int count;
