@@ -3452,9 +3452,8 @@ right when you need to add to the top list, or index _undoStack.items[_undoStack
 
 Would you like to look at reusing/pooling the inner items allocations instead of freeing and reallocating a new List_ScopeUndoEntry on every scope entry and exit?
 
-
-
-
+TODO: goto definition starts at position 0 and then walks the tree until it finds the definition or something I can't remember...
+...but the C# app does it so just replicate that
 
 
 
