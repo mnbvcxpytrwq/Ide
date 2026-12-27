@@ -104,6 +104,15 @@ LRESULT WindowProc_SIZE(LPARAM lParam) {
 }
 
 LRESULT WindowProc_KEYDOWN(WPARAM wParam) {
+
+    // Google AI:
+    // Key repeat on hold: If the user holds F12 down, Windows sends repeated WM_KEYDOWN messages with bit 30 of lParam set to 1. If you only want F12 to fire once per physical press, guard it with:
+    // ...
+    // if ((lParam & (1 << 30)) == 0) {
+    //     editor_goto_definition();
+    // }
+    // ...
+
     bool ctrl  = (GetKeyState(VK_CONTROL) & 0x8000) != 0;
     bool shift = (GetKeyState(VK_SHIFT)   & 0x8000) != 0;
 

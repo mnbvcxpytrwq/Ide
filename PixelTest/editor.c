@@ -2962,6 +2962,10 @@ void editorSaveFile(const char *path) {
     //return true;
 }
 
+void editor_goto_definition() {
+    printf("editor_goto_definition\n");
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
     switch (wParam)
     {
@@ -2990,6 +2994,10 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
         case VK_TAB:
             edi_editEvent_tab(ctrl);
             return 0;
+        case VK_F12: {
+            editor_goto_definition();
+            return 0;
+        }
     }
 }
 
