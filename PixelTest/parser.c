@@ -49,6 +49,8 @@ typedef struct ScopeUndoEntry
 //
 //};
 
+// If I don't do a List_Reference then I can avoid overhead of walking references foreach node.
+
 typedef struct List_N {
     int count;
     int capacity;
