@@ -750,10 +750,10 @@ typedef struct Stack_List_ScopeUndoEntry {
 
 Stack_List_ScopeUndoEntry _undoStack = {0};
 
-void Stack_List_ScopeUndoEntry_push(ScopeUndoEntry scopeUndoEntry) {
+void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
     if (_undoStack.count == _undoStack.capacity) {
         uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
-        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
         if (new_items == NULL) {
             FATAL();
         }
@@ -770,42 +770,59 @@ List_ScopeUndoEntry Stack_List_ScopeUndoEntry_peek() {
     FATAL();
 }
 
-void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
-    Scope* scope = GetScope_fromProvider(scopeProviderNode);
+List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
+    if (_undoStack.count > 0) {
+        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
+        _undoStack.items[_undoStack.count - 1].count = 0;
+        _undoStack.items[_undoStack.count - 1].capacity = 0;
+        free(_undoStack.items[_undoStack.count - 1].items);
+        _undoStack.items[_undoStack.count - 1].items = NULL;
+
+        return entry;
+    }
+    FATAL();
+}
+
+void OpenScope(/*SyntaxNode* scopeProviderNode, */int tokenLength) {
+    //Scope* scope = GetScope_fromProvider(scopeProviderNode);
     uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
-    SetStart_ofScope(scope, distanceFromPreviousNode);
+    //SetStart_ofScope(scope, distanceFromPreviousNode);
     _posOfPreviousNode = (_pos - tokenLength);
-    scope.ParentScopeProvider = _currentScopeProvider;
-    scope.BodyList = new();
-    _currentScopeProvider = scopeProviderNode;
+    //scope.ParentScopeProvider = _currentScopeProvider;
+    //scope.BodyList = new();
+    //_currentScopeProvider = scopeProviderNode;
 
     // Push a new bucket to track changes for this specific scope level
     // TODO: This new list per scope isn't as bad as the dictionary was most importantly because the list is only a temporary object that isn't tied to the scope reference...
     // ...but I would still probably want to get rid of this allocation long term...
     // ...(i.e.: they both had an allocation but this new list won't clog up GC for the entire length of the Scope object's existence)...
     // ...and I intend to keep the scope objects around so this is good.
-    if (scopeProviderNode != _globalNode)
-    {
-        _undoStack.Push((List_ScopeUndoEntry){0});
-    }
+    //if (scopeProviderNode != _globalNode)
+    //{
+    //    _undoStack.Push((List_ScopeUndoEntry){0});
+    //}
+
+    // I'm just not gonna invoke this when opening the global scope then (for now).
+    //
+    Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
 }
 
 void CloseScope()
 {
-    if (_undoStack.Count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
+    if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
 
-    if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
-    {
-        _classDeclarationContextStack.Pop();
-    }
+    //if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
+    //{
+    //    _classDeclarationContextStack.Pop();
+    //}
 
-    if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
-    {
-        _currentScopeProvider = _currentScope.ParentScopeProvider;
-    }
+    //if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
+    //{
+    //    _currentScopeProvider = _currentScope.ParentScopeProvider;
+    //}
 
     // Pop the undo log for the scope we are leaving
-    ScopeUndoEntry* undoList = _undoStack.Pop();
+    List_ScopeUndoEntry undoList = Stack_List_ScopeUndoEntry_pop();
 
     // Roll back the changes in reverse order
     for (int i = undoList.Count - 1; i >= 0; i--)
