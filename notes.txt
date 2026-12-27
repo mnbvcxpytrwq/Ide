@@ -2474,11 +2474,86 @@ If you share your List_N struct definition, I can check if a type-safe C macro a
 
 
 
+>
+Why did you add const to the 'void* item' argument?
 
 
 
 
+<
+Adding const (const void* item) is a C contract stating that List_N_Add will only read from item and will not modify the caller's original data.
 
+It provides two practical benefits:
+1. Allows passing const data: If you ever call List_N_Add(&list, &myReadOnlyToken) where myReadOnlyToken is const, C will throw a compiler warning/error unless the parameter is const void*.
+2. Compiler safety & clarity: It tells both the compiler and anyone reading the function signature that item is strictly an input parameter, catching accidental writes to *item at compile time.
+
+You don't strictly have to use it—void* item will compile fine as long as you never pass a const pointer into it—so it's purely a defensive best practice.
+
+Would you like to see how to implement the matching List_N_Get function using const, or how to handle passing literals/rvalues directly into List_N_Add?
+
+
+
+
+>
+What do you think of the TODO comment in this code snippet?
+
+```c
+List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
+    void* items = malloc(sizeofN * initialCapacity);
+    if (items == NULL) {
+        FATAL(); // Could not allocate the memory asked for
+    }
+
+    // TODO: This might have to be a malloc though. In my mind this "leaks the stackframe" is that legal?...
+    // ...oh wait it doesn't "leak the stackframe" because it isn't a pointer.
+    // It is a value, and each byte that represents the "value" is being copied to a space in the invoker's stackframe.
+    return (List_N){
+        .count = 0,
+        .capacity = initialCapacity,
+        .items = items,
+        .sizeofN = sizeofN };
+}
+```
+
+
+
+
+<
+Your second realization in the TODO comment is spot-on. Returning a List_N struct by value in C is completely legal, safe, and does not leak or reference a destroyed stack frame.
+
+Why it works
+• Value copy, not a pointer: You are returning a List_N struct by value, not a List_N* pointer to a local variable.
+• Caller's stack frame: In the x64 calling convention on Windows, the caller allocates space in its own stack frame (or registers, if small enough)
+  and passes a hidden pointer to List_N_ctor, which writes the struct directly into the caller's memory—meaning zero extra copies happen anyway.
+• Heap pointer stays valid: The items pointer inside the struct points to heap memory (malloc), so copying the pointer value into the returned struct keeps that heap allocation intact.
+
+
+Two things to watch out for
+1. Remove the TODO: The comment is resolved, so you can delete it.
+2. initialCapacity <= 0 edge case: Passing 0 to malloc(0) is implementation-defined in C—it may return NULL (triggering your FATAL() check even when you aren't out of memory)
+   or a valid zero-byte pointer. If you ever want lazy initialization with 0 capacity, guard it like this:
+```c
+List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
+    void* items = NULL;
+    if (initialCapacity > 0) {
+        items = malloc(sizeofN * initialCapacity);
+        if (items == NULL) {
+            FATAL();
+        }
+    }
+
+    return (List_N){
+        .count = 0,
+        .capacity = initialCapacity,
+        .items = items,
+        .sizeofN = sizeofN
+    };
+}
+```
+
+If you'd like, we can look at:
+- Destructor cleanup (List_N_dtor) to pair with List_N_ctor
+- Passing List_N* out-parameters vs. returning by value across the rest of your codebase
 
 
 
