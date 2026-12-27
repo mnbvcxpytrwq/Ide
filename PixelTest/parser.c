@@ -766,8 +766,7 @@ static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, uint32_t hash) {
     return NULL;
 }
 
-void DeclareVariable(int identifierHash, SyntaxNode* node)
-{
+void DeclareVariable(int identifierHash, SyntaxNode* node) {
 
 
     /*// 1. Record the current state before we overwrite/shadow anything
@@ -799,6 +798,11 @@ void DeclareVariable(int identifierHash, SyntaxNode* node)
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
     EnvVarList_Set(&_environmentVariables, currentTokenHash, &(SyntaxNode){ .identifierHash=currentTokenHash, .position=_pos, .syntaxKind=SyntaxKind_VariableDeclarationNode });
+}
+
+void parseReference() {
+    SyntaxNode* node = EnvVarList_Get(&_environmentVariables, _identifierHash);
+    int aaa = 2;
 }
 
 bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind) {
@@ -855,7 +859,13 @@ void parse(void) {
     SyntaxToken token = (SyntaxToken){0};
     while (token.syntaxKind != SyntaxKind_EndOfFileToken) {
         while (true) {
-            token = Lex();
+            if (_peekTokenExists) {
+                token = ConsumePeekToken();
+            }
+            else {
+                token = Lex();
+            }
+
             if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
                 continue;
             }
@@ -892,6 +902,9 @@ void parse(void) {
             case SyntaxKind_IdentifierToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
                     parseVariableDeclaration(token, previousToken, _identifierHash);
+                }
+                else if (PeekToken().syntaxKind != SyntaxKind_IdentifierToken) {
+                    parseReference();
                 }
                 break;
         }
