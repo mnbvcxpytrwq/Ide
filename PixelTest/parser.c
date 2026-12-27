@@ -803,7 +803,9 @@ void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToke
     syntaxNode->position = _pos;
     syntaxNode->syntaxKind = SyntaxKind_VariableDeclarationNode;
 
-    EnvVarList_Set(&_environmentVariables, currentTokenHash, &(SyntaxNode){ .identifierHash=currentTokenHash, .position=_pos, .syntaxKind=SyntaxKind_VariableDeclarationNode });
+    // It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
+    // Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
+    EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
 }
 
 void parseReference() {
