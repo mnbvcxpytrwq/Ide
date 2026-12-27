@@ -2975,7 +2975,18 @@ void editor_goto_definition() {
     int hash = parser_calc_DJB2_arbitrary_span(editor.text, editor.cursor.anchorPosition, cursorPosition);
     SyntaxNode* node = PUBLIC_EnvVarList_Get(hash);
 
+    getLineAndColumnIndices_RESULT lineAndColumnIndices = getLineAndColumnIndices(node->position);
+
+    cursor_CLEAR_Selection();
+    editor.cursor.line = lineAndColumnIndices.line;
+    editor.cursor.column = lineAndColumnIndices.column;
     
+    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+
+    getIndexFromX_Result getIndexFromX_Result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
+
+    editor.cursor.columnVisual = getIndexFromX_Result.columnVisual;
+    mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
 
     int aaa = 2;
     
