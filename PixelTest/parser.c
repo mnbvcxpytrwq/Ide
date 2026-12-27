@@ -82,10 +82,19 @@ List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
 // 
 // And updating the reference is the goal of this function, when reallocating the list.
 
-List_N_Add(List_N** listReference) {
+List_N_Add(List_N** listRef) {
 
-    if (list->count == list->capacity) {
+    List_N* listPtr = *listRef;
 
+    if (listPtr->count == listPtr->capacity) {
+        // I think (*listRef) works because you haven't stored it in a local variable.
+        // It looks similar to 'List_N* listPtr = *listRef'
+        // but if I say 'listPtr = ...' then the invoker's pointer to their List_N wouldn't have updated.
+        //
+        // Because listPtr stores a copy of what '(*listRef)' returns.
+        // Versus directly using '(*listRef)' which is the direct source.
+        //
+        (*listRef) ;
     }
 }
 
