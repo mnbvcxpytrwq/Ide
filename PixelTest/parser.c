@@ -757,7 +757,7 @@ static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNod
 }
 
 // Called on F12 after finding the reference node under the cursor
-static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, uint32_t hash) {
+static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash) {
     for (uint32_t i = 0; i < map->count; i++) {
         if (map->items[i].hash == hash) {
             return map->items[i].node;
@@ -797,6 +797,12 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
 }
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
+    // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
+    SyntaxNode* syntaxNode = malloc(sizeof(SyntaxNode));
+    syntaxNode->identifierHash = currentTokenHash;
+    syntaxNode->position = _pos;
+    syntaxNode->syntaxKind = SyntaxKind_VariableDeclarationNode;
+
     EnvVarList_Set(&_environmentVariables, currentTokenHash, &(SyntaxNode){ .identifierHash=currentTokenHash, .position=_pos, .syntaxKind=SyntaxKind_VariableDeclarationNode });
 }
 
@@ -903,7 +909,7 @@ void parse(void) {
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
                     parseVariableDeclaration(token, previousToken, _identifierHash);
                 }
-                else if (PeekToken().syntaxKind != SyntaxKind_IdentifierToken) {
+                else {
                     parseReference();
                 }
                 break;
