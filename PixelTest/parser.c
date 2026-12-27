@@ -807,8 +807,7 @@ void OpenScope(/*SyntaxNode* scopeProviderNode, */int tokenLength) {
     Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
 }
 
-void CloseScope()
-{
+void CloseScope() {
     if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
 
     //if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
@@ -878,7 +877,7 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
 //
     //// 2. Perform the actual declaration/shadowing
     //_lexicalScope[identifierHash] = node;
-    EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, node);
+    EnvVarList_Set(&_environmentVariables, entry.IdentifierHash, node);
 //
     //_currentScope.CountOfChildrenThatAreDefinitions++;
 }
@@ -890,9 +889,11 @@ void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToke
     syntaxNode->position = _pos;
     syntaxNode->syntaxKind = SyntaxKind_VariableDeclarationNode;
 
-    // It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
-    // Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
-    EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
+    DeclareVariable(currentTokenHash, syntaxNode);
+
+    //// It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
+    //// Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
+    //EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
 }
 
 SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash) {
