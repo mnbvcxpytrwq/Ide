@@ -37,12 +37,12 @@ static const uint8_t isIdentifierChar[256] = {
     1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
 };
 
-typedef struct ScopeUndoEntry {
-    int IdentifierHash;
-    bool ExistedBefore;
-    /// @brief Null if ExistedBefore is false
-    SyntaxNode* PreviousNode;
-} ScopeUndoEntry;
+//typedef struct ScopeUndoEntry {
+//    int IdentifierHash;
+//    bool ExistedBefore;
+//    /// @brief Null if ExistedBefore is false
+//    SyntaxNode* PreviousNode;
+//} ScopeUndoEntry;
 
 //typedef struct List_Reference {
 //
@@ -50,55 +50,68 @@ typedef struct ScopeUndoEntry {
 
 // If I don't do a List_Reference then I can avoid overhead of walking references foreach node.
 
-typedef struct List_N {
-    int count;
-    int capacity;
-    size_t sizeofN;
-    void* items;
-} List_N;
-
-List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
-    void* items = NULL;
-    if (initialCapacity > 0) {
-        items = malloc(sizeofN * initialCapacity);
-        if (items == NULL) {
-            FATAL();
-        }
-    }
-
-    return (List_N){
-        .count = 0,
-        .capacity = initialCapacity,
-        .items = items,
-        .sizeofN = sizeofN };
-}
-
-List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
-
-void List_N_Add(List_N* listPtr, const void* item) {
-    if (listPtr->count == listPtr->capacity) {
-        listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;
-        listPtr->capacity *= 2;
-        listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
-        if (listPtr->items == NULL) {
-            FATAL(); // Could not allocate the memory asked for
-        }
-    }
-
-    uint8_t* dest = (uint8_t*)listPtr->items + (listPtr->count * listPtr->sizeofN);
-    memcpy(dest, item, listPtr->sizeofN);
-    listPtr->count++;
-}
-
-typedef struct Stack_N {
-    int aaa;
-} Stack_N;
+//typedef struct List_N {
+//    int count;
+//    int capacity;
+//    size_t sizeofN;
+//    void* items;
+//} List_N;
+//
+//List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
+//    void* items = NULL;
+//    if (initialCapacity > 0) {
+//        items = malloc(sizeofN * initialCapacity);
+//        if (items == NULL) {
+//            FATAL();
+//        }
+//    }
+//
+//    return (List_N){
+//        .count = 0,
+//        .capacity = initialCapacity,
+//        .items = items,
+//        .sizeofN = sizeofN };
+//}
+//
+//List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
+//
+//void List_N_Add(List_N* listPtr, const void* item) {
+//    if (listPtr->count == listPtr->capacity) {
+//        listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;
+//        listPtr->capacity *= 2;
+//        listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
+//        if (listPtr->items == NULL) {
+//            FATAL(); // Could not allocate the memory asked for
+//        }
+//    }
+//
+//    uint8_t* dest = (uint8_t*)listPtr->items + (listPtr->count * listPtr->sizeofN);
+//    memcpy(dest, item, listPtr->sizeofN);
+//    listPtr->count++;
+//}
+//
+//typedef struct Stack_N {
+//    int aaa;
+//} Stack_N;
 
 //typedef struct List_ScopeUndoEntry {
 //    int count;
 //    int capacity;
 //    ScopeUndoEntry* items;
 //} List_ScopeUndoEntry;
+
+// If I think about what is needed to get any semblence of goto definition working.
+// What comes to mind is that:
+// - `Dictionary_int_SyntaxNode* _environmentVariables;` is pretty much guaranteed.
+// 
+// and for the first version you can just ignore shadowing.
+// 
+// Somehow upon hitting F12 you need to find the "reference node".
+// But I can do that by having the first version store every "reference node"
+// as just a list.
+//
+// And then I walk the list to see if the cursor position is among any of the known "reference nodes".
+// And everything is just kinda flat.
 
 typedef struct Dictionary_int_SyntaxNode {
     int aaa;
@@ -126,14 +139,13 @@ typedef struct List_VariableDeclarationNode {
 
 //Stack<StructDeclarationNode> _classDeclarationContextStack = new();
 
-int _pos = 0;
+size_t _pos = 0;
+//size_t _pos;
 int _posOfPreviousNode = 0;
 
 // Stack<List<ScopeUndoEntry>> _undoStack = new();
 
 Dictionary_int_SyntaxNode* _environmentVariables;
-
-/// <summary>
 
 /// @brief
 /// These are not cleared between lex invocations, if you lex an identifier token then a number token you'll still have the hash of the identifier token in here.
@@ -455,8 +467,6 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
     return (SyntaxToken){ .syntaxKind = syntaxKind, .length = length, .positionIndex = tokenStartPos };
 }
 
-size_t _pos;
-
 SyntaxToken Lex_SingleLineComment(void) {
     int originalPos = _pos;
     _pos++; // infinite loop otherwise?
@@ -758,7 +768,7 @@ void parse(void) {
     }
 }
 
-Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
+/*Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
     return scopeProviderNode->scope;
 }
 
@@ -851,4 +861,4 @@ void DeclareVariable(int identifierHash, SyntaxNode* node)
     _lexicalScope[identifierHash] = node;
 
     _currentScope.CountOfChildrenThatAreDefinitions++;
-}
+}*/
