@@ -2888,6 +2888,87 @@ Would you like to see the strict-aliasing-safe version (returning void* instead 
 
 
 
+>
+strict-aliasing-safe version
+
+
+
+
+<
+To make it strict-aliasing-safe, pass list->items by value as void* and return the updated void* pointer, avoiding any void** pointer punning altogether.
+
+1. Strict-Aliasing-Safe Growth Helper
+
+In C, converting any object pointer (Type*) to void* and back to Type* is completely legal and never violates strict aliasing:
+```c
+// util.h
+static inline void* list_ensure_capacity(void* items, uint32_t count, uint32_t* capacity, size_t elem_size) {
+    if (count == *capacity) {
+        uint32_t new_cap = (*capacity == 0) ? 8 : (*capacity * 2);
+        void* new_items = realloc(items, elem_size * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        *capacity = new_cap;
+        return new_items;
+    }
+    return items;
+}
+```
+
+2. Updated DEFINE_LIST Macro
+
+The generated Name##_Add function simply assigns the returned void* straight back into list->items (no cast needed in C):
+```c
+// list.h
+#define DEFINE_LIST(Type, Name) \
+    typedef struct { \
+        Type* items; \
+        uint32_t count; \
+        uint32_t capacity; \
+    } Name; \
+    static inline void Name##_Add(Name* list, Type value) { \
+        list->items = list_ensure_capacity(list->items, list->count, &list->capacity, sizeof(Type)); \
+        list->items[list->count++] = value; \
+    } \
+    static inline void Name##_Clear(Name* list) { \
+        list->count = 0; \
+    } \
+    static inline void Name##_Free(Name* list) { \
+        free(list->items); \
+        *list = (Name){0}; \
+    }
+```
+
+Why this is cleaner and safer
+• Zero strict-aliasing UB: Safe under GCC/Clang -O2 and -O3 without needing -fno-strict-aliasing.
+• No pointer-to-pointer casts: list->items implicitly converts to void* on the way in, and void* implicitly converts back to Type* on assignment.
+• Fast path stays cheap: When count < *capacity, list_ensure_capacity does a single comparison and returns items untouched, which the optimizer folds right into the caller.
+
+Would you like to add Name##_RemoveAt or Name##_InsertAt using memmove, or include integer overflow guards on new_cap * elem_size?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
