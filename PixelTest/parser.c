@@ -147,7 +147,7 @@ int _posOfPreviousNode = 0;
 
 // Stack<List<ScopeUndoEntry>> _undoStack = new();
 
-Dictionary_int_SyntaxNode* _environmentVariables;
+//Dictionary_int_SyntaxNode* _environmentVariables;
 
 /// @brief
 /// These are not cleared between lex invocations, if you lex an identifier token then a number token you'll still have the hash of the identifier token in here.
@@ -796,8 +796,6 @@ void DeclareVariable(int identifierHash, SyntaxNode* node)
 
     _currentScope.CountOfChildrenThatAreDefinitions++;*/
 }
-
-SyntaxNode;
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
     EnvVarList_Set(&_environmentVariables, currentTokenHash, &(SyntaxNode){ .identifierHash=currentTokenHash, .position=_pos, .syntaxKind=SyntaxKind_VariableDeclarationNode });
