@@ -2752,6 +2752,47 @@ Would you like to see how to add buf_remove_at and buf_clear to this, or compare
 
 
 
+>
+So then there are 5 ways to create a List in C?:
+- List_N (void* + sizeofN)
+- Macro / Generated List
+- stretchy buffer
+- Manually typing out what the "Macro / Generated List" would generate
+- forgoing any structs and just simply having 3 variables in scope. One for count, one for capacity, and one for the list. And everything is manually typed out with the exact types being used.
+
+
+
+
+<
+Yes—those 5 patterns cover virtually every standard way dynamic arrays are built in C,
+along with one minor variation (splitting the allocation/growth logic into a shared helper function while keeping typed structs, which sits right between #1 and #4).
+
+For your text editor, you don't have to pick just one—different parts of your codebase naturally fit different options:
+
+Pattern                                | Best Used For | Trade-off
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1. List_N (void* + sizeofN)            | Cold paths, UI state, settings, or lists of large structs where memcpy cost is negligible.   | Zero code bloat, easy to debug, but no compile-time type safety.
+2. Macro / Generated List              | Hot paths with many different element types (e.g., TokenList, GlyphList, UndoActionList).    | Type-safe and fast (items[i] = val), though macro debugging can be clunky.
+3. Stretchy Buffer                     | Quick local temporary lists inside a function or anywhere you want plain T* indexing.        | Ergonomic syntax, but requires discipline (never call free() directly, no pointer aliasing).
+4. Manually Typed Struct               | Core, permanent domain types you touch everywhere (e.g., TextBuffer or LineEnds).            | Maximum clarity, easiest debugging, and lets you add custom domain fields/methods cleanly.
+5. Loose Variables (items, count, cap) | Single-instance global state (like your main document buffer) or tiny local scratch buffers. | Zero struct indirection, fastest to write, but messy to pass around to functions.
+
+Practical takeaway
+• Keep #4 or #5 for your core document storage (text_buffer + line_ends), since those have specialized editor logic
+  (insertBytes, removeAt, line-end tracking) that generic lists don't cover anyway.
+• Use #1 (List_N) or #2 (Macro List) for everything else that just needs standard Add / Clear / Free.
+
+Are there specific lists in your editor (like tokens, undo history, or line offsets) you're trying to decide between right now?
+
+
+
+
+
+
+
+
+
+
 
 
 
