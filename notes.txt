@@ -2824,6 +2824,79 @@ Would you like to see how to keep Approach 2's macro body minimal by pairing it 
 
 
 
+>
+Approach 2's macro body minimal
+
+
+
+
+<
+To keep Approach 2 clean and minimal, move the capacity math, overflow checks, and realloc calls into a single shared C function, leaving the macro to generate only thin, type-safe wrappers.
+
+1. The Shared Growth Helper (in util.c / util.h)
+
+Since items, count, and capacity sit at the exact same offsets in every generated list struct, one helper function can handle reallocation for all of them:
+```c
+// util.h
+static inline void list_ensure_capacity(void** items, uint32_t* count, uint32_t* capacity, size_t elem_size) {
+    if (*count == *capacity) {
+        uint32_t new_cap = (*capacity == 0) ? 8 : (*capacity * 2);
+        void* new_items = realloc(*items, elem_size * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        *items = new_items;
+        *capacity = new_cap;
+    }
+}
+```
+
+2. The Minimal Function-Generating Macro
+
+With the allocation logic extracted, the macro only needs to stamp out the struct and 3–4 line functions:
+```c
+// list.h
+#define DEFINE_LIST(Type, Name) \
+    typedef struct { \
+        Type* items; \
+        uint32_t count; \
+        uint32_t capacity; \
+    } Name; \
+    static inline void Name##_Add(Name* list, Type value) { \
+        list_ensure_capacity((void**)&list->items, &list->count, &list->capacity, sizeof(Type)); \
+        list->items[list->count++] = value; \
+    } \
+    static inline void Name##_Clear(Name* list) { \
+        list->count = 0; \
+    } \
+    static inline void Name##_Free(Name* list) { \
+        free(list->items); \
+        *list = (Name){0}; \
+    }
+```
+
+Why this works well in practice
+• Easy debugging: When you step into TokenList_Add(&tokens, tok) in VS Code, you land in a tiny, readable function and can step directly into list_ensure_capacity as normal C code.
+• Minimal code bloat: Only the list->items[list->count++] = value; assignment is duplicated per type; all growth and error-handling logic lives in one place.
+• Full type safety: Passing the wrong pointer or element type triggers a standard compiler error pointing directly to Name##_Add.
+
+(Note: Casting &list->items to void** can trigger strict-aliasing warnings under -O2 in GCC if list_ensure_capacity is not inlined or if -fno-strict-aliasing isn't set.
+ Passing list->items by value and returning the updated void* pointer avoids void** casting completely.)
+
+Would you like to see the strict-aliasing-safe version (returning void* instead of taking void**), or add Name##_RemoveAt to the macro?
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
