@@ -2631,7 +2631,6 @@ TokenList tokens = {0};
 TokenList_Add(&tokens, myToken); // Real function call, easy to step into in VS Code
 ```
 
-
 Trade-offs vs. your List_N (void*)
 
 Feature             | List_N (void* + sizeofN)                        | Macro / Generated List
@@ -2645,6 +2644,133 @@ Debugger experience | Clean C functions, easy breakpoints             | Approach
  so you just declare Token* tokens = NULL; and index it like a normal array.)
 
 Would you like to see how Approach 2 looks with RemoveAt and Free included, or how the stretchy buffer (Token* tokens = NULL) pattern works?
+
+
+
+
+>
+stretchy buffer
+
+
+
+
+<
+A stretchy buffer (popularized by Sean Barrett's stb_ds.h and Bitwise) is a dynamic array that hides its metadata (count and capacity) in memory immediately before the data pointer,
+allowing you to use a plain T* pointer as your list.
+
+Memory Layout
+
+When you allocate a stretchy buffer, you allocate enough space for a small header struct plus your elements, then return a pointer offset past the header:
+
+```text
+[ count (uint32_t) | capacity (uint32_t) | item[0] | item[1] | item[2] ... ]
+^                                        ^
+
+|                                        |
+Actual malloc() address                  Pointer you hold (Token* tokens)
+```
+
+Because tokens points directly to item[0], you can index it like a regular C array (tokens[i]) and pass it directly to C functions expecting a Token* without writing tokens.items.
+
+Minimal Implementation
+
+Here is how you can write a clean, self-contained stretchy buffer in C:
+```c
+#include <stdint.h>
+#include <stdlib.h>
+
+typedef struct {
+    uint32_t count;
+    uint32_t capacity;
+} BufHeader;
+
+// Retrieve the hidden header sitting right before the user's pointer
+#define buf_hdr(b) ((BufHeader*)((uint8_t*)(b) - sizeof(BufHeader)))
+
+#define buf_count(b)    ((b) ? buf_hdr(b)->count : 0)
+#define buf_capacity(b) ((b) ? buf_hdr(b)->capacity : 0)
+
+#define buf_push(b, val) ( \
+    buf_maybe_grow((void**)&(b), sizeof(*(b))), \
+    (b)[buf_hdr(b)->count++] = (val) \
+)
+
+#define buf_free(b) do { \
+    if (b) { \
+        free(buf_hdr(b)); \
+        (b) = NULL; \
+    } \
+} while (0)
+
+static inline void buf_maybe_grow(void** buf_ptr, size_t elem_size) {
+    void* b = *buf_ptr;
+    if (b == NULL) {
+        uint32_t cap = 8;
+        BufHeader* hdr = (BufHeader*)malloc(sizeof(BufHeader) + elem_size * cap);
+        if (!hdr) { FATAL(); }
+        hdr->count = 0;
+        hdr->capacity = cap;
+        *buf_ptr = (uint8_t*)hdr + sizeof(BufHeader);
+    } else {
+        BufHeader* hdr = buf_hdr(b);
+        if (hdr->count == hdr->capacity) {
+            uint32_t new_cap = hdr->capacity * 2;
+            BufHeader* new_hdr = (BufHeader*)realloc(hdr, sizeof(BufHeader) + elem_size * new_cap);
+            if (!new_hdr) { FATAL(); }
+            new_hdr->capacity = new_cap;
+            *buf_ptr = (uint8_t*)new_hdr + sizeof(BufHeader);
+        }
+    }
+}
+```
+
+How You Use It
+
+```c
+Token* tokens = NULL; // Just a normal pointer—no struct definition needed
+
+buf_push(tokens, myToken);
+buf_push(tokens, (Token){ .type = TOKEN_ID });
+
+for (uint32_t i = 0; i < buf_count(tokens); i++) {
+    Token t = tokens[i]; // Standard array indexing
+}
+
+buf_free(tokens); // Frees from the true malloc base address and sets tokens = NULL
+```
+
+Important Trade-offs & Gotchas
+• Pointer reassignment on realloc: Because buf_push(tokens, ...) takes &(tokens) to update the pointer when realloc moves memory,
+  tokens must be an lvalue (a variable or struct field, not an expression like get_tokens()).
+• No aliasing: If you copy the pointer (Token* alias = tokens;) and push to tokens, alias becomes a dangling pointer if a reallocation occurs.
+• Alignment: Two uint32_t fields equal 8 bytes, which naturally aligns standard types on 64-bit Windows (int, pointers, structs).
+  If you store 16-byte SIMD types (__m128), pad BufHeader to 16 bytes.
+• Never pass to standard free(): Always use buf_free(tokens)—calling free(tokens) directly will crash because tokens is offset by 8 bytes from the actual heap block.
+
+Would you like to see how to add buf_remove_at and buf_clear to this, or compare how it behaves if you need to pass the list by value or copy it?
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
