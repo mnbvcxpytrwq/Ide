@@ -721,15 +721,13 @@ typedef struct ScopeUndoEntry {
     SyntaxNode* PreviousNode;
 } ScopeUndoEntry;
 
-typedef struct Stack_ScopeUndoEntry {
+typedef struct List_ScopeUndoEntry {
     int count;
     int capacity;
     ScopeUndoEntry* items;
-} Stack_ScopeUndoEntry;
+} List_ScopeUndoEntry;
 
-Stack_ScopeUndoEntry _undoStack = {0};
-
-void Stack_ScopeUndoEntry_push(ScopeUndoEntry scopeUndoEntry) {
+void List_ScopeUndoEntry_add(ScopeUndoEntry scopeUndoEntry) {
     if (_undoStack.count == _undoStack.capacity) {
         uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
         ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
@@ -742,11 +740,88 @@ void Stack_ScopeUndoEntry_push(ScopeUndoEntry scopeUndoEntry) {
     _undoStack.items[_undoStack.count] = scopeUndoEntry;
 }
 
-ScopeUndoEntry Stack_ScopeUndoEntry_peek() {
+typedef struct Stack_List_ScopeUndoEntry {
+    int count;
+    int capacity;
+    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
+    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
+    List_ScopeUndoEntry* items;
+} Stack_List_ScopeUndoEntry;
+
+Stack_List_ScopeUndoEntry _undoStack = {0};
+
+void Stack_List_ScopeUndoEntry_push(ScopeUndoEntry scopeUndoEntry) {
+    if (_undoStack.count == _undoStack.capacity) {
+        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
+        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        _undoStack.capacity = new_cap;
+    }
+
+    _undoStack.items[_undoStack.count] = scopeUndoEntry;
+}
+
+List_ScopeUndoEntry Stack_List_ScopeUndoEntry_peek() {
     if (_undoStack.count > 0) {
         return _undoStack.items[_undoStack.count - 1];
     }
     FATAL();
+}
+
+void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
+    Scope* scope = GetScope_fromProvider(scopeProviderNode);
+    uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
+    SetStart_ofScope(scope, distanceFromPreviousNode);
+    _posOfPreviousNode = (_pos - tokenLength);
+    scope.ParentScopeProvider = _currentScopeProvider;
+    scope.BodyList = new();
+    _currentScopeProvider = scopeProviderNode;
+
+    // Push a new bucket to track changes for this specific scope level
+    // TODO: This new list per scope isn't as bad as the dictionary was most importantly because the list is only a temporary object that isn't tied to the scope reference...
+    // ...but I would still probably want to get rid of this allocation long term...
+    // ...(i.e.: they both had an allocation but this new list won't clog up GC for the entire length of the Scope object's existence)...
+    // ...and I intend to keep the scope objects around so this is good.
+    if (scopeProviderNode != _globalNode)
+    {
+        _undoStack.Push((List_ScopeUndoEntry){0});
+    }
+}
+
+void CloseScope()
+{
+    if (_undoStack.Count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
+
+    if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
+    {
+        _classDeclarationContextStack.Pop();
+    }
+
+    if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
+    {
+        _currentScopeProvider = _currentScope.ParentScopeProvider;
+    }
+
+    // Pop the undo log for the scope we are leaving
+    ScopeUndoEntry* undoList = _undoStack.Pop();
+
+    // Roll back the changes in reverse order
+    for (int i = undoList.Count - 1; i >= 0; i--)
+    {
+        ScopeUndoEntry* entry = undoList[i];
+        if (entry.ExistedBefore)
+        {
+            // Restore the shadowed variable from the parent scope
+            _lexicalScope[entry.IdentifierHash] = entry.PreviousNode;
+        }
+        else
+        {
+            // It was a brand new variable local to this scope; remove it entirely
+            _lexicalScope.Remove(entry.IdentifierHash);
+        }
+    }
 }
 
 // it's a stack of lists... not what I'm doing
@@ -916,60 +991,6 @@ void parse(void) {
 
 void SetStart_ofScope(Scope* scope, uint32_t value) {
     scope->start = value;
-}
-
-void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
-    Scope* scope = GetScope_fromProvider(scopeProviderNode);
-    uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
-    SetStart_ofScope(scope, distanceFromPreviousNode);
-    _posOfPreviousNode = (_pos - tokenLength);
-    scope.ParentScopeProvider = _currentScopeProvider;
-    scope.BodyList = new();
-    _currentScopeProvider = scopeProviderNode;
-
-    // Push a new bucket to track changes for this specific scope level
-    // TODO: This new list per scope isn't as bad as the dictionary was most importantly because the list is only a temporary object that isn't tied to the scope reference...
-    // ...but I would still probably want to get rid of this allocation long term...
-    // ...(i.e.: they both had an allocation but this new list won't clog up GC for the entire length of the Scope object's existence)...
-    // ...and I intend to keep the scope objects around so this is good.
-    if (scopeProviderNode != _globalNode)
-    {
-        _undoStack.Push((List_ScopeUndoEntry){0});
-    }
-}
-
-void CloseScope()
-{
-    if (_undoStack.Count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
-
-    if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
-    {
-        _classDeclarationContextStack.Pop();
-    }
-
-    if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
-    {
-        _currentScopeProvider = _currentScope.ParentScopeProvider;
-    }
-
-    // Pop the undo log for the scope we are leaving
-    ScopeUndoEntry* undoList = _undoStack.Pop();
-
-    // Roll back the changes in reverse order
-    for (int i = undoList.Count - 1; i >= 0; i--)
-    {
-        ScopeUndoEntry* entry = undoList[i];
-        if (entry.ExistedBefore)
-        {
-            // Restore the shadowed variable from the parent scope
-            _lexicalScope[entry.IdentifierHash] = entry.PreviousNode;
-        }
-        else
-        {
-            // It was a brand new variable local to this scope; remove it entirely
-            _lexicalScope.Remove(entry.IdentifierHash);
-        }
-    }
 }
 
 bool TryGetValue_fromEnvironmentVariables(int identifierHash, SyntaxNode** outSyntaxNode) {
