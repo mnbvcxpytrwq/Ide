@@ -58,14 +58,14 @@ typedef struct List_N {
 } List_N;
 
 List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
-    void* items = malloc(sizeofN * initialCapacity);
-    if (items == NULL) {
-        FATAL(); // Could not allocate the memory asked for
+    void* items = NULL;
+    if (initialCapacity > 0) {
+        items = malloc(sizeofN * initialCapacity);
+        if (items == NULL) {
+            FATAL();
+        }
     }
 
-    // TODO: This might have to be a malloc though. In my mind this "leaks the stackframe" is that legal?...
-    // ...oh wait it doesn't "leak the stackframe" because it isn't a pointer.
-    // It is a value, and each byte that represents the "value" is being copied to a space in the invoker's stackframe.
     return (List_N){
         .count = 0,
         .capacity = initialCapacity,
@@ -75,7 +75,7 @@ List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
 
 List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
 
-void List_N_Add(List_N* listPtr, void* item) {
+void List_N_Add(List_N* listPtr, const void* item) {
     if (listPtr->count == listPtr->capacity) {
         listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;
         listPtr->capacity *= 2;
