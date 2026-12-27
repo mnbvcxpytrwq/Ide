@@ -41,13 +41,41 @@ typedef struct ScopeUndoEntry
 {
     int IdentifierHash;
     bool ExistedBefore;
-    //SyntaxNode* PreviousNode; // Null if ExistedBefore is false
+    /// @brief Null if ExistedBefore is false
+    SyntaxNode* PreviousNode;
 } ScopeUndoEntry;
 
-typedef struct List_ScopeUndoEntry
-{
-    int aaa;
-} List_ScopeUndoEntry;
+//typedef struct List_Reference {
+//
+//};
+
+typedef struct List_N {
+    int count;
+    int capacity;
+    size_t sizeofN;
+    void* items;
+} List_N;
+
+List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
+    void* items = malloc(sizeofN * initialCapacity);
+    if (items == NULL) {
+        FATAL(); // Could not allocate the memory asked for
+    }
+
+    return (List_N){
+        .count = 0,
+        .capacity = initialCapacity,
+        .items = items,
+        .sizeofN = sizeofN };
+}
+
+List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
+
+//typedef struct List_ScopeUndoEntry {
+//    int count;
+//    int capacity;
+//    ScopeUndoEntry* items;
+//} List_ScopeUndoEntry;
 
 typedef struct Dictionary_int_SyntaxNode {
     int aaa;
