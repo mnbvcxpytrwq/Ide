@@ -2396,6 +2396,9 @@ I'm funny as fck they're missing out honestly.
 - [ ] showered
 - [ ] zoom zoom.
 
+====
+
+- [ ] get any case of goto definition to work
 
 
 
