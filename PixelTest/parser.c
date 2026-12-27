@@ -126,7 +126,9 @@ typedef struct GlobalNode {
 } GlobalNode;
 
 typedef struct SyntaxNode {
-    int aaa;
+    SyntaxKind syntaxKind;
+    int position;
+    int identifierHash;
 } SyntaxNode;
 
 typedef struct Dictionary_int_VariableDeclarationNode {
@@ -463,6 +465,13 @@ SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
 
     // Write the updated position back to the caller
     *position = pos;
+
+    if (_peekTokenExists) {
+        _peekIdentifierHash = hash;
+    }
+    else {
+        _identifierHash = hash;
+    }
     
     return (SyntaxToken){ .syntaxKind = syntaxKind, .length = length, .positionIndex = tokenStartPos };
 }
@@ -673,8 +682,7 @@ SyntaxToken Lex(void) {
     return (SyntaxToken){ .positionIndex = _pos, .syntaxKind = SyntaxKind_EndOfFileToken };
 }
 
-SyntaxToken PeekToken()
-{
+SyntaxToken PeekToken() {
     if (_peekTokenExists)
     {
         return _peekToken;
@@ -684,23 +692,20 @@ SyntaxToken PeekToken()
     return _peekToken;
 }
 
-SyntaxToken ConsumePeekToken()
-{
+SyntaxToken ConsumePeekToken() {
     _peekTokenExists = false;
     _identifierHash = _peekIdentifierHash;
     return _peekToken;
 }
 
-SyntaxToken NextToken()
-{
+SyntaxToken NextToken() {
     _peekTokenExists = false;
     // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
     while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
     return _peekToken;
 }
 
-SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind)
-{
+SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind) {
     _peekTokenExists = false;
     // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
     while ((_peekToken = Lex()).syntaxKind != syntaxKind)
@@ -711,8 +716,110 @@ SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind)
     return _peekToken;
 }
 
-void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken) {
+// list.h
+#define DEFINE_LIST(Type, Name) \
+    typedef struct { \
+        Type* items; \
+        uint32_t count; \
+        uint32_t capacity; \
+    } Name; \
+    static inline void Name##_Add(Name* list, Type value) { \
+        list->items = list_ensure_capacity(list->items, list->count, &list->capacity, sizeof(Type)); \
+        list->items[list->count++] = value; \
+    } \
+    static inline void Name##_Clear(Name* list) { \
+        list->count = 0; \
+    } \
+    static inline void Name##_Free(Name* list) { \
+        free(list->items); \
+        *list = (Name){0}; \
+    }
 
+typedef struct {
+    int hash;      // DJB2 hash of the identifier name
+    SyntaxNode* node;   // Pointer to the declaration SyntaxNode
+} EnvVarEntry;
+
+DEFINE_LIST(EnvVarEntry, EnvVarList)
+
+// State declaration (embedded by value—no extra pointer indirection needed):
+EnvVarList _environmentVariables = {0};
+
+// Called when the parser/binder sees a declaration (e.g., `let foo = ...`)
+static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNode) {
+    for (uint32_t i = 0; i < map->count; i++) {
+        if (map->items[i].hash == hash) {
+            map->items[i].node = declNode; // Update if already present
+            return;
+        }
+    }
+    EnvVarList_Add(map, (EnvVarEntry){ .hash = hash, .node = declNode });
+}
+
+// Called on F12 after finding the reference node under the cursor
+static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, uint32_t hash) {
+    for (uint32_t i = 0; i < map->count; i++) {
+        if (map->items[i].hash == hash) {
+            return map->items[i].node;
+        }
+    }
+    return NULL;
+}
+
+void DeclareVariable(int identifierHash, SyntaxNode* node)
+{
+
+
+    /*// 1. Record the current state before we overwrite/shadow anything
+    ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
+
+    SyntaxNode* oldNode;
+
+    if (TryGetValue_fromEnvironmentVariables(identifierHash, &oldNode))
+    {
+        entry.ExistedBefore = true;
+        entry.PreviousNode = oldNode; // Capture the shadowed node
+    }
+    else
+    {
+        entry.ExistedBefore = false;
+    }
+
+    // Log this change to the current scope's undo list
+    if (_undoStack.Count > 0)
+    {
+        _undoStack.Peek().Add(entry);
+    }
+
+    // 2. Perform the actual declaration/shadowing
+    _lexicalScope[identifierHash] = node;
+
+    _currentScope.CountOfChildrenThatAreDefinitions++;*/
+}
+
+SyntaxNode;
+
+void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
+    EnvVarList_Set(&_environmentVariables, currentTokenHash, &(SyntaxNode){ .identifierHash=currentTokenHash, .position=_pos, .syntaxKind=SyntaxKind_VariableDeclarationNode });
+}
+
+bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_VoidKeywordToken:
+        case SyntaxKind_CharKeywordToken:
+        case SyntaxKind_ShortKeywordToken:
+        case SyntaxKind_IntKeywordToken:
+        case SyntaxKind_LongKeywordToken:
+        case SyntaxKind_FloatKeywordToken:
+        case SyntaxKind_DoubleKeywordToken:
+        case SyntaxKind_SignedKeywordToken:
+        case SyntaxKind_UnsignedKeywordToken:
+        case SyntaxKind_BoolKeywordToken:
+        case SyntaxKind_AutoKeywordToken:
+            return true;
+        default:
+            return false;
+    }
 }
 
 /*
@@ -785,8 +892,8 @@ void parse(void) {
 
         switch (token.syntaxKind) {
             case SyntaxKind_IdentifierToken:
-                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
-                    parseVariableDeclaration(token, previousToken);
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
+                    parseVariableDeclaration(token, previousToken, _identifierHash);
                 }
                 break;
         }
@@ -860,32 +967,4 @@ void CloseScope()
 bool TryGetValue_fromEnvironmentVariables(int identifierHash, SyntaxNode** outSyntaxNode) {
     (*outSyntaxNode) = &(SyntaxNode){0}; // TODO: leaks from the stack?
 }
-
-void DeclareVariable(int identifierHash, SyntaxNode* node)
-{
-    // 1. Record the current state before we overwrite/shadow anything
-    ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
-
-    SyntaxNode* oldNode;
-
-    if (TryGetValue_fromEnvironmentVariables(identifierHash, &oldNode))
-    {
-        entry.ExistedBefore = true;
-        entry.PreviousNode = oldNode; // Capture the shadowed node
-    }
-    else
-    {
-        entry.ExistedBefore = false;
-    }
-
-    // Log this change to the current scope's undo list
-    if (_undoStack.Count > 0)
-    {
-        _undoStack.Peek().Add(entry);
-    }
-
-    // 2. Perform the actual declaration/shadowing
-    _lexicalScope[identifierHash] = node;
-
-    _currentScope.CountOfChildrenThatAreDefinitions++;
-}*/
+*/

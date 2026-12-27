@@ -3228,7 +3228,6 @@ TypeClause     | Bound prefix: Pairs a type specifier (int or Apple) with an imm
 TypeDefinition | Introduces a symbol: Declares a new type name and body into scope.                                  | struct Apple { }; typedef int MyInt;  | Editing the name or members affects symbol resolution and downstream TypeClause / TypeReference nodes.
 TypeReference  | Standalone type: Appears inside delimiters or operators without an attached declarator name.        | (Apple){ .field = foo } sizeof(Apple) | Self-contained within its surrounding expression; editing it only invalidates that expression node, not an adjacent variable name.
 
-
 Key Edge Cases to Watch in C
 • Pointers, arrays, and qualifiers between the two tokens: In const Apple *aaa;, const and * sit between the type identifier and aaa.
   Your TypeClause rule will need to allow type qualifiers (const, volatile) and pointer/array declarator tokens (*, []) rather than requiring strictly two adjacent raw tokens.
@@ -3242,6 +3241,123 @@ If you'd like to refine the AST node layout or incremental invalidation rules, s
 • How you plan to represent pointers and qualifiers (e.g., const Apple *ptr)
 
 I can help map out the exact SyntaxKind variants and node transitions.
+
+
+
+
+>
+of these keywords which are type aliases
+
+SyntaxKind_ConstKeywordToken,
+SyntaxKind_IfKeywordToken,
+SyntaxKind_ForKeywordToken,
+SyntaxKind_ReturnKeywordToken,
+SyntaxKind_SwitchKeywordToken,
+SyntaxKind_CaseKeywordToken,
+SyntaxKind_ElseKeywordToken,
+SyntaxKind_DefaultKeywordToken,
+SyntaxKind_WhileKeywordToken,
+SyntaxKind_BreakKeywordToken,
+SyntaxKind_ContinueKeywordToken,
+SyntaxKind_TrueKeywordToken,
+SyntaxKind_FalseKeywordToken,
+SyntaxKind_NullKeywordToken,
+SyntaxKind_AutoKeywordToken,
+SyntaxKind_CharKeywordToken,
+SyntaxKind_DoKeywordToken,
+SyntaxKind_DoubleKeywordToken,
+SyntaxKind_EnumKeywordToken,
+SyntaxKind_ExternKeywordToken,
+SyntaxKind_FloatKeywordToken,
+SyntaxKind_GotoKeywordToken,
+SyntaxKind_InlineKeywordToken,
+SyntaxKind_IntKeywordToken,
+SyntaxKind_LongKeywordToken,
+SyntaxKind_RegisterKeywordToken,
+SyntaxKind_RestrictKeywordToken,
+SyntaxKind_ShortKeywordToken,
+SyntaxKind_SignedKeywordToken,
+SyntaxKind_SizeofKeywordToken,
+SyntaxKind_StaticKeywordToken,
+SyntaxKind_StructKeywordToken,
+SyntaxKind_TypedefKeywordToken,
+SyntaxKind_UnionKeywordToken,
+SyntaxKind_UnsignedKeywordToken,
+SyntaxKind_VoidKeywordToken,
+SyntaxKind_VolatileKeywordToken,
+SyntaxKind_BoolKeywordToken,
+
+
+
+
+<
+From your enum list, 11 keywords act directly as built-in type specifiers (what your TypeClause rule refers to as keywords acting as aliases for a type identifier):
+• SyntaxKind_VoidKeywordToken (void)
+• SyntaxKind_CharKeywordToken (char)
+• SyntaxKind_ShortKeywordToken (short)
+• SyntaxKind_IntKeywordToken (int)
+• SyntaxKind_LongKeywordToken (long)
+• SyntaxKind_FloatKeywordToken (float)
+• SyntaxKind_DoubleKeywordToken (double)
+• SyntaxKind_SignedKeywordToken (signed)
+• SyntaxKind_UnsignedKeywordToken (unsigned)
+• SyntaxKind_BoolKeywordToken (_Bool / bool)
+• SyntaxKind_AutoKeywordToken (auto — acts as a storage class in C89–C17, and as type inference in C23)
+
+(Note: signed, unsigned, short, and long can stand alone as complete types like unsigned x; or combine with another specifier like unsigned long int x;.)
+
+Other Declaration Keywords in Your List
+
+If you group tokens into a lookup table (like isTypeSpecifier vs. isDeclarationModifier), these adjacent categories also appear in your list:
+• Tag keywords (precede a tag identifier or brace body): SyntaxKind_StructKeywordToken, SyntaxKind_UnionKeywordToken, SyntaxKind_EnumKeywordToken
+• Type qualifiers (modify a type, cannot stand alone): SyntaxKind_ConstKeywordToken, SyntaxKind_VolatileKeywordToken, SyntaxKind_RestrictKeywordToken
+• Storage-class & function specifiers (begin a declaration, cannot stand alone as a type):
+  SyntaxKind_TypedefKeywordToken, SyntaxKind_ExternKeywordToken, SyntaxKind_StaticKeywordToken, SyntaxKind_RegisterKeywordToken, SyntaxKind_InlineKeywordToken
+
+The remaining 16 tokens in your list (if, for, return, switch, case, else, default, while, break, continue, true, false, null, do, goto, sizeof) are control-flow statements, literals,
+or operators rather than declaration/type keywords.
+
+If you'd like, I can help you:
+• Organize your SyntaxKind enum so all type and declaration keywords sit in contiguous ranges for fast range-check macros (e.g., IS_TYPE_SPECIFIER(kind))
+• Handle multi-keyword type specifiers (like unsigned long long) inside your TypeClause parsing rule
+
+Let me know how you want to structure the parser checks.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
