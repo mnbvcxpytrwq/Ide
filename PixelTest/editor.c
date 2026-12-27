@@ -2963,7 +2963,22 @@ void editorSaveFile(const char *path) {
 }
 
 void editor_goto_definition() {
+    cursor_CLEAR_Selection();
     editorLButtonDown_detailRankTwo(false /*shiftKey*/, editor.cursor.line, editor.cursor.column, editor.cursor.columnVisual);
+
+    size_t cursorPosition = getPositionIndex_cursor();
+
+    if (cursorPosition - editor.cursor.anchorPosition <= 0) {
+        return;
+    }
+
+    int hash = parser_calc_DJB2_arbitrary_span(editor.text, editor.cursor.anchorPosition, cursorPosition);
+    SyntaxNode* node = PUBLIC_EnvVarList_Get(hash);
+
+    
+
+    int aaa = 2;
+    
     //printf("editor_goto_definition\n");
 }
 

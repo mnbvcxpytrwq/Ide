@@ -128,4 +128,13 @@ typedef struct SyntaxToken {
     SyntaxKind syntaxKind;
 } SyntaxToken;
 
+typedef struct SyntaxNode {
+    SyntaxKind syntaxKind;
+    int position;
+    int identifierHash;
+} SyntaxNode;
+
 void parse(void);
+
+int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end);
+SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash);

@@ -125,12 +125,6 @@ typedef struct GlobalNode {
     int aaa;
 } GlobalNode;
 
-typedef struct SyntaxNode {
-    SyntaxKind syntaxKind;
-    int position;
-    int identifierHash;
-} SyntaxNode;
-
 typedef struct Dictionary_int_VariableDeclarationNode {
     int aaa;
 } Dictionary_int_VariableDeclarationNode;
@@ -188,10 +182,29 @@ List_VariableDeclarationNode _pendingVariableDeclarationNodeList;// = new();
 bool _peekTokenExists;
 SyntaxToken _peekToken;
 
+int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end) {
+    size_t pos = start;
+    //size_t tokenStartPos = pos;
+    uint32_t hash = 5381; // DJB2 hash
+
+    while (pos < end) {
+        uint8_t b = source[pos];
+        if (isIdentifierChar[b] != 0) {
+            hash = ((hash << 5) + hash) + b;
+            pos++;
+        }
+        else {
+            break;
+        }
+    }
+
+    return hash;
+}
+
 SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
     size_t pos = *position;
     size_t tokenStartPos = pos;
-    uint32_t hash = 5381;
+    uint32_t hash = 5381; // DJB2 hash
 
     while (pos < editor.textCount) {
         uint8_t b = editor.text[pos];
@@ -806,6 +819,10 @@ void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToke
     // It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
     // Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
     EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
+}
+
+SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash) {
+    return EnvVarList_Get(&_environmentVariables, identifierHash);
 }
 
 void parseReference() {
