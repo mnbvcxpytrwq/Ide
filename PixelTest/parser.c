@@ -739,6 +739,7 @@ void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndo
     }
 
     list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
+    list_ScopeUndoEntry->count++;
 }
 
 typedef struct Stack_List_ScopeUndoEntry {
@@ -763,6 +764,7 @@ void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
     }
 
     _undoStack.items[_undoStack.count] = scopeUndoEntry;
+    _undoStack.count++;
 }
 
 List_ScopeUndoEntry Stack_List_ScopeUndoEntry_peek() {
