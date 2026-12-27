@@ -3198,6 +3198,52 @@ Would you like to sketch out the flat ReferenceNode list and F12 cursor-hit loop
 
 
 
+>
+I think I want to implement types as:
+
+TypeClause (requires two identifiers (or a known keyword that acts as an alias for a type identifier) back to back, it implies that in the tree the next node is related to this type and that they together form something): int aaa;
+
+TypeDefinition: struct Apple { };
+
+TypeReference (the type is standalone): (Apple){ .field=foo }
+
+When incrementally parsing you can then use whether it is a TypeClause or TypeReference to determine
+which adjacent nodes are directly related?
+
+
+
+
+<
+Yes—distinguishing TypeClause (a type modifier bound to an adjacent declarator) from TypeReference (a standalone type expression)
+cleanly separates type-specifier prefixes from isolated type usages during incremental parsing.
+
+Using the grammatical concept of a clause—a dependent unit that attaches to another element to form a complete construct—maps well to C declarations (int aaa; or Apple aaa;),
+while TypeReference captures standalone type names in casts, compound literals ((Apple){ .field = foo }), or sizeof(Apple).
+
+How They Differ in the AST & Incremental Parsing
+
+Node Type      | Role & Structure                                                                                    | Example                               | Incremental Reparse Behavior
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+TypeClause     | Bound prefix: Pairs a type specifier (int or Apple) with an immediately following declarator (aaa). | int aaa; Apple ptr;                   | Editing the type or identifier invalidates the combined declaration unit, signaling that both adjacent nodes must be reparsed together.
+TypeDefinition | Introduces a symbol: Declares a new type name and body into scope.                                  | struct Apple { }; typedef int MyInt;  | Editing the name or members affects symbol resolution and downstream TypeClause / TypeReference nodes.
+TypeReference  | Standalone type: Appears inside delimiters or operators without an attached declarator name.        | (Apple){ .field = foo } sizeof(Apple) | Self-contained within its surrounding expression; editing it only invalidates that expression node, not an adjacent variable name.
+
+
+Key Edge Cases to Watch in C
+• Pointers, arrays, and qualifiers between the two tokens: In const Apple *aaa;, const and * sit between the type identifier and aaa.
+  Your TypeClause rule will need to allow type qualifiers (const, volatile) and pointer/array declarator tokens (*, []) rather than requiring strictly two adjacent raw tokens.
+• The C Lexer Hack (a * b;): Without knowing whether Apple is a typedef/type name in scope, Apple * b; looks identical to multiplication (a * b;). If your parser is purely syntactic
+  (token-based without symbol lookup), two back-to-back identifiers (Apple b;) is unambiguous, whereas Apple * b; requires checking if Apple is a known type or disambiguating by statement context.
+• Abstract declarators in function prototypes: A prototype like void foo(int, Apple); has types without parameter names—acting more like TypeReferences inside a parameter list until an
+  identifier is typed after them (void foo(int x, Apple);), which promotes that parameter slot into a TypeClause.
+
+If you'd like to refine the AST node layout or incremental invalidation rules, share:
+• Whether your parser relies purely on token adjacency or checks a symbol table for typedefs/structs
+• How you plan to represent pointers and qualifiers (e.g., const Apple *ptr)
+
+I can help map out the exact SyntaxKind variants and node transitions.
+
+
 
 
 

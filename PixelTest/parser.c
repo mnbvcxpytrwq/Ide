@@ -711,6 +711,23 @@ SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind)
     return _peekToken;
 }
 
+void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken) {
+
+}
+
+/*
+I think I want to implement types as:
+
+TypeClause (requires two identifiers back to back, it implies that in the tree the next node is related to this type and that they together form something): int aaa;
+
+TypeDefinition: struct Apple { };
+
+TypeReference (the type is standalone): (Apple){ .field=foo }
+
+When incrementally parsing you can then use whether it is a TypeClause or TypeReference to determine
+which adjacent nodes are directly related?
+*/
+
 void parse(void) {
     _pos = 0;
 
@@ -742,6 +759,7 @@ void parse(void) {
             }
         }
 
+        // This is awkwardly located Syntax highlighting logic. It's just kinda shoved in here. It should probably naturally hit each case within parse specific functions.
         switch (token.syntaxKind) {
             case SyntaxKind_OpenParenthesisToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
@@ -764,6 +782,15 @@ void parse(void) {
             default:
                 break;
         }
+
+        switch (token.syntaxKind) {
+            case SyntaxKind_IdentifierToken:
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
+                    parseVariableDeclaration(token, previousToken);
+                }
+                break;
+        }
+
         previousToken = token;
     }
 }
