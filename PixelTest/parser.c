@@ -782,6 +782,7 @@ List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
         free(_undoStack.items[_undoStack.count - 1].items);
         _undoStack.items[_undoStack.count - 1].items = NULL;
 
+        _undoStack.count--;
         return entry;
     }
     FATAL();
