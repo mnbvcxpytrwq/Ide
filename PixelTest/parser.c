@@ -735,6 +735,7 @@ void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndo
             FATAL();
         }
         list_ScopeUndoEntry->capacity = new_cap;
+        list_ScopeUndoEntry->items = new_items;
     }
 
     list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
@@ -753,11 +754,12 @@ Stack_List_ScopeUndoEntry _undoStack = {0};
 void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
     if (_undoStack.count == _undoStack.capacity) {
         uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
-        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
+        List_ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
         if (new_items == NULL) {
             FATAL();
         }
         _undoStack.capacity = new_cap;
+        _undoStack.items = new_items;
     }
 
     _undoStack.items[_undoStack.count] = scopeUndoEntry;
@@ -1015,7 +1017,7 @@ void parse(void) {
                 }
                 break;
             case SyntaxKind_OpenBraceToken:
-                ParseBlockNode(token);
+                parseBlockNode(token);
                 break;
             case SyntaxKind_CloseBraceToken:
                 //var distanceFromPreviousNode = (_pos - 1/*tokenLength*/) - _posOfPreviousNode;
@@ -1024,7 +1026,7 @@ void parse(void) {
                 //    _posOfPreviousNode = (_pos - 1/*tokenLength*/);
                 //    CloseScope();
                 //}
-                
+
                 //_posOfPreviousNode = (_pos - 1/*tokenLength*/);
                 CloseScope();
                 break;
