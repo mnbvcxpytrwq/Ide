@@ -63,6 +63,9 @@ List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
         FATAL(); // Could not allocate the memory asked for
     }
 
+    // TODO: This might have to be a malloc though. In my mind this "leaks the stackframe" is that legal?...
+    // ...oh wait it doesn't "leak the stackframe" because it isn't a pointer.
+    // It is a value, and each byte that represents the "value" is being copied to a space in the invoker's stackframe.
     return (List_N){
         .count = 0,
         .capacity = initialCapacity,
@@ -94,7 +97,7 @@ List_N_Add(List_N** listRef) {
         // Because listPtr stores a copy of what '(*listRef)' returns.
         // Versus directly using '(*listRef)' which is the direct source.
         //
-        (*listRef) ;
+        (*listRef) = realloc();
     }
 }
 
