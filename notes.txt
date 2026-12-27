@@ -3336,26 +3336,121 @@ I'm thinking of writing some more code but I don't know I'm exhausted.
 
 
 
+>
+My memory is changing out from under me:
 
+```c
+typedef struct ScopeUndoEntry {
+    int IdentifierHash;
+    bool ExistedBefore;
+    /// @brief Null if ExistedBefore is false
+    SyntaxNode* PreviousNode;
+} ScopeUndoEntry;
 
+typedef struct List_ScopeUndoEntry {
+    int count;
+    int capacity;
+    ScopeUndoEntry* items;
+} List_ScopeUndoEntry;
 
+void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
+    if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
+        uint32_t new_cap = (list_ScopeUndoEntry->capacity == 0) ? 8 : (list_ScopeUndoEntry->capacity * 2);
+        ScopeUndoEntry* new_items = realloc(list_ScopeUndoEntry->items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        list_ScopeUndoEntry->capacity = new_cap;
+        list_ScopeUndoEntry->items = new_items;
+    }
 
+    list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
+    list_ScopeUndoEntry->count++;
+}
 
+typedef struct Stack_List_ScopeUndoEntry {
+    int count;
+    int capacity;
+    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
+    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
+    List_ScopeUndoEntry* items;
+} Stack_List_ScopeUndoEntry;
 
+Stack_List_ScopeUndoEntry _undoStack = {0};
 
+void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
+    if (_undoStack.count == _undoStack.capacity) {
+        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
+        List_ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        _undoStack.capacity = new_cap;
+        _undoStack.items = new_items;
+    }
 
+    _undoStack.items[_undoStack.count] = scopeUndoEntry;
+    _undoStack.count++;
+}
 
+List_ScopeUndoEntry* Stack_List_ScopeUndoEntry_peek() {
+    if (_undoStack.count > 0) {
+        return &_undoStack.items[_undoStack.count - 1];
+    }
+    FATAL();
+}
 
+List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
+    if (_undoStack.count > 0) {
+        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
+        _undoStack.items[_undoStack.count - 1].count = 0;
+        _undoStack.items[_undoStack.count - 1].capacity = 0;
+        free(_undoStack.items[_undoStack.count - 1].items);
+        _undoStack.items[_undoStack.count - 1].items = NULL;
 
+        _undoStack.count--;
+        return entry;
+    }
+    FATAL();
+}
+```
 
+There are two bugs causing memory to be corrupted or invalidated beneath your feet:
 
+1. Use-After-Free in Stack_List_ScopeUndoEntry_pop()
+In pop(), you copy the struct by value, and then immediately free() the items pointer that the returned copy still points to:
 
+Because entry is a shallow copy of the struct, entry.items and _undoStack.items[...].items hold the exact same heap address.
+Freeing one frees the other, so any caller reading entry.items is reading freed memory.
 
+Fix: Do not free() inside pop() if you are returning the list to the caller. Transfer ownership to the caller, and let the caller free(entry.items) when they are done processing the undo entries:
+```c
+List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
+    if (_undoStack.count > 0) {
+        _undoStack.count--;
+        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count];
+        _undoStack.items[_undoStack.count] = (List_ScopeUndoEntry){0}; // Zero out the slot
+        return entry;
+    }
+    FATAL();
+}
+```
 
+2. Dangling Pointer from Stack_List_ScopeUndoEntry_peek()
 
+peek() returns a pointer directly into _undoStack.items:
+```c
+return &_undoStack.items[_undoStack.count - 1];
+```
 
+If you store that List_ScopeUndoEntry* pointer and then call Stack_List_ScopeUndoEntry_push()
+(e.g., entering a nested scope while holding a pointer to the outer scope's list),
+_undoStack.items can realloc to a new memory address. Your old peek() pointer now points to freed memory, and modifying it corrupts the heap or writes to dead memory.
 
+Fix: Never hold onto the pointer returned by peek() across any push() calls—always re-fetch Stack_List_ScopeUndoEntry_peek()
+right when you need to add to the top list, or index _undoStack.items[_undoStack.count - 1] directly.
 
+Would you like to look at reusing/pooling the inner items allocations instead of freeing and reallocating a new List_ScopeUndoEntry on every scope entry and exit?
 
 
 
