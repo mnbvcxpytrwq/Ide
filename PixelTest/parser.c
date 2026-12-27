@@ -855,9 +855,11 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
     // 1. Record the current state before we overwrite/shadow anything
     ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
 
-    SyntaxNode* oldNode;
+    //SyntaxNode* oldNode;
 
-    if (TryGetValue_fromEnvironmentVariables(identifierHash, &oldNode))
+    SyntaxNode* oldNode = EnvVarList_Get(&_environmentVariables, identifierHash);
+
+    if (oldNode != NULL)
     {
         entry.ExistedBefore = true;
         entry.PreviousNode = oldNode; // Capture the shadowed node
@@ -867,14 +869,16 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
         entry.ExistedBefore = false;
     }
 
-    //// Log this change to the current scope's undo list
-    //if (_undoStack.count > 0)
-    //{
-    //    Stack_ScopeUndoEntry_peek().Add(entry);
-    //}
+    // Log this change to the current scope's undo list
+    if (_undoStack.count > 0)
+    {
+        List_ScopeUndoEntry list_scopeUndoEntry = Stack_List_ScopeUndoEntry_peek();
+        List_ScopeUndoEntry_add(&list_scopeUndoEntry, entry);
+    }
 //
     //// 2. Perform the actual declaration/shadowing
     //_lexicalScope[identifierHash] = node;
+    EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, node);
 //
     //_currentScope.CountOfChildrenThatAreDefinitions++;
 }
