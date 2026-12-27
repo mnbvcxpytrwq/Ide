@@ -85,26 +85,19 @@ List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
 // 
 // And updating the reference is the goal of this function, when reallocating the list.
 
-List_N_Add(List_N* listPtr, void* item) {
-
-    //List_N* listPtr = *listRef;
-
+void List_N_Add(List_N* listPtr, void* item) {
     if (listPtr->count == listPtr->capacity) {
-        // I think (*listRef) works because you haven't stored it in a local variable.
-        // It looks similar to 'List_N* listPtr = *listRef'
-        // but if I say 'listPtr = ...' then the invoker's pointer to their List_N wouldn't have updated.
-        //
-        // Because listPtr stores a copy of what '(*listRef)' returns.
-        // Versus directly using '(*listRef)' which is the direct source.
-        //
-        //(*listRef) = realloc();
-
+        listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;
         listPtr->capacity *= 2;
         listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
+        if (listPtr->items == NULL) {
+            FATAL(); // Could not allocate the memory asked for
+        }
     }
 
-    // "Error: expression must be a pointer to a complete object type"???
-    listPtr->items[listPtr->count] = *item;
+    uint8_t* dest = (uint8_t*)listPtr->items + (listPtr->count * listPtr->sizeofN);
+    memcpy(dest, item, listPtr->sizeofN);
+    listPtr->count++;
 }
 
 typedef struct Stack_N {

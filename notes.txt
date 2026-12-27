@@ -2400,6 +2400,109 @@ I'm funny as fck they're missing out honestly.
 
 - [ ] get any case of goto definition to work
 
+====
+
+Google AI:
+
+>
+I'm making a Windows text editor with C. Do not respond this is just context.
+
+
+
+
+<
+Got it. Ready when you are.
+
+
+
+
+>
+Why doesn't this code compile?
+
+```c
+List_N_Add(List_N* listPtr, void* item) {
+    if (listPtr->count == listPtr->capacity) {
+        listPtr->capacity *= 2;
+        listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
+        if (listPtr->items == NULL) {
+            FATAL(); // Could not allocate the memory asked for
+        }
+    }
+
+    // "Error: expression must be a pointer to a complete object type"???
+    listPtr->items[listPtr->count] = *item;
+}
+```
+
+
+
+
+<
+The code doesn't compile because item is a void* pointer, and C does not allow dereferencing (*item) or performing pointer arithmetic on a void* since void is an incomplete type with no known size.
+
+Why this happens
+• *item fails: The compiler cannot read a value from *item because it doesn't know how many bytes to read.
+• listPtr->items[...] may also fail: If listPtr->items is also typed as void*, indexing into it (items[count]) causes the exact same error because items[count] is
+  syntactic sugar for *(items + count), which requires knowing the element size.
+
+How to fix it
+
+Since List_N tracks element size dynamically via listPtr->sizeofN (meaning items is a generic byte buffer),
+cast items to uint8_t* (or char*) to calculate the byte offset, and use memcpy to copy the element in:
+```c
+void List_N_Add(List_N* listPtr, const void* item) {
+    if (listPtr->count == listPtr->capacity) {
+        listPtr->capacity *= 2;
+        listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
+        if (listPtr->items == NULL) {
+            FATAL();
+        }
+    }
+
+    uint8_t* dest = (uint8_t*)listPtr->items + (listPtr->count * listPtr->sizeofN);
+    memcpy(dest, item, listPtr->sizeofN);
+    listPtr->count++;
+}
+```
+
+Two quick caveats to watch out for
+1. Zero initial capacity: If listPtr->capacity starts at 0, 0 * 2 stays 0, which can cause realloc(..., 0) issues. Consider listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;.
+2. Missing return type & count increment: Be sure to add a return type (e.g., void) to List_N_Add and increment listPtr->count++ after copying the item.
+
+If you share your List_N struct definition, I can check if a type-safe C macro approach would be cleaner and faster than void* + memcpy for your editor's hot paths.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
