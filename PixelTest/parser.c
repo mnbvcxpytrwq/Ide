@@ -937,6 +937,13 @@ When incrementally parsing you can then use whether it is a TypeClause or TypeRe
 which adjacent nodes are directly related?
 */
 
+void parseBlockNode(SyntaxToken token) {
+    //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
+    //_posOfPreviousNode = _pos - openBraceToken.Length;
+    //_currentScope.BodyList.Add(blockNode);
+    OpenScope(/*blockNode, */1);
+}
+
 void parse(void) {
     _pos = 0;
 
@@ -1006,6 +1013,20 @@ void parse(void) {
                 else {
                     parseReference();
                 }
+                break;
+            case SyntaxKind_OpenBraceToken:
+                ParseBlockNode(token);
+                break;
+            case SyntaxKind_CloseBraceToken:
+                //var distanceFromPreviousNode = (_pos - 1/*tokenLength*/) - _posOfPreviousNode;
+                //if (_currentScope.AttemptEndScope(distanceFromPreviousNode, token.SyntaxKind) && _currentScope.ParentScopeProvider is not null)
+                //{
+                //    _posOfPreviousNode = (_pos - 1/*tokenLength*/);
+                //    CloseScope();
+                //}
+                
+                //_posOfPreviousNode = (_pos - 1/*tokenLength*/);
+                CloseScope();
                 break;
         }
 
