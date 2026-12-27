@@ -2756,6 +2756,8 @@ Would you like to see how to add buf_remove_at and buf_clear to this, or compare
 So then there are 5 ways to create a List in C?:
 - List_N (void* + sizeofN)
 - Macro / Generated List
+    - (amendment) Approach 1: Typed Struct + Macro Wrapper (Best for simplicity)
+    - (amendment) Approach 2: Function-Generating Macros (Best for debugging & big functions)
 - stretchy buffer
 - Manually typing out what the "Macro / Generated List" would generate
 - forgoing any structs and just simply having 3 variables in scope. One for count, one for capacity, and one for the list. And everything is manually typed out with the exact types being used.
@@ -2787,6 +2789,37 @@ Are there specific lists in your editor (like tokens, undo history, or line offs
 
 
 
+>
+I actually updated the '5 patterns' because 'Macro / Generated List' needs an important distinction that it can be made sane for debugging by using "Approach 2".
+- Macro / Generated List
+    - (amendment) Approach 1: Typed Struct + Macro Wrapper (Best for simplicity)
+    - (amendment) Approach 2: Function-Generating Macros (Best for debugging & big functions)
+
+
+
+
+>
+That is a sharp distinction to make—splitting #2 into Macro Wrappers (Approach 1) vs. Function-Generating Macros (Approach 2) accurately separates inline expansion from
+real, debuggable C symbols.
+
+With that amendment, your mental map of C dynamic arrays looks like this:
+1. List_N (void* + sizeofN) — Single runtime implementation; zero code duplication, no compile-time type safety.
+2. Macro / Generated List
+	• Approach 1 (Typed Struct + Macro Wrapper): Typed T* field, operations expand inline via do { ... } while (0). Fast and terse, harder to step through in a debugger.
+	• Approach 2 (Function-Generating Macros): Stamps out a typed struct and real static inline or .c functions (TokenList_Add, TokenList_RemoveAt).
+      Full type safety, easy breakpoints, and clean call stacks.
+3. Stretchy Buffer (T* + hidden header) — Plain pointer indexing; super ergonomic, requires discipline around realloc aliasing and freeing.
+4. Manually Typed Struct — Hand-written struct and functions for core, specialized data structures (like your main text buffer).
+5. Loose Variables (items, count, capacity) — Zero struct wrapper; ideal for single-instance global/module state or quick scratch buffers.
+
+Why Approach 2 hits a sweet spot for a C editor
+
+In VS Code with gcc.exe, Approach 2 gives you almost all the benefits of #4 (Manually Typed Struct)—autocomplete on TokenList_Add,
+type errors if you pass the wrong struct, and normal line-by-line debugging—without having to copy-paste realloc boilerplate for every new struct type you introduce.
+
+(One small tip if you use Approach 2: keep the macro body short by delegating the realloc math to a tiny shared helper function, so every generated Type_Add function is only 4–5 lines long.)
+
+Would you like to see how to keep Approach 2's macro body minimal by pairing it with a shared realloc helper, or are you ready to apply one of these to a specific list in your editor?
 
 
 
