@@ -37,69 +37,6 @@ static const uint8_t isIdentifierChar[256] = {
     1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
 };
 
-//typedef struct ScopeUndoEntry {
-//    int IdentifierHash;
-//    bool ExistedBefore;
-//    /// @brief Null if ExistedBefore is false
-//    SyntaxNode* PreviousNode;
-//} ScopeUndoEntry;
-
-//typedef struct List_Reference {
-//
-//};
-
-// If I don't do a List_Reference then I can avoid overhead of walking references foreach node.
-
-//typedef struct List_N {
-//    int count;
-//    int capacity;
-//    size_t sizeofN;
-//    void* items;
-//} List_N;
-//
-//List_N List_N_ctor(size_t sizeofN, int initialCapacity) {
-//    void* items = NULL;
-//    if (initialCapacity > 0) {
-//        items = malloc(sizeofN * initialCapacity);
-//        if (items == NULL) {
-//            FATAL();
-//        }
-//    }
-//
-//    return (List_N){
-//        .count = 0,
-//        .capacity = initialCapacity,
-//        .items = items,
-//        .sizeofN = sizeofN };
-//}
-//
-//List_N List_ScopeUndoEntry = List_N_ctor(sizeof(ScopeUndoEntry), 16);
-//
-//void List_N_Add(List_N* listPtr, const void* item) {
-//    if (listPtr->count == listPtr->capacity) {
-//        listPtr->capacity = listPtr->capacity == 0 ? 8 : listPtr->capacity * 2;
-//        listPtr->capacity *= 2;
-//        listPtr->items = realloc(listPtr->items, listPtr->sizeofN * listPtr->capacity);
-//        if (listPtr->items == NULL) {
-//            FATAL(); // Could not allocate the memory asked for
-//        }
-//    }
-//
-//    uint8_t* dest = (uint8_t*)listPtr->items + (listPtr->count * listPtr->sizeofN);
-//    memcpy(dest, item, listPtr->sizeofN);
-//    listPtr->count++;
-//}
-//
-//typedef struct Stack_N {
-//    int aaa;
-//} Stack_N;
-
-//typedef struct List_ScopeUndoEntry {
-//    int count;
-//    int capacity;
-//    ScopeUndoEntry* items;
-//} List_ScopeUndoEntry;
-
 // If I think about what is needed to get any semblence of goto definition working.
 // What comes to mind is that:
 // - `Dictionary_int_SyntaxNode* _environmentVariables;` is pretty much guaranteed.
@@ -138,8 +75,6 @@ typedef struct List_VariableDeclarationNode {
 size_t _pos = 0;
 //size_t _pos;
 int _posOfPreviousNode = 0;
-
-// Stack<List<ScopeUndoEntry>> _undoStack = new();
 
 //Dictionary_int_SyntaxNode* _environmentVariables;
 
@@ -779,10 +714,47 @@ static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash) {
     return NULL;
 }
 
+typedef struct ScopeUndoEntry {
+    int IdentifierHash;
+    bool ExistedBefore;
+    /// @brief Null if ExistedBefore is false
+    SyntaxNode* PreviousNode;
+} ScopeUndoEntry;
+
+typedef struct Stack_ScopeUndoEntry {
+    int count;
+    int capacity;
+    ScopeUndoEntry* items;
+} Stack_ScopeUndoEntry;
+
+Stack_ScopeUndoEntry _undoStack = {0};
+
+void Stack_ScopeUndoEntry_push(ScopeUndoEntry scopeUndoEntry) {
+    if (_undoStack.count == _undoStack.capacity) {
+        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
+        ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        _undoStack.capacity = new_cap;
+    }
+
+    _undoStack.items[_undoStack.count] = scopeUndoEntry;
+}
+
+ScopeUndoEntry Stack_ScopeUndoEntry_peek() {
+    if (_undoStack.count > 0) {
+        return _undoStack.items[_undoStack.count - 1];
+    }
+    FATAL();
+}
+
+// it's a stack of lists... not what I'm doing
+
 void DeclareVariable(int identifierHash, SyntaxNode* node) {
 
 
-    /*// 1. Record the current state before we overwrite/shadow anything
+    // 1. Record the current state before we overwrite/shadow anything
     ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
 
     SyntaxNode* oldNode;
@@ -797,16 +769,16 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
         entry.ExistedBefore = false;
     }
 
-    // Log this change to the current scope's undo list
-    if (_undoStack.Count > 0)
-    {
-        _undoStack.Peek().Add(entry);
-    }
-
-    // 2. Perform the actual declaration/shadowing
-    _lexicalScope[identifierHash] = node;
-
-    _currentScope.CountOfChildrenThatAreDefinitions++;*/
+    //// Log this change to the current scope's undo list
+    //if (_undoStack.count > 0)
+    //{
+    //    Stack_ScopeUndoEntry_peek().Add(entry);
+    //}
+//
+    //// 2. Perform the actual declaration/shadowing
+    //_lexicalScope[identifierHash] = node;
+//
+    //_currentScope.CountOfChildrenThatAreDefinitions++;
 }
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
