@@ -1041,6 +1041,140 @@ void parse(void) {
     }
 }
 
+/// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
+SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
+{
+    if (_javaScriptWorkspace.MostRecentlyOpenedFilePath is null)
+        return -1;
+
+    var found = _javaScriptWorkspace.OpenedSourceFileAbsolutePathToInMemoryContentMap.TryGetValue(_javaScriptWorkspace.MostRecentlyOpenedFilePath, out var javaScriptDocument);
+    if (!found || javaScriptDocument is null)
+    {
+        return -1;
+    }
+
+    var args = new RecursiveSearch_Args(javaScriptDocument, positionIndex, _inclusiveFinalNodeToConsiderAtEachDepth, _returnStack);
+
+    SyntaxHelper.RecursiveSearch(ref args);
+    SyntaxNode? result_node = args.TargetNode;
+
+    args.InclusiveFinalNodeToConsiderAtEachDepth.Clear();
+    args.ReturnStack.Clear();
+
+    if (result_node is not null && result_node.SyntaxKind == SyntaxKind.VariableReferenceNode)
+    {
+        var referenceNode = (VariableReferenceNode)result_node;
+        if (referenceNode.VariableDeclarationNode.SyntaxKind == SyntaxKind.VariableDeclarationNode)
+        {
+            var declarationNode = (VariableDeclarationNode)referenceNode.VariableDeclarationNode;
+            if (declarationNode.ParentScopeProvider is not null)
+            {
+                var indexOf = declarationNode.ParentScopeProvider.GetScope().BodyList.IndexOf(declarationNode);
+                if (indexOf != -1)
+                {
+                    var targetScopeProvider = declarationNode.ParentScopeProvider;
+
+                    var isFirstLoop = true;
+
+                    while (targetScopeProvider is not null)
+                    {
+                        if (isFirstLoop)
+                        {
+                            isFirstLoop = false;
+                            args.InclusiveFinalNodeToConsiderAtEachDepth.Push(declarationNode);
+                            if (targetScopeProvider != javaScriptDocument.CompilationUnit.GlobalNode)
+                            {
+                                args.InclusiveFinalNodeToConsiderAtEachDepth.Push(targetScopeProvider);
+                            }
+                        }
+                        else
+                        {
+                            if (targetScopeProvider != javaScriptDocument.CompilationUnit.GlobalNode)
+                            {
+                                args.InclusiveFinalNodeToConsiderAtEachDepth.Push(targetScopeProvider);
+                            }
+                        }
+                        targetScopeProvider = targetScopeProvider.GetScope().ParentScopeProvider;
+                    }
+
+                    targetScopeProvider = javaScriptDocument.CompilationUnit.GlobalNode;
+                    var finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
+
+                    args.CurrentIndexPosition = 0;
+
+                    // TODO: This should probably start as false (it was required to start as false in a similar but not exactly the same scenario)
+                    var isNaturalHandOff = true;
+
+                    ref var scope = ref targetScopeProvider.GetScope();
+                    // args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope; // 0 for global node
+
+                    var i = 0;
+                    while (targetScopeProvider is not null)
+                    {
+                        for (; i < scope.BodyList.Count; i++)
+                        {
+                            var childNode = scope.BodyList[i];
+                            args.CurrentIndexPosition += childNode.DistanceFromPreviousNode;
+                            if (childNode.IsScopeProvider)
+                            {
+                                if (childNode != finalNodeToConsider)
+                                {
+                                    args.ReturnStack.Push((targetScopeProvider, i, false));
+                                }
+                                else
+                                {
+                                    finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
+                                }
+                                targetScopeProvider = childNode;
+                                scope = ref targetScopeProvider.GetScope();
+                                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                                isNaturalHandOff = true;
+                                break;
+                            }
+                            else
+                            {
+                                if (childNode == finalNodeToConsider)
+                                {
+                                    args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
+                                    targetScopeProvider = null;
+                                    break;
+                                }
+                            }
+                        }
+                        if (isNaturalHandOff)
+                        {
+                            isNaturalHandOff = false;
+                            i = 0;
+                        }
+                        else
+                        {
+                            if (args.ReturnStack.Count > 0)
+                            {
+                                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
+                                var returnEntry = args.ReturnStack.Pop();
+                                targetScopeProvider = returnEntry.ScopeProvider;
+                                scope = ref targetScopeProvider.GetScope();
+                                i = returnEntry.ChildIndexOfScopeProviderAmongItsSiblings + 1;
+                            }
+                            else
+                            {
+                                targetScopeProvider = null;
+                            }
+                        }
+                    }
+
+                    args.InclusiveFinalNodeToConsiderAtEachDepth.Clear();
+                    args.ReturnStack.Clear();
+
+                    return args.CurrentIndexPosition;
+                }
+            }
+        }
+    }
+
+    return -1;
+}
+
 /*Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
     return scopeProviderNode->scope;
 }
