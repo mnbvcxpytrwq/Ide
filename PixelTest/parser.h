@@ -1,5 +1,7 @@
 #pragma once
 
+#include "list.h"
+
 typedef enum SyntaxKind {
 
     SyntaxKind_None = 0,
@@ -132,7 +134,18 @@ typedef struct SyntaxNode {
     SyntaxKind syntaxKind;
     int position;
     int identifierHash;
+    /// @brief Don't worry about it I'm just bridging the features or something. TODO: probably don't give each node a list of children?
+    SyntaxNodeList children;
 } SyntaxNode;
+
+typedef struct {
+    int hash;      // DJB2 hash of the identifier name
+    SyntaxNode* node;   // Pointer to the declaration SyntaxNode
+} EnvVarEntry;
+
+DEFINE_LIST(EnvVarEntry, EnvVarList)
+
+DEFINE_LIST(SyntaxNode, SyntaxNodeList)
 
 void parse(void);
 

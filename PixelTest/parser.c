@@ -58,9 +58,9 @@ typedef struct Scope {
     int aaa;
 } Scope;
 
-typedef struct GlobalNode {
-    int aaa;
-} GlobalNode;
+//typedef struct GlobalNode {
+//    int aaa;
+//} GlobalNode;
 
 typedef struct Dictionary_int_VariableDeclarationNode {
     int aaa;
@@ -94,15 +94,14 @@ int _identifierHash;
 /// feels sensible because blind reading of this is already known to be unreliable.
 int _peekIdentifierHash;
 
-Scope* _globalScope;// => ref _globalNode.GetScope();
+//Scope* _globalScope;// => ref _globalNode.GetScope();
 
-GlobalNode* _globalNode;
+//GlobalNode* _globalNode;
 
 /// <summary>
 /// null! => the parse function is immediately constructed.
 /// </summary>
-SyntaxNode* _currentScopeProvider;
-Scope* _currentScope; //=> ref _currentScopeProvider.GetScope();
+
 
 /// <summary>
 /// Order matters thus <see cref="_pendingVariableDeclarationNodeList"/>
@@ -664,31 +663,10 @@ SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind) {
     return _peekToken;
 }
 
-// list.h
-#define DEFINE_LIST(Type, Name) \
-    typedef struct { \
-        Type* items; \
-        uint32_t count; \
-        uint32_t capacity; \
-    } Name; \
-    static inline void Name##_Add(Name* list, Type value) { \
-        list->items = list_ensure_capacity(list->items, list->count, &list->capacity, sizeof(Type)); \
-        list->items[list->count++] = value; \
-    } \
-    static inline void Name##_Clear(Name* list) { \
-        list->count = 0; \
-    } \
-    static inline void Name##_Free(Name* list) { \
-        free(list->items); \
-        *list = (Name){0}; \
-    }
+SyntaxNode* _currentScopeProvider;
+SyntaxNodeList* _currentScope;
 
-typedef struct {
-    int hash;      // DJB2 hash of the identifier name
-    SyntaxNode* node;   // Pointer to the declaration SyntaxNode
-} EnvVarEntry;
-
-DEFINE_LIST(EnvVarEntry, EnvVarList)
+SyntaxNode _globalNode;
 
 // State declaration (embedded by value—no extra pointer indirection needed):
 EnvVarList _environmentVariables = {0};
@@ -788,27 +766,17 @@ List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
     FATAL();
 }
 
-void OpenScope(/*SyntaxNode* scopeProviderNode, */int tokenLength) {
-    //Scope* scope = GetScope_fromProvider(scopeProviderNode);
+void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
     uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
     //SetStart_ofScope(scope, distanceFromPreviousNode);
     _posOfPreviousNode = (_pos - tokenLength);
-    //scope.ParentScopeProvider = _currentScopeProvider;
-    //scope.BodyList = new();
-    //_currentScopeProvider = scopeProviderNode;
 
-    // Push a new bucket to track changes for this specific scope level
-    // TODO: This new list per scope isn't as bad as the dictionary was most importantly because the list is only a temporary object that isn't tied to the scope reference...
-    // ...but I would still probably want to get rid of this allocation long term...
-    // ...(i.e.: they both had an allocation but this new list won't clog up GC for the entire length of the Scope object's existence)...
-    // ...and I intend to keep the scope objects around so this is good.
-    //if (scopeProviderNode != _globalNode)
-    //{
-    //    _undoStack.Push((List_ScopeUndoEntry){0});
-    //}
+    _currentScopeProvider = scopeProviderNode;
+    _currentScope = &scopeProviderNode->children;
+    scopeProviderNode->children.capacity = 2;
+    scopeProviderNode->children.count = 0; // TODO: necessary?
+    scopeProviderNode->children.items = malloc(sizeof(SyntaxNode) * scopeProviderNode->children.capacity);
 
-    // I'm just not gonna invoke this when opening the global scope then (for now).
-    //
     Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
 }
 
@@ -945,8 +913,11 @@ which adjacent nodes are directly related?
 void parseBlockNode(SyntaxToken token) {
     //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
     //_posOfPreviousNode = _pos - openBraceToken.Length;
-    //_currentScope.BodyList.Add(blockNode);
-    OpenScope(/*blockNode, */1);
+    SyntaxNode* blockNode = malloc(sizeof(SyntaxNode));
+    blockNode->syntaxKind = SyntaxKind_BlockNode;
+    blockNode->position = _pos;
+    SyntaxNodeList_Add(_currentScope->items, blockNode);
+    OpenScope(blockNode, 1);
 }
 
 void parse(void) {
