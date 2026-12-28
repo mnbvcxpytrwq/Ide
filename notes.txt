@@ -3623,7 +3623,9 @@ Would you like to see:
 - How to structure a flat node pool (referencing children by uint32_t index instead of pointers) to avoid per-node allocations and pointer invalidation
 - How your current DEFINE_LIST macro looks if you want to refactor it in-place
 
+====
 
+I'm gonna go cook and eat my second meal so I'm done with eating for the day.
 
 
 
