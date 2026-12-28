@@ -160,3 +160,4 @@ void parse(void);
 
 int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end);
 SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash);
+SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash);

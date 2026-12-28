@@ -1146,6 +1146,18 @@ typedef struct RecursiveSearch_Args {
 
 RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
 
+void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list) {
+
+/**
+ * GlobalNode:
+*/
+
+    for (int i = 0; i < list->count; i++) {
+        SyntaxNode* node = list->items[i];
+        int aaa = 2;
+    }
+}
+
 void RecursiveSearch_Args_reset(int targetIndexPosition) {
     Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
     Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
@@ -1153,6 +1165,7 @@ void RecursiveSearch_Args_reset(int targetIndexPosition) {
     variable_RecursiveSearch_Args.CurrentIndexPosition = 0;
 
     variable_RecursiveSearch_Args.ScopeProvider = &_globalNode;
+    for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(&_globalNode.children);
 
     variable_RecursiveSearch_Args.TargetIndexPosition = targetIndexPosition;
 }

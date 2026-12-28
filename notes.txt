@@ -3631,7 +3631,42 @@ I'm gonna go cook and eat my second meal so I'm done with eating for the day.
 
 I wanna get this done asap
 
-
+/*
+GlobalNode {
+    syntaxKind = SyntaxKind_GlobalNode
+    position = 0
+    identifierHash = 0,
+    children {
+        count = 1
+        capacity = 2
+        items (0x27cc640) -> {
+            [0] (0x27ce590) -> {
+                syntaxKind = SyntaxKind_BlockNode
+                position = 43
+                identifierHash = -1163005939
+                children {
+                    count = 1
+                    capacity = 2
+                    items (0x9ee4440) -> {
+                        [0] (0x9ee10f0) -> {
+                            syntaxKind = SyntaxKind_BlockNode
+                            Position = 96
+                            identifierHash = -1163005939
+                            children
+                            declarationNode = 0xbaadf00dbaadf00d
+                            parent = 0xbaadf00dbaadf00d
+                        }
+                    }
+                }
+                declarationNode = 0xbaadf00dbaadf00d
+                parent = 0xbaadf00dbaadf00d
+            }
+        }
+    }
+    declarationNode = 0x0
+    parent = 0x0
+}
+*/
 
 
 

@@ -2973,7 +2973,8 @@ void editor_goto_definition() {
     }
 
     int hash = parser_calc_DJB2_arbitrary_span(editor.text, editor.cursor.anchorPosition, cursorPosition);
-    SyntaxNode* node = PUBLIC_EnvVarList_Get(hash);
+    //SyntaxNode* node = PUBLIC_EnvVarList_Get(hash);
+    SyntaxNode* node = DeserializeContent_Definition(cursorPosition, hash);
 
     getLineAndColumnIndices_RESULT lineAndColumnIndices = getLineAndColumnIndices(node->position);
 
