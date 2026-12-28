@@ -1078,10 +1078,10 @@ typedef struct Stack_ValueTuple_SyntaxNode_int_bool {
     ValueTuple_SyntaxNode_int_bool* items;
 } Stack_ValueTuple_SyntaxNode_int_bool;
 
-void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_SyntaxNode* stack, SyntaxNode* node) {
+void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_ValueTuple_SyntaxNode_int_bool* stack, ValueTuple_SyntaxNode_int_bool item) {
     if (stack->count == stack->capacity) {
         uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
-        SyntaxNode** new_items = realloc(stack->items, sizeof(SyntaxNode*) * (size_t)new_cap);
+        ValueTuple_SyntaxNode_int_bool* new_items = realloc(stack->items, sizeof(ValueTuple_SyntaxNode_int_bool*) * (size_t)new_cap);
         if (new_items == NULL) {
             FATAL();
         }
@@ -1089,31 +1089,31 @@ void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_SyntaxNode* stack, SyntaxNo
         stack->items = new_items;
     }
 
-    stack->items[stack->count] = node;
+    stack->items[stack->count] = item;
     stack->count++;
 }
 
-SyntaxNode* Stack_ValueTuple_SyntaxNode_int_bool_peek(Stack_SyntaxNode* stack) {
+ValueTuple_SyntaxNode_int_bool Stack_ValueTuple_SyntaxNode_int_bool_peek(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
     if (stack->count > 0) {
         return stack->items[stack->count - 1];
     }
     FATAL();
 }
 
-SyntaxNode* Stack_ValueTuple_SyntaxNode_int_bool_pop(Stack_SyntaxNode* stack) {
+ValueTuple_SyntaxNode_int_bool Stack_ValueTuple_SyntaxNode_int_bool_pop(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
     if (stack->count > 0) {
-        SyntaxNode* entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = NULL;
+        ValueTuple_SyntaxNode_int_bool entry = stack->items[stack->count - 1];
+        stack->items[stack->count - 1] = (ValueTuple_SyntaxNode_int_bool){0};
         stack->count--;
         return entry;
     }
     FATAL();
 }
 
-void Stack_ValueTuple_SyntaxNode_int_bool_clear(Stack_SyntaxNode* stack) {
+void Stack_ValueTuple_SyntaxNode_int_bool_clear(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
     while (stack->count > 0) {
         //SyntaxNode* entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = NULL;
+        stack->items[stack->count - 1] = (ValueTuple_SyntaxNode_int_bool){0};
         stack->count--;
         //return entry;
     }
@@ -1240,7 +1240,7 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                             {
                                 if (childNode != finalNodeToConsider)
                                 {
-                                    Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (targetScopeProvider, i, false));
+                                    Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=targetScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i, .IsAtAnAfter=false});
                                 }
                                 else
                                 {
@@ -1288,13 +1288,13 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                     Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
                     Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
 
-                    return variable_RecursiveSearch_Args.CurrentIndexPosition;
+                    return variable_RecursiveSearch_Args.TargetNode;
                 }
             }
         }
     }
 
-    return -1;
+    return NULL;
 }
 
 /// @brief Internally is implemented as a 'while' loop.
@@ -1314,21 +1314,21 @@ void RecursiveSearch() {
                 SyntaxNode* child_node = scope->items[i];
                 //args.CurrentIndexPosition += child_node->DistanceFromPreviousNode;
 
-                if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
+                if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && variable_RecursiveSearch_Args.TargetIndexPosition <= variable_RecursiveSearch_Args.CurrentIndexPosition /*+ child_node->Length*/)
                 {
-                    args.TargetNode = child_node;
+                    variable_RecursiveSearch_Args.TargetNode = child_node;
                     return;
                 }
-                else if (args.TargetIndexPosition < args.CurrentIndexPosition)
+                else if (variable_RecursiveSearch_Args.TargetIndexPosition < variable_RecursiveSearch_Args.CurrentIndexPosition)
                 {
                     return;
                 }
-                else if (args.TargetIndexPosition > args.CurrentIndexPosition)
+                else if (variable_RecursiveSearch_Args.TargetIndexPosition > variable_RecursiveSearch_Args.CurrentIndexPosition)
                 {
                     if (child_node->children.items != NULL)
                     {
-                        args.ReturnStack.Push((args.ScopeProvider, i + 1, false));
-                        args.ScopeProvider = child_node;
+                        Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=variable_RecursiveSearch_Args.ScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i+1, .IsAtAnAfter=false});
+                        variable_RecursiveSearch_Args.ScopeProvider = child_node;
                         scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
                         //args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
                         i = 0;
