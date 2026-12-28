@@ -1044,7 +1044,10 @@ void parse(void) {
 /// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
 SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
 {
-    if (_javaScriptWorkspace.MostRecentlyOpenedFilePath is null)
+    // Oh geez, I have to implement some kinda list of children.
+    // So I can retrace my steps from positionIndex 0
+
+    /*if (_javaScriptWorkspace.MostRecentlyOpenedFilePath is null)
         return -1;
 
     var found = _javaScriptWorkspace.OpenedSourceFileAbsolutePathToInMemoryContentMap.TryGetValue(_javaScriptWorkspace.MostRecentlyOpenedFilePath, out var javaScriptDocument);
@@ -1172,7 +1175,7 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
         }
     }
 
-    return -1;
+    return -1;*/
 }
 
 /*Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
