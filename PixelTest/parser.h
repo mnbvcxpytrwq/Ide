@@ -130,13 +130,20 @@ typedef struct SyntaxToken {
     SyntaxKind syntaxKind;
 } SyntaxToken;
 
-typedef struct SyntaxNode {
+// 1. Forward-declare the struct tag so `SyntaxNode*` is valid
+typedef struct SyntaxNode SyntaxNode;
+
+PTR_DECLARE_LIST_TYPE(SyntaxNode, SyntaxNodeList);
+
+struct SyntaxNode {
     SyntaxKind syntaxKind;
     int position;
     int identifierHash;
     /// @brief Don't worry about it I'm just bridging the features or something. TODO: probably don't give each node a list of children?
     SyntaxNodeList children;
-} SyntaxNode;
+};
+
+PTR_DEFINE_LIST_FUNCS(SyntaxNode, SyntaxNodeList);
 
 typedef struct {
     int hash;      // DJB2 hash of the identifier name
@@ -145,7 +152,7 @@ typedef struct {
 
 DEFINE_LIST(EnvVarEntry, EnvVarList)
 
-DEFINE_LIST(SyntaxNode, SyntaxNodeList)
+//DEFINE_LIST(SyntaxNode, SyntaxNodeList)
 
 void parse(void);
 

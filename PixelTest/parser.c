@@ -916,7 +916,7 @@ void parseBlockNode(SyntaxToken token) {
     SyntaxNode* blockNode = malloc(sizeof(SyntaxNode));
     blockNode->syntaxKind = SyntaxKind_BlockNode;
     blockNode->position = _pos;
-    SyntaxNodeList_Add(_currentScope->items, blockNode);
+    SyntaxNodeList_push(_currentScope, blockNode);
     OpenScope(blockNode, 1);
 }
 
@@ -937,7 +937,9 @@ void parse(void) {
     }
     editor.styleCount = editor.textCount;
 
-    OpenScope(0);
+    _globalNode = (SyntaxNode){.syntaxKind=SyntaxKind_GlobalNode};
+
+    OpenScope(&_globalNode, 0);
 
     SyntaxToken previousToken = (SyntaxToken){0};
 
