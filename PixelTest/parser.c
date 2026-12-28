@@ -1014,24 +1014,158 @@ void parse(void) {
     }
 }
 
+typedef struct Stack_SyntaxNode {
+    int count;
+    int capacity;
+    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
+    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
+    SyntaxNode** items;
+} Stack_SyntaxNode;
+
+void Stack_SyntaxNode_push(Stack_SyntaxNode* stack, SyntaxNode* node) {
+    if (stack->count == stack->capacity) {
+        uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
+        SyntaxNode** new_items = realloc(stack->items, sizeof(SyntaxNode*) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        stack->capacity = new_cap;
+        stack->items = new_items;
+    }
+
+    stack->items[stack->count] = node;
+    stack->count++;
+}
+
+SyntaxNode* Stack_SyntaxNode_peek(Stack_SyntaxNode* stack) {
+    if (stack->count > 0) {
+        return stack->items[stack->count - 1];
+    }
+    FATAL();
+}
+
+SyntaxNode* Stack_SyntaxNode_pop(Stack_SyntaxNode* stack) {
+    if (stack->count > 0) {
+        SyntaxNode* entry = stack->items[stack->count - 1];
+        stack->items[stack->count - 1] = NULL;
+        stack->count--;
+        return entry;
+    }
+    FATAL();
+}
+
+void Stack_SyntaxNode_clear(Stack_SyntaxNode* stack) {
+    while (stack->count > 0) {
+        //SyntaxNode* entry = stack->items[stack->count - 1];
+        stack->items[stack->count - 1] = NULL;
+        stack->count--;
+        //return entry;
+    }
+    FATAL();
+}
+
+typedef struct ValueTuple_SyntaxNode_int_bool {
+    SyntaxNode* ScopeProvider;
+    int ChildIndexOfScopeProviderAmongItsSiblings;
+    bool IsAtAnAfter;
+} ValueTuple_SyntaxNode_int_bool;
+
+typedef struct Stack_ValueTuple_SyntaxNode_int_bool {
+    int count;
+    int capacity;
+    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
+    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
+    ValueTuple_SyntaxNode_int_bool* items;
+} Stack_ValueTuple_SyntaxNode_int_bool;
+
+void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_SyntaxNode* stack, SyntaxNode* node) {
+    if (stack->count == stack->capacity) {
+        uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
+        SyntaxNode** new_items = realloc(stack->items, sizeof(SyntaxNode*) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        stack->capacity = new_cap;
+        stack->items = new_items;
+    }
+
+    stack->items[stack->count] = node;
+    stack->count++;
+}
+
+SyntaxNode* Stack_ValueTuple_SyntaxNode_int_bool_peek(Stack_SyntaxNode* stack) {
+    if (stack->count > 0) {
+        return stack->items[stack->count - 1];
+    }
+    FATAL();
+}
+
+SyntaxNode* Stack_ValueTuple_SyntaxNode_int_bool_pop(Stack_SyntaxNode* stack) {
+    if (stack->count > 0) {
+        SyntaxNode* entry = stack->items[stack->count - 1];
+        stack->items[stack->count - 1] = NULL;
+        stack->count--;
+        return entry;
+    }
+    FATAL();
+}
+
+void Stack_ValueTuple_SyntaxNode_int_bool_clear(Stack_SyntaxNode* stack) {
+    while (stack->count > 0) {
+        //SyntaxNode* entry = stack->items[stack->count - 1];
+        stack->items[stack->count - 1] = NULL;
+        stack->count--;
+        //return entry;
+    }
+    FATAL();
+}
+
+typedef struct RecursiveSearch_Args {
+    // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes
+    // BECAUSE it contains the definition node itself as the first thing that gets pushed.
+    // Other than that first pushed node everything is IsScopeProvider==true.
+    Stack_SyntaxNode InclusiveFinalNodeToConsiderAtEachDepth;
+    /// <summary>
+    /// IsAtAnAfter is being ignored in this function, but the same Stack object is being pooled from a scenario where IsAtAnAfter is necessary.
+    /// </summary>
+    /// <remarks>
+    /// As of writing this 'remarks' the only scenario where IsAtAnAfter is necessary is for tracking the 'before', 'among', and 'after' nodes.
+    /// The GC overhead of a separate app level Stack solely for one less variable in the value tuple is certainly not worthwhile.
+    /// Especially because size of this stack is arbitrary -- based on the nesting of the code being parsed --, and thus
+    /// may or may not be a "large object".
+    /// </remarks>
+    Stack_ValueTuple_SyntaxNode_int_bool ReturnStack;
+
+    int TotalChecks;
+    int CurrentIndexPosition;
+    int TargetIndexPosition;
+    
+    SyntaxNode* ScopeProvider;
+    SyntaxNode* TargetNode;
+} RecursiveSearch_Args;
+
+RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
+
+void RecursiveSearch_Args_reset(int targetIndexPosition) {
+    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
+    Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
+
+    variable_RecursiveSearch_Args.CurrentIndexPosition = 0;
+
+    variable_RecursiveSearch_Args.ScopeProvider = &_globalNode;
+
+    variable_RecursiveSearch_Args.TargetIndexPosition = targetIndexPosition;
+}
+
 /// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
-SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
-{
+SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash) {
     // Oh geez, I have to implement some kinda list of children.
     // So I can retrace my steps from positionIndex 0
 
-    /*if (_javaScriptWorkspace.MostRecentlyOpenedFilePath is null)
-        return -1;
+    //var args = new RecursiveSearch_Args(javaScriptDocument, positionIndex, _inclusiveFinalNodeToConsiderAtEachDepth, _returnStack);
+    RecursiveSearch_Args_reset(positionIndex);
 
-    var found = _javaScriptWorkspace.OpenedSourceFileAbsolutePathToInMemoryContentMap.TryGetValue(_javaScriptWorkspace.MostRecentlyOpenedFilePath, out var javaScriptDocument);
-    if (!found || javaScriptDocument is null)
-    {
-        return -1;
-    }
-
-    var args = new RecursiveSearch_Args(javaScriptDocument, positionIndex, _inclusiveFinalNodeToConsiderAtEachDepth, _returnStack);
-
-    SyntaxHelper.RecursiveSearch(ref args);
+    RecursiveSearch();
     SyntaxNode? result_node = args.TargetNode;
 
     args.InclusiveFinalNodeToConsiderAtEachDepth.Clear();
@@ -1148,7 +1282,71 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
         }
     }
 
-    return -1;*/
+    return -1;
+}
+
+/// @brief Internally is implemented as a 'while' loop.
+void RecursiveSearch() {
+    ref var scope = ref args.ScopeProvider.GetScope();
+    var i = 0;
+
+    while (true)
+    {
+        bool descended = false;
+
+        try
+        {
+
+            for (; i < scope.BodyList.Count; i++)
+            {
+                SyntaxNode? child_node = scope.BodyList[i];
+                args.CurrentIndexPosition += child_node.DistanceFromPreviousNode;
+
+                if (args.TargetIndexPosition >= args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
+                {
+                    args.TargetNode = child_node;
+                    return;
+                }
+                else if (args.TargetIndexPosition < args.CurrentIndexPosition)
+                {
+                    return;
+                }
+                else if (args.TargetIndexPosition > args.CurrentIndexPosition)
+                {
+                    if (child_node.IsScopeProvider)
+                    {
+                        args.ReturnStack.Push((args.ScopeProvider, i + 1, false));
+                        args.ScopeProvider = child_node;
+                        scope = ref args.ScopeProvider.GetScope();
+                        args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                        i = 0;
+                        descended = true;
+                        break;
+                    }
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            throw;
+        }
+
+        if (!descended)
+        {
+            if (args.ReturnStack.Count > 0)
+            {
+                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
+                var parentContext = args.ReturnStack.Pop();
+                args.ScopeProvider = parentContext.ScopeProvider;
+                scope = ref args.ScopeProvider.GetScope();
+                i = parentContext.ChildIndexOfScopeProviderAmongItsSiblings;
+            }
+            else
+            {
+                return;
+            }
+        }
+    }
 }
 
 /*Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
