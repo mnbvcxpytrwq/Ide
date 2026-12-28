@@ -141,6 +141,8 @@ struct SyntaxNode {
     int identifierHash;
     /// @brief Don't worry about it I'm just bridging the features or something. TODO: probably don't give each node a list of children?
     SyntaxNodeList children;
+    SyntaxNode* declarationNode;
+    SyntaxNode* parent;
 };
 
 PTR_DEFINE_LIST_FUNCS(SyntaxNode, SyntaxNodeList);

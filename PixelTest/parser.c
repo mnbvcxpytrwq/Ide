@@ -1157,6 +1157,17 @@ void RecursiveSearch_Args_reset(int targetIndexPosition) {
     variable_RecursiveSearch_Args.TargetIndexPosition = targetIndexPosition;
 }
 
+int SyntaxNodeList_IndexOf(SyntaxNodeList* list, SyntaxNode* item) {
+    for (int i = 0; i < list->count; i++) {
+        if (list->items[i] == item) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+void RecursiveSearch();
+
 /// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
 SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash) {
     // Oh geez, I have to implement some kinda list of children.
@@ -1166,78 +1177,78 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
     RecursiveSearch_Args_reset(positionIndex);
 
     RecursiveSearch();
-    SyntaxNode? result_node = args.TargetNode;
+    SyntaxNode* result_node = variable_RecursiveSearch_Args.TargetNode;
 
-    args.InclusiveFinalNodeToConsiderAtEachDepth.Clear();
-    args.ReturnStack.Clear();
+    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
+    Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
 
-    if (result_node is not null && result_node.SyntaxKind == SyntaxKind.VariableReferenceNode)
+    if (result_node != NULL && result_node->syntaxKind == SyntaxKind_VariableReferenceNode)
     {
-        var referenceNode = (VariableReferenceNode)result_node;
-        if (referenceNode.VariableDeclarationNode.SyntaxKind == SyntaxKind.VariableDeclarationNode)
+        SyntaxNode* referenceNode = result_node;
+        if (referenceNode->declarationNode->syntaxKind == SyntaxKind_VariableDeclarationNode)
         {
-            var declarationNode = (VariableDeclarationNode)referenceNode.VariableDeclarationNode;
-            if (declarationNode.ParentScopeProvider is not null)
+            SyntaxNode* declarationNode = referenceNode->declarationNode;
+            if (declarationNode->parent != NULL)
             {
-                var indexOf = declarationNode.ParentScopeProvider.GetScope().BodyList.IndexOf(declarationNode);
+                int indexOf = SyntaxNodeList_IndexOf(&declarationNode->parent->children, declarationNode);
                 if (indexOf != -1)
                 {
-                    var targetScopeProvider = declarationNode.ParentScopeProvider;
+                    SyntaxNode* targetScopeProvider = declarationNode->parent;
 
-                    var isFirstLoop = true;
+                    bool isFirstLoop = true;
 
-                    while (targetScopeProvider is not null)
+                    while (targetScopeProvider != NULL)
                     {
                         if (isFirstLoop)
                         {
                             isFirstLoop = false;
-                            args.InclusiveFinalNodeToConsiderAtEachDepth.Push(declarationNode);
-                            if (targetScopeProvider != javaScriptDocument.CompilationUnit.GlobalNode)
+                            Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, declarationNode);
+                            if (targetScopeProvider != &_globalNode)
                             {
-                                args.InclusiveFinalNodeToConsiderAtEachDepth.Push(targetScopeProvider);
+                                Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, targetScopeProvider);
                             }
                         }
                         else
                         {
-                            if (targetScopeProvider != javaScriptDocument.CompilationUnit.GlobalNode)
+                            if (targetScopeProvider != &_globalNode)
                             {
-                                args.InclusiveFinalNodeToConsiderAtEachDepth.Push(targetScopeProvider);
+                                Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, targetScopeProvider);
                             }
                         }
-                        targetScopeProvider = targetScopeProvider.GetScope().ParentScopeProvider;
+                        targetScopeProvider = targetScopeProvider->parent;
                     }
 
-                    targetScopeProvider = javaScriptDocument.CompilationUnit.GlobalNode;
-                    var finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
+                    targetScopeProvider = &_globalNode;
+                    SyntaxNode* finalNodeToConsider = Stack_SyntaxNode_pop(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
 
-                    args.CurrentIndexPosition = 0;
+                    variable_RecursiveSearch_Args.CurrentIndexPosition = 0;
 
                     // TODO: This should probably start as false (it was required to start as false in a similar but not exactly the same scenario)
-                    var isNaturalHandOff = true;
+                    bool isNaturalHandOff = true;
 
-                    ref var scope = ref targetScopeProvider.GetScope();
+                    SyntaxNodeList* scope = &targetScopeProvider->children;
                     // args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope; // 0 for global node
 
-                    var i = 0;
-                    while (targetScopeProvider is not null)
+                    int i = 0;
+                    while (targetScopeProvider != NULL)
                     {
-                        for (; i < scope.BodyList.Count; i++)
+                        for (; i < scope->count; i++)
                         {
-                            var childNode = scope.BodyList[i];
-                            args.CurrentIndexPosition += childNode.DistanceFromPreviousNode;
-                            if (childNode.IsScopeProvider)
+                            SyntaxNode* childNode = scope->items[i];
+                            variable_RecursiveSearch_Args.CurrentIndexPosition += childNode->position/*DistanceFromPreviousNode*/;
+                            if (childNode->children.items != NULL)
                             {
                                 if (childNode != finalNodeToConsider)
                                 {
-                                    args.ReturnStack.Push((targetScopeProvider, i, false));
+                                    Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (targetScopeProvider, i, false));
                                 }
                                 else
                                 {
-                                    finalNodeToConsider = args.InclusiveFinalNodeToConsiderAtEachDepth.Pop();
+                                    finalNodeToConsider = Stack_SyntaxNode_pop(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
                                 }
                                 targetScopeProvider = childNode;
-                                scope = ref targetScopeProvider.GetScope();
-                                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                                scope = &targetScopeProvider->children;
+                                //variable_RecursiveSearch_Args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
                                 isNaturalHandOff = true;
                                 break;
                             }
@@ -1245,8 +1256,9 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                             {
                                 if (childNode == finalNodeToConsider)
                                 {
-                                    args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
-                                    targetScopeProvider = null;
+                                    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
+                                    //args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
+                                    targetScopeProvider = NULL;
                                     break;
                                 }
                             }
@@ -1258,25 +1270,25 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                         }
                         else
                         {
-                            if (args.ReturnStack.Count > 0)
+                            if (variable_RecursiveSearch_Args.ReturnStack.count > 0)
                             {
-                                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
-                                var returnEntry = args.ReturnStack.Pop();
+                                //variable_RecursiveSearch_Args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
+                                ValueTuple_SyntaxNode_int_bool returnEntry = Stack_ValueTuple_SyntaxNode_int_bool_pop(&variable_RecursiveSearch_Args.ReturnStack);
                                 targetScopeProvider = returnEntry.ScopeProvider;
-                                scope = ref targetScopeProvider.GetScope();
+                                scope = &targetScopeProvider->children;
                                 i = returnEntry.ChildIndexOfScopeProviderAmongItsSiblings + 1;
                             }
                             else
                             {
-                                targetScopeProvider = null;
+                                targetScopeProvider = NULL;
                             }
                         }
                     }
 
-                    args.InclusiveFinalNodeToConsiderAtEachDepth.Clear();
-                    args.ReturnStack.Clear();
+                    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
+                    Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
 
-                    return args.CurrentIndexPosition;
+                    return variable_RecursiveSearch_Args.CurrentIndexPosition;
                 }
             }
         }
@@ -1287,22 +1299,22 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
 
 /// @brief Internally is implemented as a 'while' loop.
 void RecursiveSearch() {
-    ref var scope = ref args.ScopeProvider.GetScope();
-    var i = 0;
+    SyntaxNodeList* scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
+    int i = 0;
 
     while (true)
     {
         bool descended = false;
 
-        try
-        {
+        //try
+        //{
 
-            for (; i < scope.BodyList.Count; i++)
+            for (; i < scope->count; i++)
             {
-                SyntaxNode? child_node = scope.BodyList[i];
-                args.CurrentIndexPosition += child_node.DistanceFromPreviousNode;
+                SyntaxNode* child_node = scope->items[i];
+                //args.CurrentIndexPosition += child_node->DistanceFromPreviousNode;
 
-                if (args.TargetIndexPosition >= args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
+                if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && args.TargetIndexPosition <= args.CurrentIndexPosition + child_node.Length)
                 {
                     args.TargetNode = child_node;
                     return;
@@ -1313,32 +1325,32 @@ void RecursiveSearch() {
                 }
                 else if (args.TargetIndexPosition > args.CurrentIndexPosition)
                 {
-                    if (child_node.IsScopeProvider)
+                    if (child_node->children.items != NULL)
                     {
                         args.ReturnStack.Push((args.ScopeProvider, i + 1, false));
                         args.ScopeProvider = child_node;
-                        scope = ref args.ScopeProvider.GetScope();
-                        args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                        scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
+                        //args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
                         i = 0;
                         descended = true;
                         break;
                     }
                 }
             }
-        }
-        catch (Exception e)
-        {
-            throw;
-        }
+        //}
+        //catch (Exception e)
+        //{
+        //    throw;
+        //}
 
         if (!descended)
         {
-            if (args.ReturnStack.Count > 0)
+            if (variable_RecursiveSearch_Args.ReturnStack.count > 0)
             {
-                args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
-                var parentContext = args.ReturnStack.Pop();
-                args.ScopeProvider = parentContext.ScopeProvider;
-                scope = ref args.ScopeProvider.GetScope();
+                //variable_RecursiveSearch_Args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
+                ValueTuple_SyntaxNode_int_bool parentContext = Stack_ValueTuple_SyntaxNode_int_bool_pop(&variable_RecursiveSearch_Args.ReturnStack);
+                variable_RecursiveSearch_Args.ScopeProvider = parentContext.ScopeProvider;
+                scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
                 i = parentContext.ChildIndexOfScopeProviderAmongItsSiblings;
             }
             else
