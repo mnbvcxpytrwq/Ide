@@ -3455,7 +3455,10 @@ Would you like to look at reusing/pooling the inner items allocations instead of
 TODO: goto definition starts at position 0 and then walks the tree until it finds the definition or something I can't remember...
 ...but the C# app does it so just replicate that
 
+====
 
+I saw Lolita just now for the first time.
+It was interesting.
 
 
 
