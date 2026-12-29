@@ -3668,7 +3668,12 @@ GlobalNode {
 }
 */
 
-
+OpenScope: SyntaxKind_GlobalNode
+    OpenScope: SyntaxKind_BlockNode
+    CloseScope: SyntaxKind_BlockNode
+    OpenScope: SyntaxKind_BlockNode
+    CloseScope: SyntaxKind_BlockNode
+CloseScope: SyntaxKind_GlobalNode
 
 
 

@@ -796,6 +796,8 @@ void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
     //SetStart_ofScope(scope, distanceFromPreviousNode);
     _posOfPreviousNode = (_pos - tokenLength);
 
+    scopeProviderNode->parent = _currentScopeProvider;
+
     _currentScopeProvider = scopeProviderNode;
     _currentScope = &scopeProviderNode->children;
     scopeProviderNode->children.capacity = 2;
@@ -857,6 +859,8 @@ void CloseScope() {
             //_lexicalScope.Remove(entry.IdentifierHash);
         }
     }
+
+    _currentScopeProvider = _currentScopeProvider->parent;
 }
 
 // it's a stack of lists... not what I'm doing
