@@ -810,7 +810,16 @@ void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
 void CloseScope() {
 
     // DEBUG MESSAGE COMMENT THIS
-    printf("CloseScope: %s\n", debug_syntaxKind(_currentScopeProvider->syntaxKind));
+    //printf("CloseScope: %s\n", debug_syntaxKind(_currentScopeProvider->syntaxKind));
+    int scopeDepth_indentationPerDepth = 4;
+    int lenIndentation = sizeof(uint8_t) * (scopeDepth * scopeDepth_indentationPerDepth);
+    char* indentation = malloc(lenIndentation + 1);
+    indentation[lenIndentation] = '\0';
+    memset(indentation, ' ', lenIndentation);
+    //printf(indentation);
+    printf("%sCloseScope: %s\n", indentation, debug_syntaxKind(_currentScopeProvider->syntaxKind));
+    free(indentation);
+    scopeDepth--;
 
     if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
 
@@ -1043,6 +1052,8 @@ void parse(void) {
 
         previousToken = token;
     }
+
+    CloseScope();
 }
 
 typedef struct Stack_SyntaxNode {
