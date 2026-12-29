@@ -800,6 +800,7 @@ parser_debug_indentation variable_parser_debug_indentation = {0};
 
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode);
 void CloseScope_DEBUG_MESSAGE(void);
+void parseVariableDeclaration_DEBUG_MESSAGE(void);
 
 void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
     OpenScope_DEBUG_MESSAGE(scopeProviderNode);
@@ -899,6 +900,9 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
 }
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
+
+    parseVariableDeclaration_DEBUG_MESSAGE();
+
     // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
     SyntaxNode* syntaxNode = malloc(sizeof(SyntaxNode));
     syntaxNode->identifierHash = currentTokenHash;
@@ -969,7 +973,14 @@ void parse(void) {
     if (variable_parser_debug_indentation.indentation != NULL) {
         free(variable_parser_debug_indentation.indentation);
     }
-    variable_parser_debug_indentation.scopeDepth = -1;
+    variable_parser_debug_indentation.scopeDepth = 0;
+    variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
+    if (variable_parser_debug_indentation.indentation != NULL) {
+        free(variable_parser_debug_indentation.indentation);
+    }
+    variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
+    variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
+
 
     _pos = 0;
 
@@ -1441,6 +1452,11 @@ bool TryGetValue_fromEnvironmentVariables(int identifierHash, SyntaxNode** outSy
 
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
     // DEBUG MESSAGE COMMENT THIS
+    
+    //printf(indentation);
+    printf("\n%s%s(%d){\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(scopeProviderNode->syntaxKind), scopeProviderNode);
+    //free(indentation);
+
     variable_parser_debug_indentation.scopeDepth++;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
     if (variable_parser_debug_indentation.indentation != NULL) {
@@ -1449,15 +1465,13 @@ void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
     variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
     memset(variable_parser_debug_indentation.indentation, ' ', variable_parser_debug_indentation.lenIndentation);
-    //printf(indentation);
-    printf("%s%s(%d){\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(scopeProviderNode->syntaxKind), _currentScopeProvider);
-    //free(indentation);
 }
 
 void CloseScope_DEBUG_MESSAGE(void) {
     // DEBUG MESSAGE COMMENT THIS
     //printf("CloseScope: %s\n", debug_syntaxKind(_currentScopeProvider->syntaxKind));
     //variable_parser_debug_indentation.scopeDepth_indentationPerDepth = 4;
+    variable_parser_debug_indentation.scopeDepth--;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
     if (variable_parser_debug_indentation.indentation != NULL) {
         free(variable_parser_debug_indentation.indentation);
@@ -1466,7 +1480,11 @@ void CloseScope_DEBUG_MESSAGE(void) {
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
     memset(variable_parser_debug_indentation.indentation, ' ', variable_parser_debug_indentation.lenIndentation);
     //printf(indentation);
-    printf("%s}%s(%d)\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(_currentScopeProvider->syntaxKind), _currentScopeProvider);
+    printf("%s}%s(%d)\n\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(_currentScopeProvider->syntaxKind), _currentScopeProvider, variable_parser_debug_indentation.indentation);
     //free(indentation);
-    variable_parser_debug_indentation.scopeDepth--;
+    
+}
+
+void parseVariableDeclaration_DEBUG_MESSAGE(void) {
+    printf("%sparseVariableDeclaration_DEBUG_MESSAGE\n", variable_parser_debug_indentation.indentation);
 }
