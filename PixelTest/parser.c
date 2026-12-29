@@ -58,7 +58,7 @@ void parse(void) {
 
     SyntaxToken previousToken = (SyntaxToken){0};
     SyntaxToken token = (SyntaxToken){0};
-    
+
     while (token.syntaxKind != SyntaxKind_EndOfFileToken) {
         while (true) {
             if (_peekTokenExists) {
@@ -197,8 +197,6 @@ void CloseScope() {
 
     _currentScopeProvider = _currentScopeProvider->parent;
 }
-
-// it's a stack of lists... not what I'm doing
 
 void DeclareVariable(int identifierHash, SyntaxNode* node) {
 
