@@ -82,29 +82,29 @@ typedef enum SyntaxKind {
     SyntaxKind_VolatileKeywordToken,
     SyntaxKind_BoolKeywordToken,
 
-/*
-Google AI:
+    /*
+    Google AI:
 
-<
-...
-What Is Missing for a Complete C Keyword List?
+    <
+    ...
+    What Is Missing for a Complete C Keyword List?
 
-If you want full standard C coverage alongside the valid ones you already have, you are only missing:
-• C99/C11: _Bool, _Complex, _Imaginary, _Alignas, _Alignof, _Atomic, _Generic, _Noreturn, _Static_assert, _Thread_local
-• C23: alignas, alignof, constexpr, nullptr, static_assert, thread_local, typeof, typeof_unqual, _BitInt, _Decimal32, _Decimal64, _Decimal128
-...
+    If you want full standard C coverage alongside the valid ones you already have, you are only missing:
+    • C99/C11: _Bool, _Complex, _Imaginary, _Alignas, _Alignof, _Atomic, _Generic, _Noreturn, _Static_assert, _Thread_local
+    • C23: alignas, alignof, constexpr, nullptr, static_assert, thread_local, typeof, typeof_unqual, _BitInt, _Decimal32, _Decimal64, _Decimal128
+    ...
 
-========
+    ========
 
-<
-...
-Edge Cases & C23 Notes
+    <
+    ...
+    Edge Cases & C23 Notes
 
-Depending on which C standard your lexer targets, keep these four tokens in mind:
-• SyntaxKind_NullKeywordToken (null): Lowercase null is not a keyword in C. Standard C uses the uppercase macro NULL from <stddef.h> (which is an identifier, not a keyword), though C23 introduced lowercase nullptr as an actual keyword.
-• SyntaxKind_TrueKeywordToken & SyntaxKind_FalseKeywordToken (true / false): In C99/C11/C17, these are macros defined in <stdbool.h>. Starting in C23, true and false became true built-in keywords.
-• SyntaxKind_BoolKeywordToken (bool): Like true and false, lowercase bool was a macro in <stdbool.h> (wrapping _Bool) until C23 promoted bool to a native keyword.
-*/
+    Depending on which C standard your lexer targets, keep these four tokens in mind:
+    • SyntaxKind_NullKeywordToken (null): Lowercase null is not a keyword in C. Standard C uses the uppercase macro NULL from <stddef.h> (which is an identifier, not a keyword), though C23 introduced lowercase nullptr as an actual keyword.
+    • SyntaxKind_TrueKeywordToken & SyntaxKind_FalseKeywordToken (true / false): In C99/C11/C17, these are macros defined in <stdbool.h>. Starting in C23, true and false became true built-in keywords.
+    • SyntaxKind_BoolKeywordToken (bool): Like true and false, lowercase bool was a macro in <stdbool.h> (wrapping _Bool) until C23 promoted bool to a native keyword.
+    */
 
     // Nodes
     SyntaxKind_ClassDeclarationNode,
@@ -116,13 +116,6 @@ Depending on which C standard your lexer targets, keep these four tokens in mind
     SyntaxKind_ForStatementNode,
     SyntaxKind_BlockNode,
 } SyntaxKind;
-
-//typedef struct {
-//    SyntaxKind syntaxKind;
-//    void** childList;
-//    int childListCapacity;
-//    int childListCount;
-//} GlobalNode;
 
 typedef struct SyntaxToken {
     int positionIndex;
@@ -153,8 +146,6 @@ typedef struct {
 } EnvVarEntry;
 
 DEFINE_LIST(EnvVarEntry, EnvVarList)
-
-//DEFINE_LIST(SyntaxNode, SyntaxNodeList)
 
 void parse(void);
 

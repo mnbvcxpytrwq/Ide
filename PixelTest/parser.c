@@ -4,7 +4,7 @@
 #include "editor.h"
 #include "util.h"
 #include "parser.h"
-#include "stack.h"
+#include "parser_second_layer.h"
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
 static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) {
@@ -42,116 +42,6 @@ SyntaxNode _globalNode;
 
 // State declaration (embedded by value—no extra pointer indirection needed):
 EnvVarList _environmentVariables = {0};
-
-typedef struct ScopeUndoEntry {
-    int IdentifierHash;
-    bool ExistedBefore;
-    /// @brief Null if ExistedBefore is false
-    SyntaxNode* PreviousNode;
-} ScopeUndoEntry;
-
-typedef struct List_ScopeUndoEntry {
-    int count;
-    int capacity;
-    ScopeUndoEntry* items;
-} List_ScopeUndoEntry;
-
-void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
-    if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
-        uint32_t new_cap = (list_ScopeUndoEntry->capacity == 0) ? 8 : (list_ScopeUndoEntry->capacity * 2);
-        ScopeUndoEntry* new_items = realloc(list_ScopeUndoEntry->items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        list_ScopeUndoEntry->capacity = new_cap;
-        list_ScopeUndoEntry->items = new_items;
-    }
-
-    list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
-    list_ScopeUndoEntry->count++;
-}
-
-typedef struct Stack_List_ScopeUndoEntry {
-    int count;
-    int capacity;
-    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
-    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
-    List_ScopeUndoEntry* items;
-} Stack_List_ScopeUndoEntry;
-
-Stack_List_ScopeUndoEntry _undoStack = {0};
-
-int scopeDepth_indentationPerDepth = 4;
-
-typedef struct parser_debug_indentation {
-    int scopeDepth;
-    int lenIndentation;
-    char* indentation;
-} parser_debug_indentation;
-
-parser_debug_indentation variable_parser_debug_indentation = {0};
-
-void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
-    if (_undoStack.count == _undoStack.capacity) {
-        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
-        List_ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        _undoStack.capacity = new_cap;
-        _undoStack.items = new_items;
-    }
-
-    _undoStack.items[_undoStack.count] = scopeUndoEntry;
-    _undoStack.count++;
-}
-
-List_ScopeUndoEntry* Stack_List_ScopeUndoEntry_peek() {
-    if (_undoStack.count > 0) {
-        return &_undoStack.items[_undoStack.count - 1];
-    }
-    FATAL();
-}
-
-List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
-    if (_undoStack.count > 0) {
-        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
-        _undoStack.items[_undoStack.count - 1].count = 0;
-        _undoStack.items[_undoStack.count - 1].capacity = 0;
-        //free(_undoStack.items[_undoStack.count - 1].items);
-        _undoStack.items[_undoStack.count - 1].items = NULL;
-
-        _undoStack.count--;
-        return entry;
-    }
-    FATAL();
-}
-
-typedef struct RecursiveSearch_Args {
-    // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes
-    // BECAUSE it contains the definition node itself as the first thing that gets pushed.
-    // Other than that first pushed node everything is IsScopeProvider==true.
-    Stack_SyntaxNode InclusiveFinalNodeToConsiderAtEachDepth;
-    /// <summary>
-    /// IsAtAnAfter is being ignored in this function, but the same Stack object is being pooled from a scenario where IsAtAnAfter is necessary.
-    /// </summary>
-    /// <remarks>
-    /// As of writing this 'remarks' the only scenario where IsAtAnAfter is necessary is for tracking the 'before', 'among', and 'after' nodes.
-    /// The GC overhead of a separate app level Stack solely for one less variable in the value tuple is certainly not worthwhile.
-    /// Especially because size of this stack is arbitrary -- based on the nesting of the code being parsed --, and thus
-    /// may or may not be a "large object".
-    /// </remarks>
-    Stack_ValueTuple_SyntaxNode_int_bool ReturnStack;
-
-    int TotalChecks;
-    int CurrentIndexPosition;
-    int TargetIndexPosition;
-    
-    SyntaxNode* ScopeProvider;
-    SyntaxNode* TargetNode;
-} RecursiveSearch_Args;
-
-RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
 
 int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end) {
     size_t pos = start;
