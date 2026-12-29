@@ -3676,5 +3676,11 @@ OpenScope: SyntaxKind_GlobalNode
 CloseScope: SyntaxKind_GlobalNode
 
 
+GlobalNode(0){
+    BlockNode(4315808){
+    }BlockNode(63767248)
+    BlockNode(4315808){
+    }BlockNode(63767056)
+}GlobalNode(4315808)
 
 

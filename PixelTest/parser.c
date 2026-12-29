@@ -777,6 +777,17 @@ char* debug_syntaxKind(SyntaxKind syntaxKind) {
     }
 }
 
+char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_GlobalNode:
+            return "GlobalNode";
+        case SyntaxKind_BlockNode:
+            return "BlockNode";
+        default:
+            return "undefined syntaxKind in debug_syntaxKind_simpleName";
+    }
+}
+
 int scopeDepth_indentationPerDepth = 4;
 
 typedef struct parser_debug_indentation {
@@ -1439,7 +1450,7 @@ void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
     memset(variable_parser_debug_indentation.indentation, ' ', variable_parser_debug_indentation.lenIndentation);
     //printf(indentation);
-    printf("%sOpenScope: %s\n", variable_parser_debug_indentation.indentation, debug_syntaxKind(scopeProviderNode->syntaxKind));
+    printf("%s%s(%d){\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(scopeProviderNode->syntaxKind), _currentScopeProvider);
     //free(indentation);
 }
 
@@ -1455,7 +1466,7 @@ void CloseScope_DEBUG_MESSAGE(void) {
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
     memset(variable_parser_debug_indentation.indentation, ' ', variable_parser_debug_indentation.lenIndentation);
     //printf(indentation);
-    printf("%sCloseScope: %s\n", variable_parser_debug_indentation.indentation, debug_syntaxKind(_currentScopeProvider->syntaxKind));
+    printf("%s}%s(%d)\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(_currentScopeProvider->syntaxKind), _currentScopeProvider);
     //free(indentation);
     variable_parser_debug_indentation.scopeDepth--;
 }
