@@ -11,73 +11,10 @@ static inline bool span_equals(const uint8_t* ptr, size_t len, const char* liter
     return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0);
 }
 
-static const uint8_t isIdentifierChar[256] = {
-    // 0x00 - 0x1F (Control characters)
-    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
-    // 0x20 - 0x2F (Space, !"#$%&'()*+,-./) -> '$' is 0x24
-    0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0,
-    // 0x30 - 0x3F ('0'-'9' are 0x30-0x39)
-    1,1,1,1,1,1,1,1, 1,1,0,0,0,0,0,0,
-    // 0x40 - 0x4F ('@', 'A'-'O')
-    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    // 0x50 - 0x5F ('P'-'Z', [\]^_) -> '_' is 0x5F
-    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,1,
-    // 0x60 - 0x6F ('`', 'a'-'o')
-    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    // 0x70 - 0x7F ('p'-'z', {|}~ DEL)
-    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,0,
-    // 0x80 - 0xFF (UTF-8 continuation/leading bytes)
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
-    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
-};
-
-// If I think about what is needed to get any semblence of goto definition working.
-// What comes to mind is that:
-// - `Dictionary_int_SyntaxNode* _environmentVariables;` is pretty much guaranteed.
-// 
-// and for the first version you can just ignore shadowing.
-// 
-// Somehow upon hitting F12 you need to find the "reference node".
-// But I can do that by having the first version store every "reference node"
-// as just a list.
-//
-// And then I walk the list to see if the cursor position is among any of the known "reference nodes".
-// And everything is just kinda flat.
-
-typedef struct Dictionary_int_SyntaxNode {
-    int aaa;
-} Dictionary_int_SyntaxNode;
-
-typedef struct Scope {
-    int aaa;
-} Scope;
-
-//typedef struct GlobalNode {
-//    int aaa;
-//} GlobalNode;
-
-typedef struct Dictionary_int_VariableDeclarationNode {
-    int aaa;
-} Dictionary_int_VariableDeclarationNode;
-
-typedef struct List_VariableDeclarationNode {
-    int aaa;
-} List_VariableDeclarationNode;
-
-//Stack<StructDeclarationNode> _classDeclarationContextStack = new();
+static const uint8_t isIdentifierChar[256];
 
 size_t _pos = 0;
-//size_t _pos;
 int _posOfPreviousNode = 0;
-
-//Dictionary_int_SyntaxNode* _environmentVariables;
 
 /// @brief
 /// These are not cleared between lex invocations, if you lex an identifier token then a number token you'll still have the hash of the identifier token in here.
@@ -95,27 +32,126 @@ int _identifierHash;
 /// feels sensible because blind reading of this is already known to be unreliable.
 int _peekIdentifierHash;
 
-//Scope* _globalScope;// => ref _globalNode.GetScope();
-
-//GlobalNode* _globalNode;
-
-/// <summary>
-/// null! => the parse function is immediately constructed.
-/// </summary>
-
-
-/// <summary>
-/// Order matters thus <see cref="_pendingVariableDeclarationNodeList"/>
-/// </summary>
-Dictionary_int_VariableDeclarationNode _pendingVariableDeclarationNodeDictionary;// = new();
-
-/// <summary>
-/// Order of the pending variables matters (and all must be accounted for) thus this exists in addition to the <see cref="_pendingVariableDeclarationNodeDictionary"/>
-/// </summary>
-List_VariableDeclarationNode _pendingVariableDeclarationNodeList;// = new();
-
 bool _peekTokenExists;
 SyntaxToken _peekToken;
+
+SyntaxNode* _currentScopeProvider;
+SyntaxNodeList* _currentScope;
+
+SyntaxNode _globalNode;
+
+// State declaration (embedded by value—no extra pointer indirection needed):
+EnvVarList _environmentVariables = {0};
+
+typedef struct ScopeUndoEntry {
+    int IdentifierHash;
+    bool ExistedBefore;
+    /// @brief Null if ExistedBefore is false
+    SyntaxNode* PreviousNode;
+} ScopeUndoEntry;
+
+typedef struct List_ScopeUndoEntry {
+    int count;
+    int capacity;
+    ScopeUndoEntry* items;
+} List_ScopeUndoEntry;
+
+void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
+    if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
+        uint32_t new_cap = (list_ScopeUndoEntry->capacity == 0) ? 8 : (list_ScopeUndoEntry->capacity * 2);
+        ScopeUndoEntry* new_items = realloc(list_ScopeUndoEntry->items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        list_ScopeUndoEntry->capacity = new_cap;
+        list_ScopeUndoEntry->items = new_items;
+    }
+
+    list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
+    list_ScopeUndoEntry->count++;
+}
+
+typedef struct Stack_List_ScopeUndoEntry {
+    int count;
+    int capacity;
+    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
+    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
+    List_ScopeUndoEntry* items;
+} Stack_List_ScopeUndoEntry;
+
+Stack_List_ScopeUndoEntry _undoStack = {0};
+
+int scopeDepth_indentationPerDepth = 4;
+
+typedef struct parser_debug_indentation {
+    int scopeDepth;
+    int lenIndentation;
+    char* indentation;
+} parser_debug_indentation;
+
+parser_debug_indentation variable_parser_debug_indentation = {0};
+
+void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
+    if (_undoStack.count == _undoStack.capacity) {
+        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
+        List_ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
+        if (new_items == NULL) {
+            FATAL();
+        }
+        _undoStack.capacity = new_cap;
+        _undoStack.items = new_items;
+    }
+
+    _undoStack.items[_undoStack.count] = scopeUndoEntry;
+    _undoStack.count++;
+}
+
+List_ScopeUndoEntry* Stack_List_ScopeUndoEntry_peek() {
+    if (_undoStack.count > 0) {
+        return &_undoStack.items[_undoStack.count - 1];
+    }
+    FATAL();
+}
+
+List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
+    if (_undoStack.count > 0) {
+        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
+        _undoStack.items[_undoStack.count - 1].count = 0;
+        _undoStack.items[_undoStack.count - 1].capacity = 0;
+        //free(_undoStack.items[_undoStack.count - 1].items);
+        _undoStack.items[_undoStack.count - 1].items = NULL;
+
+        _undoStack.count--;
+        return entry;
+    }
+    FATAL();
+}
+
+typedef struct RecursiveSearch_Args {
+    // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes
+    // BECAUSE it contains the definition node itself as the first thing that gets pushed.
+    // Other than that first pushed node everything is IsScopeProvider==true.
+    Stack_SyntaxNode InclusiveFinalNodeToConsiderAtEachDepth;
+    /// <summary>
+    /// IsAtAnAfter is being ignored in this function, but the same Stack object is being pooled from a scenario where IsAtAnAfter is necessary.
+    /// </summary>
+    /// <remarks>
+    /// As of writing this 'remarks' the only scenario where IsAtAnAfter is necessary is for tracking the 'before', 'among', and 'after' nodes.
+    /// The GC overhead of a separate app level Stack solely for one less variable in the value tuple is certainly not worthwhile.
+    /// Especially because size of this stack is arbitrary -- based on the nesting of the code being parsed --, and thus
+    /// may or may not be a "large object".
+    /// </remarks>
+    Stack_ValueTuple_SyntaxNode_int_bool ReturnStack;
+
+    int TotalChecks;
+    int CurrentIndexPosition;
+    int TargetIndexPosition;
+    
+    SyntaxNode* ScopeProvider;
+    SyntaxNode* TargetNode;
+} RecursiveSearch_Args;
+
+RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
 
 int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end) {
     size_t pos = start;
@@ -664,14 +700,6 @@ SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind) {
     return _peekToken;
 }
 
-SyntaxNode* _currentScopeProvider;
-SyntaxNodeList* _currentScope;
-
-SyntaxNode _globalNode;
-
-// State declaration (embedded by value—no extra pointer indirection needed):
-EnvVarList _environmentVariables = {0};
-
 // Called when the parser/binder sees a declaration (e.g., `let foo = ...`)
 static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNode) {
     for (uint32_t i = 0; i < map->count; i++) {
@@ -691,80 +719,6 @@ static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash) {
         }
     }
     return NULL;
-}
-
-typedef struct ScopeUndoEntry {
-    int IdentifierHash;
-    bool ExistedBefore;
-    /// @brief Null if ExistedBefore is false
-    SyntaxNode* PreviousNode;
-} ScopeUndoEntry;
-
-typedef struct List_ScopeUndoEntry {
-    int count;
-    int capacity;
-    ScopeUndoEntry* items;
-} List_ScopeUndoEntry;
-
-void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
-    if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
-        uint32_t new_cap = (list_ScopeUndoEntry->capacity == 0) ? 8 : (list_ScopeUndoEntry->capacity * 2);
-        ScopeUndoEntry* new_items = realloc(list_ScopeUndoEntry->items, sizeof(ScopeUndoEntry) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        list_ScopeUndoEntry->capacity = new_cap;
-        list_ScopeUndoEntry->items = new_items;
-    }
-
-    list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
-    list_ScopeUndoEntry->count++;
-}
-
-typedef struct Stack_List_ScopeUndoEntry {
-    int count;
-    int capacity;
-    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
-    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
-    List_ScopeUndoEntry* items;
-} Stack_List_ScopeUndoEntry;
-
-Stack_List_ScopeUndoEntry _undoStack = {0};
-
-void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
-    if (_undoStack.count == _undoStack.capacity) {
-        uint32_t new_cap = (_undoStack.capacity == 0) ? 8 : (_undoStack.capacity * 2);
-        List_ScopeUndoEntry* new_items = realloc(_undoStack.items, sizeof(List_ScopeUndoEntry) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        _undoStack.capacity = new_cap;
-        _undoStack.items = new_items;
-    }
-
-    _undoStack.items[_undoStack.count] = scopeUndoEntry;
-    _undoStack.count++;
-}
-
-List_ScopeUndoEntry* Stack_List_ScopeUndoEntry_peek() {
-    if (_undoStack.count > 0) {
-        return &_undoStack.items[_undoStack.count - 1];
-    }
-    FATAL();
-}
-
-List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
-    if (_undoStack.count > 0) {
-        List_ScopeUndoEntry entry = _undoStack.items[_undoStack.count - 1];
-        _undoStack.items[_undoStack.count - 1].count = 0;
-        _undoStack.items[_undoStack.count - 1].capacity = 0;
-        //free(_undoStack.items[_undoStack.count - 1].items);
-        _undoStack.items[_undoStack.count - 1].items = NULL;
-
-        _undoStack.count--;
-        return entry;
-    }
-    FATAL();
 }
 
 char* debug_syntaxKind(SyntaxKind syntaxKind) {
@@ -792,16 +746,6 @@ char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind) {
             return "undefined syntaxKind in debug_syntaxKind_simpleName";
     }
 }
-
-int scopeDepth_indentationPerDepth = 4;
-
-typedef struct parser_debug_indentation {
-    int scopeDepth;
-    int lenIndentation;
-    char* indentation;
-} parser_debug_indentation;
-
-parser_debug_indentation variable_parser_debug_indentation = {0};
 
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode);
 void CloseScope_DEBUG_MESSAGE(void);
@@ -1135,32 +1079,6 @@ void parse(void) {
     CloseScope();
 }
 
-typedef struct RecursiveSearch_Args {
-    // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes
-    // BECAUSE it contains the definition node itself as the first thing that gets pushed.
-    // Other than that first pushed node everything is IsScopeProvider==true.
-    Stack_SyntaxNode InclusiveFinalNodeToConsiderAtEachDepth;
-    /// <summary>
-    /// IsAtAnAfter is being ignored in this function, but the same Stack object is being pooled from a scenario where IsAtAnAfter is necessary.
-    /// </summary>
-    /// <remarks>
-    /// As of writing this 'remarks' the only scenario where IsAtAnAfter is necessary is for tracking the 'before', 'among', and 'after' nodes.
-    /// The GC overhead of a separate app level Stack solely for one less variable in the value tuple is certainly not worthwhile.
-    /// Especially because size of this stack is arbitrary -- based on the nesting of the code being parsed --, and thus
-    /// may or may not be a "large object".
-    /// </remarks>
-    Stack_ValueTuple_SyntaxNode_int_bool ReturnStack;
-
-    int TotalChecks;
-    int CurrentIndexPosition;
-    int TargetIndexPosition;
-    
-    SyntaxNode* ScopeProvider;
-    SyntaxNode* TargetNode;
-} RecursiveSearch_Args;
-
-RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
-
 void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list) {
     for (int i = 0; i < list->count; i++) {
         SyntaxNode* node = list->items[i];
@@ -1415,3 +1333,58 @@ void parse_DEBUG_MESSAGE(void) {
     variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
 }
+
+static const uint8_t isIdentifierChar[256] = {
+    // 0x00 - 0x1F (Control characters)
+    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,0,
+    // 0x20 - 0x2F (Space, !"#$%&'()*+,-./) -> '$' is 0x24
+    0,0,0,0,1,0,0,0, 0,0,0,0,0,0,0,0,
+    // 0x30 - 0x3F ('0'-'9' are 0x30-0x39)
+    1,1,1,1,1,1,1,1, 1,1,0,0,0,0,0,0,
+    // 0x40 - 0x4F ('@', 'A'-'O')
+    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    // 0x50 - 0x5F ('P'-'Z', [\]^_) -> '_' is 0x5F
+    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,1,
+    // 0x60 - 0x6F ('`', 'a'-'o')
+    0,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    // 0x70 - 0x7F ('p'-'z', {|}~ DEL)
+    1,1,1,1,1,1,1,1, 1,1,1,0,0,0,0,0,
+    // 0x80 - 0xFF (UTF-8 continuation/leading bytes)
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1,
+    1,1,1,1,1,1,1,1, 1,1,1,1,1,1,1,1
+};
+
+typedef struct Dictionary_int_SyntaxNode {
+    int aaa;
+} Dictionary_int_SyntaxNode;
+
+typedef struct Scope {
+    int aaa;
+} Scope;
+
+typedef struct Dictionary_int_VariableDeclarationNode {
+    int aaa;
+} Dictionary_int_VariableDeclarationNode;
+
+/// <summary>
+/// Order matters thus <see cref="_pendingVariableDeclarationNodeList"/>
+/// </summary>
+Dictionary_int_VariableDeclarationNode _pendingVariableDeclarationNodeDictionary;// = new();
+
+typedef struct List_VariableDeclarationNode {
+    int aaa;
+} List_VariableDeclarationNode;
+
+/// <summary>
+/// Order of the pending variables matters (and all must be accounted for) thus this exists in addition to the <see cref="_pendingVariableDeclarationNodeDictionary"/>
+/// </summary>
+List_VariableDeclarationNode _pendingVariableDeclarationNodeList;// = new();
+
+//Stack<StructDeclarationNode> _classDeclarationContextStack = new();
