@@ -801,6 +801,8 @@ parser_debug_indentation variable_parser_debug_indentation = {0};
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode);
 void CloseScope_DEBUG_MESSAGE(void);
 void parseVariableDeclaration_DEBUG_MESSAGE(void);
+void parse_DEBUG_MESSAGE(void);
+void parseFunctionDeclaration_DEBUG_MESSAGE(void);
 
 void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
     OpenScope_DEBUG_MESSAGE(scopeProviderNode);
@@ -967,19 +969,13 @@ void parseBlockNode(SyntaxToken token) {
     OpenScope(blockNode, 1);
 }
 
+void parseFunctionDeclaration(void) {
+    parseFunctionDeclaration_DEBUG_MESSAGE();
+}
+
 void parse(void) {
 
-    // DEBUG MESSAGE COMMENT THIS
-    if (variable_parser_debug_indentation.indentation != NULL) {
-        free(variable_parser_debug_indentation.indentation);
-    }
-    variable_parser_debug_indentation.scopeDepth = 0;
-    variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
-    if (variable_parser_debug_indentation.indentation != NULL) {
-        free(variable_parser_debug_indentation.indentation);
-    }
-    variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
-    variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
+    parse_DEBUG_MESSAGE();
 
 
     _pos = 0;
@@ -1049,7 +1045,12 @@ void parse(void) {
         switch (token.syntaxKind) {
             case SyntaxKind_IdentifierToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
-                    parseVariableDeclaration(token, previousToken, _identifierHash);
+                    if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
+                        parseFunctionDeclaration();
+                    }
+                    else {
+                        parseVariableDeclaration(token, previousToken, _identifierHash);
+                    }
                 }
                 else {
                     parseReference();
@@ -1487,4 +1488,22 @@ void CloseScope_DEBUG_MESSAGE(void) {
 
 void parseVariableDeclaration_DEBUG_MESSAGE(void) {
     printf("%sparseVariableDeclaration_DEBUG_MESSAGE\n", variable_parser_debug_indentation.indentation);
+}
+
+void parseFunctionDeclaration_DEBUG_MESSAGE(void) {
+    printf("%sparseFunctionDeclaration_DEBUG_MESSAGE\n", variable_parser_debug_indentation.indentation);
+}
+
+void parse_DEBUG_MESSAGE(void) {
+    // DEBUG MESSAGE COMMENT THIS
+    if (variable_parser_debug_indentation.indentation != NULL) {
+        free(variable_parser_debug_indentation.indentation);
+    }
+    variable_parser_debug_indentation.scopeDepth = 0;
+    variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
+    if (variable_parser_debug_indentation.indentation != NULL) {
+        free(variable_parser_debug_indentation.indentation);
+    }
+    variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
+    variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
 }
