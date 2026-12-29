@@ -3683,4 +3683,22 @@ GlobalNode(0){
     }BlockNode(63767056)
 }GlobalNode(4315808)
 
+====
+
+GlobalNode(4315808){
+    parseVariableDeclaration_DEBUG_MESSAGE
+    parseVariableDeclaration_DEBUG_MESSAGE
+
+    BlockNode(42849472){
+        parseVariableDeclaration_DEBUG_MESSAGE
+    }BlockNode(42849472)
+
+    parseVariableDeclaration_DEBUG_MESSAGE
+
+    BlockNode(42850880){
+        parseVariableDeclaration_DEBUG_MESSAGE
+    }BlockNode(42850880)
+
+}GlobalNode(4315808)
+
 
