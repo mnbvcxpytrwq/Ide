@@ -110,3 +110,52 @@ typedef struct RecursiveSearch_Args {
 } RecursiveSearch_Args;
 //
 RecursiveSearch_Args variable_RecursiveSearch_Args;
+
+
+int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end);
+SyntaxToken Lex_IdentifierOrKeyword(size_t* position);
+SyntaxToken Lex_SingleLineComment(void);
+/// 'Lex_MultiLineComment' is completely Google AI generated at the moment.
+SyntaxToken Lex_MultiLineComment(void);
+/// completely Google AI generated at the moment
+SyntaxToken Lex_String(char terminator);
+SyntaxToken Lex(void);
+SyntaxToken PeekToken();
+SyntaxToken ConsumePeekToken();
+SyntaxToken NextToken();
+SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind);
+// Called when the parser/binder sees a declaration (e.g., `let foo = ...`)
+static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNode);
+// Called on F12 after finding the reference node under the cursor
+static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash);
+char* debug_syntaxKind(SyntaxKind syntaxKind);
+char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind);
+void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength);
+void CloseScope();
+void DeclareVariable(int identifierHash, SyntaxNode* node);
+void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash);
+SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash);
+void parseReference();
+bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind);
+void parseBlockNode(SyntaxToken token);
+void parseFunctionDeclaration(void);
+void lex_non_trivia();
+void parse(void);
+void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list);
+void RecursiveSearch_Args_reset(int targetIndexPosition);
+int SyntaxNodeList_IndexOf(SyntaxNodeList* list, SyntaxNode* item);
+/// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
+SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash);
+/// @brief Internally is implemented as a 'while' loop.
+void RecursiveSearch();
+void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode);
+void CloseScope_DEBUG_MESSAGE(void);
+void parseVariableDeclaration_DEBUG_MESSAGE(void);
+void parseFunctionDeclaration_DEBUG_MESSAGE(void);
+void parse_DEBUG_MESSAGE(void);
+
+
+
+
+
+

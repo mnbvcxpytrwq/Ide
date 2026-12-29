@@ -41,23 +41,484 @@ SyntaxNode _globalNode;
 // State declaration (embedded by value—no extra pointer indirection needed):
 EnvVarList _environmentVariables = {0};
 
-int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end) {
-    size_t pos = start;
-    //size_t tokenStartPos = pos;
-    uint32_t hash = 5381; // DJB2 hash
+SyntaxToken Lex(void) {
+    while (_pos < editor.textCount) {
+        char c = editor.text[_pos];
 
-    while (pos < end) {
-        uint8_t b = source[pos];
-        if (isIdentifierChar[b] != 0) {
-            hash = ((hash << 5) + hash) + b;
-            pos++;
+        switch (c) {
+            case'a':case'b':case'c':case'd':case'e':case'f':case'g':case'h':case'i':case'j':case'k':case'l':case'm':case'n':case'o':case'p':case'q':case'r':case's':case't':case'u':case'v':case'w':case'x':case'y':case'z':
+            case'A':case'B':case'C':case'D':case'E':case'F':case'G':case'H':case'I':case'J':case'K':case'L':case'M':case'N':case'O':case'P':case'Q':case'R':case'S':case'T':case'U':case'V':case'W':case'X':case'Y':case'Z':
+            case '_':
+                return Lex_IdentifierOrKeyword(&_pos);
+            case '0':case '1':case '2':case '3':case '4':case '5':case '6':case '7':case '8':case '9':
+                _pos++;
+                return (SyntaxToken){ .syntaxKind = SyntaxKind_NumberToken };
+            case' ':case'\t':case'\r':case'\n':
+                _pos++;
+                return (SyntaxToken){ .syntaxKind = SyntaxKind_WhitespaceToken };
+            case '/':
+                if (_pos + 1 < editor.textCount) {
+                    byte next = editor.text[_pos + 1];
+                    if (next == (byte)'/')
+                        return Lex_SingleLineComment();
+                    if (next == (byte)'*')
+                        return Lex_MultiLineComment();
+                }
+                _pos++;
+                return (SyntaxToken){ .syntaxKind = SyntaxKind_SlashToken };
+            case (byte)'"':
+                return Lex_String('"');
+            case (byte)'\'':
+                return Lex_String('\'');
+            case (byte)'`':
+                return Lex_String('`');
+            case '(': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenParenthesisToken};
+            case ')': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseParenthesisToken};
+            case '{': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenBraceToken};
+            case '}': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseBraceToken};
+            case '[': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenSquareToken};
+            case ']': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseSquareToken};
+            case '=': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_EqualsToken};
+            case ',': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CommaToken};
+            case ';': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_SemicolonToken};
+            case '<': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenAngleToken};
+            case '>': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseAngleToken};
+            case '&': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_AmpersandToken};
+            case '.': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PeriodToken};
+            case '|': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PipeToken};
+            case ':': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_ColonToken};
+            case '+': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PlusToken};
+            case '-':
+                if (_pos + 1 < editor.textCount && editor.text[_pos + 1] == '>') {
+                    _pos+=2;
+                    return (SyntaxToken){.syntaxKind=SyntaxKind_ArrowToken};
+                }
+                else {
+                    _pos++;
+                    return (SyntaxToken){.syntaxKind=SyntaxKind_MinusToken};
+                }
+            case '*': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_StarToken};
+            case '^': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CaretToken};
+            case '%': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PercentToken};
+            case '$': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_DollarSignToken};
+            case '#': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PoundToken};
+            case '@': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_AtToken};
+            case '!': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_BangToken};
+            default:
+                // Unknown or multi-byte UTF-8 character
+                _pos++;
+                break;
+        }
+    }
+
+    return (SyntaxToken){ .positionIndex = _pos, .syntaxKind = SyntaxKind_EndOfFileToken };
+}
+
+SyntaxToken PeekToken() {
+    if (_peekTokenExists)
+    {
+        return _peekToken;
+    }
+    _peekTokenExists = true; // This comes first so the Lexer knows to set the _peekIdentifierHash;
+    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
+    return _peekToken;
+}
+
+SyntaxToken ConsumePeekToken() {
+    _peekTokenExists = false;
+    _identifierHash = _peekIdentifierHash;
+    return _peekToken;
+}
+
+SyntaxToken NextToken() {
+    _peekTokenExists = false;
+    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
+    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
+    return _peekToken;
+}
+
+SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind) {
+    _peekTokenExists = false;
+    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
+    while ((_peekToken = Lex()).syntaxKind != syntaxKind)
+    {
+        if (_peekToken.syntaxKind == SyntaxKind_EndOfFileToken)
+            break;
+    }
+    return _peekToken;
+}
+
+// Called when the parser/binder sees a declaration (e.g., `let foo = ...`)
+static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNode) {
+    for (uint32_t i = 0; i < map->count; i++) {
+        if (map->items[i].hash == hash) {
+            map->items[i].node = declNode; // Update if already present
+            return;
+        }
+    }
+    EnvVarList_Add(map, (EnvVarEntry){ .hash = hash, .node = declNode });
+}
+
+// Called on F12 after finding the reference node under the cursor
+static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash) {
+    for (uint32_t i = 0; i < map->count; i++) {
+        if (map->items[i].hash == hash) {
+            return map->items[i].node;
+        }
+    }
+    return NULL;
+}
+
+char* debug_syntaxKind(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_GlobalNode:
+            return "SyntaxKind_GlobalNode";
+        case SyntaxKind_BlockNode:
+            return "SyntaxKind_BlockNode";
+        case SyntaxKind_FunctionDeclarationNode:
+            return "SyntaxKind_FunctionDeclarationNode";
+        default:
+            return "undefined syntaxKind in debug_syntaxKind";
+    }
+}
+
+char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_GlobalNode:
+            return "GlobalNode";
+        case SyntaxKind_BlockNode:
+            return "BlockNode";
+        case SyntaxKind_FunctionDeclarationNode:
+            return "FunctionDeclarationNode";
+        default:
+            return "undefined syntaxKind in debug_syntaxKind_simpleName";
+    }
+}
+
+void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
+    OpenScope_DEBUG_MESSAGE(scopeProviderNode);
+
+    uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
+    //SetStart_ofScope(scope, distanceFromPreviousNode);
+    _posOfPreviousNode = (_pos - tokenLength);
+
+    scopeProviderNode->parent = _currentScopeProvider;
+
+    _currentScopeProvider = scopeProviderNode;
+    _currentScope = &scopeProviderNode->children;
+    scopeProviderNode->children.capacity = 2;
+    scopeProviderNode->children.count = 0; // TODO: necessary?
+    scopeProviderNode->children.items = malloc(sizeof(SyntaxNode) * scopeProviderNode->children.capacity);
+
+    Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
+}
+
+void CloseScope() {
+    CloseScope_DEBUG_MESSAGE();
+
+    if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
+
+    //if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
+    //{
+    //    _classDeclarationContextStack.Pop();
+    //}
+
+    //if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
+    //{
+    //    _currentScopeProvider = _currentScope.ParentScopeProvider;
+    //}
+
+    // Pop the undo log for the scope we are leaving
+    List_ScopeUndoEntry undoList = Stack_List_ScopeUndoEntry_pop();
+
+    // Roll back the changes in reverse order
+    for (int i = undoList.count - 1; i >= 0; i--)
+    {
+        ScopeUndoEntry* entry = &undoList.items[i];
+        // TODO: make a decision 'free(entry->PreviousNode);'
+        //entry.
+        if (entry->ExistedBefore)
+        {
+            // Restore the shadowed variable from the parent scope
+            
+            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, entry->PreviousNode);
+            //_environmentVariables[entry->IdentifierHash] = entry->PreviousNode;
+        }
+        else
+        {
+            // TODO: This without question causes holes in the _environmentVariables memory.
+            // TODO: make a decision 'free(...);' the node that is already there
+            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, NULL);
+            //_lexicalScope.Remove(entry.IdentifierHash);
+        }
+    }
+
+    _currentScopeProvider = _currentScopeProvider->parent;
+}
+
+// it's a stack of lists... not what I'm doing
+
+void DeclareVariable(int identifierHash, SyntaxNode* node) {
+
+
+    // 1. Record the current state before we overwrite/shadow anything
+    ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
+
+    //SyntaxNode* oldNode;
+
+    SyntaxNode* oldNode = EnvVarList_Get(&_environmentVariables, identifierHash);
+
+    if (oldNode != NULL)
+    {
+        entry.ExistedBefore = true;
+        entry.PreviousNode = oldNode; // Capture the shadowed node
+    }
+    else
+    {
+        entry.ExistedBefore = false;
+    }
+
+    // Log this change to the current scope's undo list
+    if (_undoStack.count > 0)
+    {
+        //List_ScopeUndoEntry* list_scopeUndoEntry = Stack_List_ScopeUndoEntry_peek();
+        List_ScopeUndoEntry_add(Stack_List_ScopeUndoEntry_peek(), entry);
+    }
+//
+    //// 2. Perform the actual declaration/shadowing
+    //_lexicalScope[identifierHash] = node;
+    EnvVarList_Set(&_environmentVariables, entry.IdentifierHash, node);
+//
+    //_currentScope.CountOfChildrenThatAreDefinitions++;
+}
+
+void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
+
+    parseVariableDeclaration_DEBUG_MESSAGE();
+
+    // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
+    SyntaxNode* syntaxNode = malloc(sizeof(SyntaxNode));
+    syntaxNode->identifierHash = currentTokenHash;
+    syntaxNode->position = _pos;
+    syntaxNode->syntaxKind = SyntaxKind_VariableDeclarationNode;
+
+    DeclareVariable(currentTokenHash, syntaxNode);
+
+    //// It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
+    //// Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
+    //EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
+}
+
+SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash) {
+    return EnvVarList_Get(&_environmentVariables, identifierHash);
+}
+
+void parseReference() {
+    SyntaxNode* node = EnvVarList_Get(&_environmentVariables, _identifierHash);
+    int aaa = 2;
+}
+
+bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_VoidKeywordToken:
+        case SyntaxKind_CharKeywordToken:
+        case SyntaxKind_ShortKeywordToken:
+        case SyntaxKind_IntKeywordToken:
+        case SyntaxKind_LongKeywordToken:
+        case SyntaxKind_FloatKeywordToken:
+        case SyntaxKind_DoubleKeywordToken:
+        case SyntaxKind_SignedKeywordToken:
+        case SyntaxKind_UnsignedKeywordToken:
+        case SyntaxKind_BoolKeywordToken:
+        case SyntaxKind_AutoKeywordToken:
+            return true;
+        default:
+            return false;
+    }
+}
+
+/*
+I think I want to implement types as:
+
+TypeClause (requires two identifiers back to back, it implies that in the tree the next node is related to this type and that they together form something): int aaa;
+
+TypeDefinition: struct Apple { };
+
+TypeReference (the type is standalone): (Apple){ .field=foo }
+
+When incrementally parsing you can then use whether it is a TypeClause or TypeReference to determine
+which adjacent nodes are directly related?
+*/
+
+void parseBlockNode(SyntaxToken token) {
+    //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
+    //_posOfPreviousNode = _pos - openBraceToken.Length;
+    SyntaxNode* blockNode = malloc(sizeof(SyntaxNode));
+    blockNode->syntaxKind = SyntaxKind_BlockNode;
+    blockNode->position = _pos;
+    SyntaxNodeList_push(_currentScope, blockNode);
+    OpenScope(blockNode, 1);
+}
+
+void parseFunctionDeclaration(void) {
+
+    // Entered function by peeking a '(' and then consuming that peeked token.
+
+
+
+
+    
+    SyntaxToken token = (SyntaxToken){0};
+    
+    // function arguments
+    while ((token = Lex()).syntaxKind != SyntaxKind_EndOfFileToken) {
+        if (token.syntaxKind == SyntaxKind_CloseParenthesisToken) {
+            break;
+        }
+    }
+    if (token.syntaxKind != SyntaxKind_CloseParenthesisToken) {
+        return;
+    }
+
+    // open body/scope
+    if (PeekToken().syntaxKind != SyntaxKind_OpenBraceToken) {
+        return;
+    }
+    token = ConsumePeekToken();
+    SyntaxNode* functionNode = malloc(sizeof(SyntaxNode));
+    functionNode->syntaxKind = SyntaxKind_FunctionDeclarationNode;
+    functionNode->position = _pos;
+    SyntaxNodeList_push(_currentScope, functionNode);
+    OpenScope(functionNode, 1);
+    //OpenScope();
+
+    //parseFunctionDeclaration_DEBUG_MESSAGE();
+}
+
+void lex_non_trivia() {
+    SyntaxToken token = (SyntaxToken){0};
+
+    while (true) {
+        if (_peekTokenExists) {
+            token = ConsumePeekToken();
+        }
+        else {
+            token = Lex();
+        }
+
+        if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
+            continue;
         }
         else {
             break;
         }
     }
+}
 
-    return hash;
+void parse(void) {
+
+    parse_DEBUG_MESSAGE();
+
+
+    _pos = 0;
+
+    editor.styleCount = 0;
+    ensure_capacity_uint8_t_buffer(
+        0,
+        editor.textCount,
+        &editor.styleCount,
+        &editor.styleCapacity,
+        &editor.style);
+
+    // Zero out the entire style buffer so non-keywords default to 0 (not garbage!)
+    if (editor.textCount > 0) {
+        memset(editor.style, 0, editor.textCount);
+    }
+    editor.styleCount = editor.textCount;
+
+    _globalNode = (SyntaxNode){.syntaxKind=SyntaxKind_GlobalNode};
+
+    OpenScope(&_globalNode, 0);
+
+    SyntaxToken previousToken = (SyntaxToken){0};
+
+    SyntaxToken token = (SyntaxToken){0};
+    while (token.syntaxKind != SyntaxKind_EndOfFileToken) {
+        while (true) {
+            if (_peekTokenExists) {
+                token = ConsumePeekToken();
+            }
+            else {
+                token = Lex();
+            }
+
+            if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
+                continue;
+            }
+            else {
+                break;
+            }
+        }
+
+        // This is awkwardly located Syntax highlighting logic. It's just kinda shoved in here. It should probably naturally hit each case within parse specific functions.
+        switch (token.syntaxKind) {
+            case SyntaxKind_OpenParenthesisToken:
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Function, previousToken.length);
+                }
+                break;
+            case SyntaxKind_ColonToken:
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Member, previousToken.length);
+                }
+                break;
+            case SyntaxKind_IdentifierToken:
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
+                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Type, previousToken.length);
+                }
+                else if (previousToken.syntaxKind == SyntaxKind_PeriodToken || previousToken.syntaxKind == SyntaxKind_ArrowToken) {
+                    memset(&editor.style[token.positionIndex], TokenColorKind_Member, token.length);
+                }
+                break;
+            default:
+                break;
+        }
+
+        switch (token.syntaxKind) {
+            case SyntaxKind_IdentifierToken:
+                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
+                    if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
+                        ConsumePeekToken();
+                        parseFunctionDeclaration();
+                    }
+                    else {
+                        parseVariableDeclaration(token, previousToken, _identifierHash);
+                    }
+                }
+                else {
+                    parseReference();
+                }
+                break;
+            case SyntaxKind_OpenBraceToken:
+                parseBlockNode(token);
+                break;
+            case SyntaxKind_CloseBraceToken:
+                //var distanceFromPreviousNode = (_pos - 1/*tokenLength*/) - _posOfPreviousNode;
+                //if (_currentScope.AttemptEndScope(distanceFromPreviousNode, token.SyntaxKind) && _currentScope.ParentScopeProvider is not null)
+                //{
+                //    _posOfPreviousNode = (_pos - 1/*tokenLength*/);
+                //    CloseScope();
+                //}
+
+                //_posOfPreviousNode = (_pos - 1/*tokenLength*/);
+                CloseScope();
+                break;
+        }
+
+        previousToken = token;
+    }
+
+    CloseScope();
 }
 
 SyntaxToken Lex_IdentifierOrKeyword(size_t* position) {
@@ -419,554 +880,6 @@ SyntaxToken Lex_String(char terminator) {
     return (SyntaxToken){ .syntaxKind = SyntaxKind_StringToken };
 }
 
-SyntaxToken Lex(void) {
-    while (_pos < editor.textCount) {
-        char c = editor.text[_pos];
-
-        switch (c) {
-            case 'a':
-            case 'b':
-            case 'c':
-            case 'd':
-            case 'e':
-            case 'f':
-            case 'g':
-            case 'h':
-            case 'i':
-            case 'j':
-            case 'k':
-            case 'l':
-            case 'm':
-            case 'n':
-            case 'o':
-            case 'p':
-            case 'q':
-            case 'r':
-            case 's':
-            case 't':
-            case 'u':
-            case 'v':
-            case 'w':
-            case 'x':
-            case 'y':
-            case 'z':
-            case 'A':
-            case 'B':
-            case 'C':
-            case 'D':
-            case 'E':
-            case 'F':
-            case 'G':
-            case 'H':
-            case 'I':
-            case 'J':
-            case 'K':
-            case 'L':
-            case 'M':
-            case 'N':
-            case 'O':
-            case 'P':
-            case 'Q':
-            case 'R':
-            case 'S':
-            case 'T':
-            case 'U':
-            case 'V':
-            case 'W':
-            case 'X':
-            case 'Y':
-            case 'Z':
-            case '_':
-                return Lex_IdentifierOrKeyword(&_pos);
-            case '0':
-            case '1':
-            case '2':
-            case '3':
-            case '4':
-            case '5':
-            case '6':
-            case '7':
-            case '8':
-            case '9':
-                _pos++;
-                return (SyntaxToken){ .syntaxKind = SyntaxKind_NumberToken };
-            case ' ':
-            case '\t':
-            case '\r':
-            case '\n':
-                _pos++;
-                return (SyntaxToken){ .syntaxKind = SyntaxKind_WhitespaceToken };
-            case '/':
-                if (_pos + 1 < editor.textCount) {
-                    byte next = editor.text[_pos + 1];
-                    if (next == (byte)'/')
-                        return Lex_SingleLineComment();
-                    if (next == (byte)'*')
-                        return Lex_MultiLineComment();
-                }
-                _pos++;
-                return (SyntaxToken){ .syntaxKind = SyntaxKind_SlashToken };
-            case (byte)'"':
-                return Lex_String('"');
-            case (byte)'\'':
-                return Lex_String('\'');
-            case (byte)'`':
-                return Lex_String('`');
-            case '(': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenParenthesisToken};
-            case ')': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseParenthesisToken};
-            case '{': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenBraceToken};
-            case '}': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseBraceToken};
-            case '[': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenSquareToken};
-            case ']': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseSquareToken};
-            case '=': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_EqualsToken};
-            case ',': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CommaToken};
-            case ';': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_SemicolonToken};
-            case '<': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenAngleToken};
-            case '>': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseAngleToken};
-            case '&': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_AmpersandToken};
-            case '.': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PeriodToken};
-            case '|': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PipeToken};
-            case ':': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_ColonToken};
-            case '+': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PlusToken};
-            case '-':
-                if (_pos + 1 < editor.textCount && editor.text[_pos + 1] == '>') {
-                    _pos+=2;
-                    return (SyntaxToken){.syntaxKind=SyntaxKind_ArrowToken};
-                }
-                else {
-                    _pos++;
-                    return (SyntaxToken){.syntaxKind=SyntaxKind_MinusToken};
-                }
-            case '*': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_StarToken};
-            case '^': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CaretToken};
-            case '%': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PercentToken};
-            case '$': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_DollarSignToken};
-            case '#': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PoundToken};
-            case '@': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_AtToken};
-            case '!': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_BangToken};
-            default:
-                // Unknown or multi-byte UTF-8 character
-                _pos++;
-                break;
-        }
-    }
-
-    return (SyntaxToken){ .positionIndex = _pos, .syntaxKind = SyntaxKind_EndOfFileToken };
-}
-
-SyntaxToken PeekToken() {
-    if (_peekTokenExists)
-    {
-        return _peekToken;
-    }
-    _peekTokenExists = true; // This comes first so the Lexer knows to set the _peekIdentifierHash;
-    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
-    return _peekToken;
-}
-
-SyntaxToken ConsumePeekToken() {
-    _peekTokenExists = false;
-    _identifierHash = _peekIdentifierHash;
-    return _peekToken;
-}
-
-SyntaxToken NextToken() {
-    _peekTokenExists = false;
-    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
-    while ((_peekToken = Lex()).syntaxKind == SyntaxKind_WhitespaceToken || _peekToken.syntaxKind == SyntaxKind_MultiLineCommentToken || _peekToken.syntaxKind == SyntaxKind_SingleLineCommentToken);
-    return _peekToken;
-}
-
-SyntaxToken Defensive_SkipUntil_LexFor_OrEof(SyntaxKind syntaxKind) {
-    _peekTokenExists = false;
-    // Using _peekToken for temporary storage, the boolean '_peekTokenExists' is still false.
-    while ((_peekToken = Lex()).syntaxKind != syntaxKind)
-    {
-        if (_peekToken.syntaxKind == SyntaxKind_EndOfFileToken)
-            break;
-    }
-    return _peekToken;
-}
-
-// Called when the parser/binder sees a declaration (e.g., `let foo = ...`)
-static inline void EnvVarList_Set(EnvVarList* map, int hash, SyntaxNode* declNode) {
-    for (uint32_t i = 0; i < map->count; i++) {
-        if (map->items[i].hash == hash) {
-            map->items[i].node = declNode; // Update if already present
-            return;
-        }
-    }
-    EnvVarList_Add(map, (EnvVarEntry){ .hash = hash, .node = declNode });
-}
-
-// Called on F12 after finding the reference node under the cursor
-static inline SyntaxNode* EnvVarList_Get(const EnvVarList* map, int hash) {
-    for (uint32_t i = 0; i < map->count; i++) {
-        if (map->items[i].hash == hash) {
-            return map->items[i].node;
-        }
-    }
-    return NULL;
-}
-
-char* debug_syntaxKind(SyntaxKind syntaxKind) {
-    switch (syntaxKind) {
-        case SyntaxKind_GlobalNode:
-            return "SyntaxKind_GlobalNode";
-        case SyntaxKind_BlockNode:
-            return "SyntaxKind_BlockNode";
-        case SyntaxKind_FunctionDeclarationNode:
-            return "SyntaxKind_FunctionDeclarationNode";
-        default:
-            return "undefined syntaxKind in debug_syntaxKind";
-    }
-}
-
-char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind) {
-    switch (syntaxKind) {
-        case SyntaxKind_GlobalNode:
-            return "GlobalNode";
-        case SyntaxKind_BlockNode:
-            return "BlockNode";
-        case SyntaxKind_FunctionDeclarationNode:
-            return "FunctionDeclarationNode";
-        default:
-            return "undefined syntaxKind in debug_syntaxKind_simpleName";
-    }
-}
-
-void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode);
-void CloseScope_DEBUG_MESSAGE(void);
-void parseVariableDeclaration_DEBUG_MESSAGE(void);
-void parse_DEBUG_MESSAGE(void);
-void parseFunctionDeclaration_DEBUG_MESSAGE(void);
-
-void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
-    OpenScope_DEBUG_MESSAGE(scopeProviderNode);
-
-    uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
-    //SetStart_ofScope(scope, distanceFromPreviousNode);
-    _posOfPreviousNode = (_pos - tokenLength);
-
-    scopeProviderNode->parent = _currentScopeProvider;
-
-    _currentScopeProvider = scopeProviderNode;
-    _currentScope = &scopeProviderNode->children;
-    scopeProviderNode->children.capacity = 2;
-    scopeProviderNode->children.count = 0; // TODO: necessary?
-    scopeProviderNode->children.items = malloc(sizeof(SyntaxNode) * scopeProviderNode->children.capacity);
-
-    Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
-}
-
-void CloseScope() {
-    CloseScope_DEBUG_MESSAGE();
-
-    if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
-
-    //if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
-    //{
-    //    _classDeclarationContextStack.Pop();
-    //}
-
-    //if (_currentScope.ParentScopeProvider is not null) // GlobalScope has a null Parent
-    //{
-    //    _currentScopeProvider = _currentScope.ParentScopeProvider;
-    //}
-
-    // Pop the undo log for the scope we are leaving
-    List_ScopeUndoEntry undoList = Stack_List_ScopeUndoEntry_pop();
-
-    // Roll back the changes in reverse order
-    for (int i = undoList.count - 1; i >= 0; i--)
-    {
-        ScopeUndoEntry* entry = &undoList.items[i];
-        // TODO: make a decision 'free(entry->PreviousNode);'
-        //entry.
-        if (entry->ExistedBefore)
-        {
-            // Restore the shadowed variable from the parent scope
-            
-            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, entry->PreviousNode);
-            //_environmentVariables[entry->IdentifierHash] = entry->PreviousNode;
-        }
-        else
-        {
-            // TODO: This without question causes holes in the _environmentVariables memory.
-            // TODO: make a decision 'free(...);' the node that is already there
-            EnvVarList_Set(&_environmentVariables, entry->IdentifierHash, NULL);
-            //_lexicalScope.Remove(entry.IdentifierHash);
-        }
-    }
-
-    _currentScopeProvider = _currentScopeProvider->parent;
-}
-
-// it's a stack of lists... not what I'm doing
-
-void DeclareVariable(int identifierHash, SyntaxNode* node) {
-
-
-    // 1. Record the current state before we overwrite/shadow anything
-    ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
-
-    //SyntaxNode* oldNode;
-
-    SyntaxNode* oldNode = EnvVarList_Get(&_environmentVariables, identifierHash);
-
-    if (oldNode != NULL)
-    {
-        entry.ExistedBefore = true;
-        entry.PreviousNode = oldNode; // Capture the shadowed node
-    }
-    else
-    {
-        entry.ExistedBefore = false;
-    }
-
-    // Log this change to the current scope's undo list
-    if (_undoStack.count > 0)
-    {
-        //List_ScopeUndoEntry* list_scopeUndoEntry = Stack_List_ScopeUndoEntry_peek();
-        List_ScopeUndoEntry_add(Stack_List_ScopeUndoEntry_peek(), entry);
-    }
-//
-    //// 2. Perform the actual declaration/shadowing
-    //_lexicalScope[identifierHash] = node;
-    EnvVarList_Set(&_environmentVariables, entry.IdentifierHash, node);
-//
-    //_currentScope.CountOfChildrenThatAreDefinitions++;
-}
-
-void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
-
-    parseVariableDeclaration_DEBUG_MESSAGE();
-
-    // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
-    SyntaxNode* syntaxNode = malloc(sizeof(SyntaxNode));
-    syntaxNode->identifierHash = currentTokenHash;
-    syntaxNode->position = _pos;
-    syntaxNode->syntaxKind = SyntaxKind_VariableDeclarationNode;
-
-    DeclareVariable(currentTokenHash, syntaxNode);
-
-    //// It happened to work by chance due to me adding the malloc without having to change the node I passed in lol.
-    //// Anyways I'm super hungry I'm trying to just finish this up but my mind is on food.
-    //EnvVarList_Set(&_environmentVariables, currentTokenHash, syntaxNode);
-}
-
-SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash) {
-    return EnvVarList_Get(&_environmentVariables, identifierHash);
-}
-
-void parseReference() {
-    SyntaxNode* node = EnvVarList_Get(&_environmentVariables, _identifierHash);
-    int aaa = 2;
-}
-
-bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind) {
-    switch (syntaxKind) {
-        case SyntaxKind_VoidKeywordToken:
-        case SyntaxKind_CharKeywordToken:
-        case SyntaxKind_ShortKeywordToken:
-        case SyntaxKind_IntKeywordToken:
-        case SyntaxKind_LongKeywordToken:
-        case SyntaxKind_FloatKeywordToken:
-        case SyntaxKind_DoubleKeywordToken:
-        case SyntaxKind_SignedKeywordToken:
-        case SyntaxKind_UnsignedKeywordToken:
-        case SyntaxKind_BoolKeywordToken:
-        case SyntaxKind_AutoKeywordToken:
-            return true;
-        default:
-            return false;
-    }
-}
-
-/*
-I think I want to implement types as:
-
-TypeClause (requires two identifiers back to back, it implies that in the tree the next node is related to this type and that they together form something): int aaa;
-
-TypeDefinition: struct Apple { };
-
-TypeReference (the type is standalone): (Apple){ .field=foo }
-
-When incrementally parsing you can then use whether it is a TypeClause or TypeReference to determine
-which adjacent nodes are directly related?
-*/
-
-void parseBlockNode(SyntaxToken token) {
-    //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
-    //_posOfPreviousNode = _pos - openBraceToken.Length;
-    SyntaxNode* blockNode = malloc(sizeof(SyntaxNode));
-    blockNode->syntaxKind = SyntaxKind_BlockNode;
-    blockNode->position = _pos;
-    SyntaxNodeList_push(_currentScope, blockNode);
-    OpenScope(blockNode, 1);
-}
-
-void parseFunctionDeclaration(void) {
-
-    // Entered function by peeking a '(' and then consuming that peeked token.
-
-
-
-
-    
-    SyntaxToken token = (SyntaxToken){0};
-    
-    // function arguments
-    while ((token = Lex()).syntaxKind != SyntaxKind_EndOfFileToken) {
-        if (token.syntaxKind == SyntaxKind_CloseParenthesisToken) {
-            break;
-        }
-    }
-    if (token.syntaxKind != SyntaxKind_CloseParenthesisToken) {
-        return;
-    }
-
-    // open body/scope
-    if (PeekToken().syntaxKind != SyntaxKind_OpenBraceToken) {
-        return;
-    }
-    token = ConsumePeekToken();
-    SyntaxNode* functionNode = malloc(sizeof(SyntaxNode));
-    functionNode->syntaxKind = SyntaxKind_FunctionDeclarationNode;
-    functionNode->position = _pos;
-    SyntaxNodeList_push(_currentScope, functionNode);
-    OpenScope(functionNode, 1);
-    //OpenScope();
-
-    //parseFunctionDeclaration_DEBUG_MESSAGE();
-}
-
-void lex_non_trivia() {
-    SyntaxToken token = (SyntaxToken){0};
-
-    while (true) {
-        if (_peekTokenExists) {
-            token = ConsumePeekToken();
-        }
-        else {
-            token = Lex();
-        }
-
-        if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
-            continue;
-        }
-        else {
-            break;
-        }
-    }
-}
-
-void parse(void) {
-
-    parse_DEBUG_MESSAGE();
-
-
-    _pos = 0;
-
-    editor.styleCount = 0;
-    ensure_capacity_uint8_t_buffer(
-        0,
-        editor.textCount,
-        &editor.styleCount,
-        &editor.styleCapacity,
-        &editor.style);
-
-    // Zero out the entire style buffer so non-keywords default to 0 (not garbage!)
-    if (editor.textCount > 0) {
-        memset(editor.style, 0, editor.textCount);
-    }
-    editor.styleCount = editor.textCount;
-
-    _globalNode = (SyntaxNode){.syntaxKind=SyntaxKind_GlobalNode};
-
-    OpenScope(&_globalNode, 0);
-
-    SyntaxToken previousToken = (SyntaxToken){0};
-
-    SyntaxToken token = (SyntaxToken){0};
-    while (token.syntaxKind != SyntaxKind_EndOfFileToken) {
-        while (true) {
-            if (_peekTokenExists) {
-                token = ConsumePeekToken();
-            }
-            else {
-                token = Lex();
-            }
-
-            if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
-                continue;
-            }
-            else {
-                break;
-            }
-        }
-
-        // This is awkwardly located Syntax highlighting logic. It's just kinda shoved in here. It should probably naturally hit each case within parse specific functions.
-        switch (token.syntaxKind) {
-            case SyntaxKind_OpenParenthesisToken:
-                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
-                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Function, previousToken.length);
-                }
-                break;
-            case SyntaxKind_ColonToken:
-                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
-                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Member, previousToken.length);
-                }
-                break;
-            case SyntaxKind_IdentifierToken:
-                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken) {
-                    memset(&editor.style[previousToken.positionIndex], TokenColorKind_Type, previousToken.length);
-                }
-                else if (previousToken.syntaxKind == SyntaxKind_PeriodToken || previousToken.syntaxKind == SyntaxKind_ArrowToken) {
-                    memset(&editor.style[token.positionIndex], TokenColorKind_Member, token.length);
-                }
-                break;
-            default:
-                break;
-        }
-
-        switch (token.syntaxKind) {
-            case SyntaxKind_IdentifierToken:
-                if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
-                    if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
-                        ConsumePeekToken();
-                        parseFunctionDeclaration();
-                    }
-                    else {
-                        parseVariableDeclaration(token, previousToken, _identifierHash);
-                    }
-                }
-                else {
-                    parseReference();
-                }
-                break;
-            case SyntaxKind_OpenBraceToken:
-                parseBlockNode(token);
-                break;
-            case SyntaxKind_CloseBraceToken:
-                //var distanceFromPreviousNode = (_pos - 1/*tokenLength*/) - _posOfPreviousNode;
-                //if (_currentScope.AttemptEndScope(distanceFromPreviousNode, token.SyntaxKind) && _currentScope.ParentScopeProvider is not null)
-                //{
-                //    _posOfPreviousNode = (_pos - 1/*tokenLength*/);
-                //    CloseScope();
-                //}
-
-                //_posOfPreviousNode = (_pos - 1/*tokenLength*/);
-                CloseScope();
-                break;
-        }
-
-        previousToken = token;
-    }
-
-    CloseScope();
-}
-
 void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list) {
     for (int i = 0; i < list->count; i++) {
         SyntaxNode* node = list->items[i];
@@ -1175,6 +1088,25 @@ void RecursiveSearch() {
             }
         }
     }
+}
+
+int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t end) {
+    size_t pos = start;
+    //size_t tokenStartPos = pos;
+    uint32_t hash = 5381; // DJB2 hash
+
+    while (pos < end) {
+        uint8_t b = source[pos];
+        if (isIdentifierChar[b] != 0) {
+            hash = ((hash << 5) + hash) + b;
+            pos++;
+        }
+        else {
+            break;
+        }
+    }
+
+    return hash;
 }
 
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
