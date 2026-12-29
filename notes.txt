@@ -3701,4 +3701,18 @@ GlobalNode(4315808){
 
 }GlobalNode(4315808)
 
+====
 
+GlobalNode(4315808){
+    parseVariableDeclaration_DEBUG_MESSAGE
+
+    FunctionDeclarationNode(42325824){
+        parseVariableDeclaration_DEBUG_MESSAGE
+    }FunctionDeclarationNode(42325824)
+
+
+    FunctionDeclarationNode(42325952){
+        parseVariableDeclaration_DEBUG_MESSAGE
+    }FunctionDeclarationNode(42325952)
+
+}GlobalNode(4315808)

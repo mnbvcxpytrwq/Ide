@@ -772,6 +772,8 @@ char* debug_syntaxKind(SyntaxKind syntaxKind) {
             return "SyntaxKind_GlobalNode";
         case SyntaxKind_BlockNode:
             return "SyntaxKind_BlockNode";
+        case SyntaxKind_FunctionDeclarationNode:
+            return "SyntaxKind_FunctionDeclarationNode";
         default:
             return "undefined syntaxKind in debug_syntaxKind";
     }
@@ -783,6 +785,8 @@ char* debug_syntaxKind_simpleName(SyntaxKind syntaxKind) {
             return "GlobalNode";
         case SyntaxKind_BlockNode:
             return "BlockNode";
+        case SyntaxKind_FunctionDeclarationNode:
+            return "FunctionDeclarationNode";
         default:
             return "undefined syntaxKind in debug_syntaxKind_simpleName";
     }
@@ -970,7 +974,58 @@ void parseBlockNode(SyntaxToken token) {
 }
 
 void parseFunctionDeclaration(void) {
-    parseFunctionDeclaration_DEBUG_MESSAGE();
+
+    // Entered function by peeking a '(' and then consuming that peeked token.
+
+
+
+
+    
+    SyntaxToken token = (SyntaxToken){0};
+    
+    // function arguments
+    while ((token = Lex()).syntaxKind != SyntaxKind_EndOfFileToken) {
+        if (token.syntaxKind == SyntaxKind_CloseParenthesisToken) {
+            break;
+        }
+    }
+    if (token.syntaxKind != SyntaxKind_CloseParenthesisToken) {
+        return;
+    }
+
+    // open body/scope
+    if (PeekToken().syntaxKind != SyntaxKind_OpenBraceToken) {
+        return;
+    }
+    token = ConsumePeekToken();
+    SyntaxNode* functionNode = malloc(sizeof(SyntaxNode));
+    functionNode->syntaxKind = SyntaxKind_FunctionDeclarationNode;
+    functionNode->position = _pos;
+    SyntaxNodeList_push(_currentScope, functionNode);
+    OpenScope(functionNode, 1);
+    //OpenScope();
+
+    //parseFunctionDeclaration_DEBUG_MESSAGE();
+}
+
+void lex_non_trivia() {
+    SyntaxToken token = (SyntaxToken){0};
+
+    while (true) {
+        if (_peekTokenExists) {
+            token = ConsumePeekToken();
+        }
+        else {
+            token = Lex();
+        }
+
+        if (token.syntaxKind == SyntaxKind_WhitespaceToken || token.syntaxKind == SyntaxKind_SingleLineCommentToken || token.syntaxKind == SyntaxKind_MultiLineCommentToken) {
+            continue;
+        }
+        else {
+            break;
+        }
+    }
 }
 
 void parse(void) {
@@ -1046,6 +1101,7 @@ void parse(void) {
             case SyntaxKind_IdentifierToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
                     if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
+                        ConsumePeekToken();
                         parseFunctionDeclaration();
                     }
                     else {
