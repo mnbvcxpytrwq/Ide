@@ -75,6 +75,15 @@ SyntaxToken Lex(void) {
                 return Lex_String('\'');
             case (byte)'`':
                 return Lex_String('`');
+            case '-':
+                if (_pos + 1 < editor.textCount && editor.text[_pos + 1] == '>') {
+                    _pos+=2;
+                    return (SyntaxToken){.syntaxKind=SyntaxKind_ArrowToken};
+                }
+                else {
+                    _pos++;
+                    return (SyntaxToken){.syntaxKind=SyntaxKind_MinusToken};
+                }
             case '(': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenParenthesisToken};
             case ')': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CloseParenthesisToken};
             case '{': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_OpenBraceToken};
@@ -91,15 +100,6 @@ SyntaxToken Lex(void) {
             case '|': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PipeToken};
             case ':': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_ColonToken};
             case '+': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PlusToken};
-            case '-':
-                if (_pos + 1 < editor.textCount && editor.text[_pos + 1] == '>') {
-                    _pos+=2;
-                    return (SyntaxToken){.syntaxKind=SyntaxKind_ArrowToken};
-                }
-                else {
-                    _pos++;
-                    return (SyntaxToken){.syntaxKind=SyntaxKind_MinusToken};
-                }
             case '*': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_StarToken};
             case '^': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_CaretToken};
             case '%': _pos++; return (SyntaxToken){.syntaxKind=SyntaxKind_PercentToken};
