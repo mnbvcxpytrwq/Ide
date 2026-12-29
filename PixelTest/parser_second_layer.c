@@ -4,6 +4,11 @@
 #include <stdbool.h>
 #include "parser.h"
 
+Stack_List_ScopeUndoEntry _undoStack = {0};
+int scopeDepth_indentationPerDepth = 4;
+parser_debug_indentation variable_parser_debug_indentation = {0};
+RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
+
 void Stack_SyntaxNode_push(Stack_SyntaxNode* stack, SyntaxNode* node) {
     if (stack->count == stack->capacity) {
         uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
@@ -45,6 +50,8 @@ void Stack_SyntaxNode_clear(Stack_SyntaxNode* stack) {
     }
     FATAL();
 }
+
+// ====
 
 void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_ValueTuple_SyntaxNode_int_bool* stack, ValueTuple_SyntaxNode_int_bool item) {
     if (stack->count == stack->capacity) {
@@ -88,22 +95,7 @@ void Stack_ValueTuple_SyntaxNode_int_bool_clear(Stack_ValueTuple_SyntaxNode_int_
     FATAL();
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-Stack_List_ScopeUndoEntry _undoStack = {0};
-int scopeDepth_indentationPerDepth = 4;
-parser_debug_indentation variable_parser_debug_indentation = {0};
-RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
+// ====
 
 void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndoEntry scopeUndoEntry) {
     if (list_ScopeUndoEntry->count == list_ScopeUndoEntry->capacity) {
@@ -119,6 +111,8 @@ void List_ScopeUndoEntry_add(List_ScopeUndoEntry* list_ScopeUndoEntry, ScopeUndo
     list_ScopeUndoEntry->items[list_ScopeUndoEntry->count] = scopeUndoEntry;
     list_ScopeUndoEntry->count++;
 }
+
+// ====
 
 void Stack_List_ScopeUndoEntry_push(List_ScopeUndoEntry scopeUndoEntry) {
     if (_undoStack.count == _undoStack.capacity) {

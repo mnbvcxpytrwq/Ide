@@ -7,9 +7,7 @@
 #include "parser_second_layer.h"
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
-static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) {
-    return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0);
-}
+static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) { return (len == literal_len) && (memcmp(ptr, literal, literal_len) == 0); }
 
 static const uint8_t isIdentifierChar[256];
 
