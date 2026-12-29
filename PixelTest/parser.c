@@ -41,6 +41,9 @@ SyntaxNode _globalNode;
 // State declaration (embedded by value—no extra pointer indirection needed):
 EnvVarList _environmentVariables = {0};
 
+/// @brief (it doesn't matter whether it is formatted as a line per case, "everyone knows what this is intended to say".
+///         and the idea that you'd have them formatted as a line per case so you as a human can scroll by and visually see the correctness of the switch is wrong because you actually ought
+///         to just have a computer tell you it is correct each time you build.) 
 SyntaxToken Lex(void) {
     while (_pos < editor.textCount) {
         char c = editor.text[_pos];
