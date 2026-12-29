@@ -1,5 +1,6 @@
+#pragma once
 
-
+#include "util.h"
 
 // 1. Macro for just the struct layout (only needs a pointer to T)
 #define PTR_DECLARE_LIST_TYPE(T, ListName) \

@@ -4,6 +4,7 @@
 #include "editor.h"
 #include "util.h"
 #include "parser.h"
+#include "stack.h"
 
 // Helper to verify the exact bytes after a hash match (handles hash collisions safely)
 static inline bool span_equals(const uint8_t* ptr, size_t len, const char* literal, size_t literal_len) {
@@ -1134,112 +1135,6 @@ void parse(void) {
     CloseScope();
 }
 
-typedef struct Stack_SyntaxNode {
-    int count;
-    int capacity;
-    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
-    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
-    SyntaxNode** items;
-} Stack_SyntaxNode;
-
-void Stack_SyntaxNode_push(Stack_SyntaxNode* stack, SyntaxNode* node) {
-    if (stack->count == stack->capacity) {
-        uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
-        SyntaxNode** new_items = realloc(stack->items, sizeof(SyntaxNode*) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        stack->capacity = new_cap;
-        stack->items = new_items;
-    }
-
-    stack->items[stack->count] = node;
-    stack->count++;
-}
-
-SyntaxNode* Stack_SyntaxNode_peek(Stack_SyntaxNode* stack) {
-    if (stack->count > 0) {
-        return stack->items[stack->count - 1];
-    }
-    FATAL();
-}
-
-SyntaxNode* Stack_SyntaxNode_pop(Stack_SyntaxNode* stack) {
-    if (stack->count > 0) {
-        SyntaxNode* entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = NULL;
-        stack->count--;
-        return entry;
-    }
-    FATAL();
-}
-
-void Stack_SyntaxNode_clear(Stack_SyntaxNode* stack) {
-    while (stack->count > 0) {
-        //SyntaxNode* entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = NULL;
-        stack->count--;
-        //return entry;
-    }
-    FATAL();
-}
-
-typedef struct ValueTuple_SyntaxNode_int_bool {
-    SyntaxNode* ScopeProvider;
-    int ChildIndexOfScopeProviderAmongItsSiblings;
-    bool IsAtAnAfter;
-} ValueTuple_SyntaxNode_int_bool;
-
-typedef struct Stack_ValueTuple_SyntaxNode_int_bool {
-    int count;
-    int capacity;
-    /// @brief if you had to reallocate them it'd be a pain I imagine so I'm gonna just double pointer it for now.
-    /// ^no you're wrong cause you're reallocating the list but you're leaving the list as a pointer.
-    ValueTuple_SyntaxNode_int_bool* items;
-} Stack_ValueTuple_SyntaxNode_int_bool;
-
-void Stack_ValueTuple_SyntaxNode_int_bool_push(Stack_ValueTuple_SyntaxNode_int_bool* stack, ValueTuple_SyntaxNode_int_bool item) {
-    if (stack->count == stack->capacity) {
-        uint32_t new_cap = (stack->capacity == 0) ? 8 : (stack->capacity * 2);
-        ValueTuple_SyntaxNode_int_bool* new_items = realloc(stack->items, sizeof(ValueTuple_SyntaxNode_int_bool*) * (size_t)new_cap);
-        if (new_items == NULL) {
-            FATAL();
-        }
-        stack->capacity = new_cap;
-        stack->items = new_items;
-    }
-
-    stack->items[stack->count] = item;
-    stack->count++;
-}
-
-ValueTuple_SyntaxNode_int_bool Stack_ValueTuple_SyntaxNode_int_bool_peek(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
-    if (stack->count > 0) {
-        return stack->items[stack->count - 1];
-    }
-    FATAL();
-}
-
-ValueTuple_SyntaxNode_int_bool Stack_ValueTuple_SyntaxNode_int_bool_pop(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
-    if (stack->count > 0) {
-        ValueTuple_SyntaxNode_int_bool entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = (ValueTuple_SyntaxNode_int_bool){0};
-        stack->count--;
-        return entry;
-    }
-    FATAL();
-}
-
-void Stack_ValueTuple_SyntaxNode_int_bool_clear(Stack_ValueTuple_SyntaxNode_int_bool* stack) {
-    while (stack->count > 0) {
-        //SyntaxNode* entry = stack->items[stack->count - 1];
-        stack->items[stack->count - 1] = (ValueTuple_SyntaxNode_int_bool){0};
-        stack->count--;
-        //return entry;
-    }
-    FATAL();
-}
-
 typedef struct RecursiveSearch_Args {
     // Contains both IsScopeProvider==true nodes and IsScopeProvider==false nodes
     // BECAUSE it contains the definition node itself as the first thing that gets pushed.
@@ -1267,11 +1162,6 @@ typedef struct RecursiveSearch_Args {
 RecursiveSearch_Args variable_RecursiveSearch_Args = {0};
 
 void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list) {
-
-/**
- * GlobalNode:
-*/
-
     for (int i = 0; i < list->count; i++) {
         SyntaxNode* node = list->items[i];
         int aaa = 2;
@@ -1303,10 +1193,6 @@ void RecursiveSearch();
 
 /// @brief Walk the "AST" until you reach 'positionIndex', and then 'return EnvVarList_Get(&_environmentVariables, identifierHash);'.
 SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash) {
-    // Oh geez, I have to implement some kinda list of children.
-    // So I can retrace my steps from positionIndex 0
-
-    //var args = new RecursiveSearch_Args(javaScriptDocument, positionIndex, _inclusiveFinalNodeToConsiderAtEachDepth, _returnStack);
     RecursiveSearch_Args_reset(positionIndex);
 
     RecursiveSearch();
@@ -1389,8 +1275,7 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                             {
                                 if (childNode == finalNodeToConsider)
                                 {
-                                    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
-                                    //args.ReturnStack.Clear(); // TODO: Don't do this just anxiety I have no reason for this line to exist?
+                                    Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack); // TODO: Don't do this just anxiety I have no reason for this line to exist?
                                     targetScopeProvider = NULL;
                                     break;
                                 }
@@ -1439,42 +1324,34 @@ void RecursiveSearch() {
     {
         bool descended = false;
 
-        //try
-        //{
+        for (; i < scope->count; i++)
+        {
+            SyntaxNode* child_node = scope->items[i];
+            //args.CurrentIndexPosition += child_node->DistanceFromPreviousNode;
 
-            for (; i < scope->count; i++)
+            if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && variable_RecursiveSearch_Args.TargetIndexPosition <= variable_RecursiveSearch_Args.CurrentIndexPosition /*+ child_node->Length*/)
             {
-                SyntaxNode* child_node = scope->items[i];
-                //args.CurrentIndexPosition += child_node->DistanceFromPreviousNode;
-
-                if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && variable_RecursiveSearch_Args.TargetIndexPosition <= variable_RecursiveSearch_Args.CurrentIndexPosition /*+ child_node->Length*/)
+                variable_RecursiveSearch_Args.TargetNode = child_node;
+                return;
+            }
+            else if (variable_RecursiveSearch_Args.TargetIndexPosition < variable_RecursiveSearch_Args.CurrentIndexPosition)
+            {
+                return;
+            }
+            else if (variable_RecursiveSearch_Args.TargetIndexPosition > variable_RecursiveSearch_Args.CurrentIndexPosition)
+            {
+                if (child_node->children.items != NULL)
                 {
-                    variable_RecursiveSearch_Args.TargetNode = child_node;
-                    return;
-                }
-                else if (variable_RecursiveSearch_Args.TargetIndexPosition < variable_RecursiveSearch_Args.CurrentIndexPosition)
-                {
-                    return;
-                }
-                else if (variable_RecursiveSearch_Args.TargetIndexPosition > variable_RecursiveSearch_Args.CurrentIndexPosition)
-                {
-                    if (child_node->children.items != NULL)
-                    {
-                        Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=variable_RecursiveSearch_Args.ScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i+1, .IsAtAnAfter=false});
-                        variable_RecursiveSearch_Args.ScopeProvider = child_node;
-                        scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
-                        //args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
-                        i = 0;
-                        descended = true;
-                        break;
-                    }
+                    Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=variable_RecursiveSearch_Args.ScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i+1, .IsAtAnAfter=false});
+                    variable_RecursiveSearch_Args.ScopeProvider = child_node;
+                    scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
+                    //args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope;
+                    i = 0;
+                    descended = true;
+                    break;
                 }
             }
-        //}
-        //catch (Exception e)
-        //{
-        //    throw;
-        //}
+        }
 
         if (!descended)
         {
@@ -1494,26 +1371,8 @@ void RecursiveSearch() {
     }
 }
 
-/*Scope* GetScope_fromProvider(SyntaxNode* scopeProviderNode) {
-    return scopeProviderNode->scope;
-}
-
-void SetStart_ofScope(Scope* scope, uint32_t value) {
-    scope->start = value;
-}
-
-bool TryGetValue_fromEnvironmentVariables(int identifierHash, SyntaxNode** outSyntaxNode) {
-    (*outSyntaxNode) = &(SyntaxNode){0}; // TODO: leaks from the stack?
-}
-*/
-
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
-    // DEBUG MESSAGE COMMENT THIS
-    
-    //printf(indentation);
     printf("\n%s%s(%d){\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(scopeProviderNode->syntaxKind), scopeProviderNode);
-    //free(indentation);
-
     variable_parser_debug_indentation.scopeDepth++;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
     if (variable_parser_debug_indentation.indentation != NULL) {
@@ -1525,9 +1384,6 @@ void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
 }
 
 void CloseScope_DEBUG_MESSAGE(void) {
-    // DEBUG MESSAGE COMMENT THIS
-    //printf("CloseScope: %s\n", debug_syntaxKind(_currentScopeProvider->syntaxKind));
-    //variable_parser_debug_indentation.scopeDepth_indentationPerDepth = 4;
     variable_parser_debug_indentation.scopeDepth--;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
     if (variable_parser_debug_indentation.indentation != NULL) {
@@ -1536,10 +1392,7 @@ void CloseScope_DEBUG_MESSAGE(void) {
     variable_parser_debug_indentation.indentation = malloc(variable_parser_debug_indentation.lenIndentation + 1);
     variable_parser_debug_indentation.indentation[variable_parser_debug_indentation.lenIndentation] = '\0';
     memset(variable_parser_debug_indentation.indentation, ' ', variable_parser_debug_indentation.lenIndentation);
-    //printf(indentation);
     printf("%s}%s(%d)\n\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(_currentScopeProvider->syntaxKind), _currentScopeProvider, variable_parser_debug_indentation.indentation);
-    //free(indentation);
-    
 }
 
 void parseVariableDeclaration_DEBUG_MESSAGE(void) {
@@ -1551,7 +1404,6 @@ void parseFunctionDeclaration_DEBUG_MESSAGE(void) {
 }
 
 void parse_DEBUG_MESSAGE(void) {
-    // DEBUG MESSAGE COMMENT THIS
     if (variable_parser_debug_indentation.indentation != NULL) {
         free(variable_parser_debug_indentation.indentation);
     }
