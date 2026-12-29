@@ -766,7 +766,32 @@ List_ScopeUndoEntry Stack_List_ScopeUndoEntry_pop() {
     FATAL();
 }
 
+int scopeDepth = -1;
+
+char* debug_syntaxKind(SyntaxKind syntaxKind) {
+    switch (syntaxKind) {
+        case SyntaxKind_GlobalNode:
+            return "SyntaxKind_GlobalNode";
+        case SyntaxKind_BlockNode:
+            return "SyntaxKind_BlockNode";
+        default:
+            return "undefined syntaxKind in debug_syntaxKind";
+    }
+}
+
 void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
+
+    // DEBUG MESSAGE COMMENT THIS
+    scopeDepth++;
+    int scopeDepth_indentationPerDepth = 4;
+    int lenIndentation = sizeof(uint8_t) * (scopeDepth * scopeDepth_indentationPerDepth);
+    char* indentation = malloc(lenIndentation + 1);
+    indentation[lenIndentation] = '\0';
+    memset(indentation, ' ', lenIndentation);
+    //printf(indentation);
+    printf("%sOpenScope: %s\n", indentation, debug_syntaxKind(scopeProviderNode->syntaxKind));
+    free(indentation);
+
     uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
     //SetStart_ofScope(scope, distanceFromPreviousNode);
     _posOfPreviousNode = (_pos - tokenLength);
@@ -780,7 +805,13 @@ void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
     Stack_List_ScopeUndoEntry_push((List_ScopeUndoEntry){0});
 }
 
+
+
 void CloseScope() {
+
+    // DEBUG MESSAGE COMMENT THIS
+    printf("CloseScope: %s\n", debug_syntaxKind(_currentScopeProvider->syntaxKind));
+
     if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
 
     //if (_currentScopeProvider.SyntaxKind == SyntaxKind_ClassDeclarationNode)
