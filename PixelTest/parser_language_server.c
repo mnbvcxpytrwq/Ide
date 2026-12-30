@@ -10,36 +10,27 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
     Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack);
     Stack_SyntaxNode_clear(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
 
-    if (result_node != NULL && result_node->syntaxKind == SyntaxKind_VariableReferenceNode)
-    {
+    if (result_node != NULL && result_node->syntaxKind == SyntaxKind_VariableReferenceNode) {
         SyntaxNode* referenceNode = result_node;
-        if (referenceNode->declarationNode->syntaxKind == SyntaxKind_VariableDeclarationNode)
-        {
+        if (referenceNode->declarationNode->syntaxKind == SyntaxKind_VariableDeclarationNode) {
             SyntaxNode* declarationNode = referenceNode->declarationNode;
-            if (declarationNode->parent != NULL)
-            {
+            if (declarationNode->parent != NULL) {
                 int indexOf = SyntaxNodeList_IndexOf(&declarationNode->parent->children, declarationNode);
-                if (indexOf != -1)
-                {
+                if (indexOf != -1) {
                     SyntaxNode* targetScopeProvider = declarationNode->parent;
 
                     bool isFirstLoop = true;
 
-                    while (targetScopeProvider != NULL)
-                    {
-                        if (isFirstLoop)
-                        {
+                    while (targetScopeProvider != NULL) {
+                        if (isFirstLoop) {
                             isFirstLoop = false;
                             Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, declarationNode);
-                            if (targetScopeProvider != &_globalNode)
-                            {
+                            if (targetScopeProvider != &_globalNode) {
                                 Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, targetScopeProvider);
                             }
                         }
-                        else
-                        {
-                            if (targetScopeProvider != &_globalNode)
-                            {
+                        else {
+                            if (targetScopeProvider != &_globalNode) {
                                 Stack_SyntaxNode_push(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth, targetScopeProvider);
                             }
                         }
@@ -58,20 +49,15 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                     // args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheOnePriorToTheScope; // 0 for global node
 
                     int i = 0;
-                    while (targetScopeProvider != NULL)
-                    {
-                        for (; i < scope->count; i++)
-                        {
+                    while (targetScopeProvider != NULL) {
+                        for (; i < scope->count; i++) {
                             SyntaxNode* childNode = scope->items[i];
                             variable_RecursiveSearch_Args.CurrentIndexPosition += childNode->position/*DistanceFromPreviousNode*/;
-                            if (childNode->children.items != NULL)
-                            {
-                                if (childNode != finalNodeToConsider)
-                                {
+                            if (childNode->children.items != NULL) {
+                                if (childNode != finalNodeToConsider) {
                                     Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=targetScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i, .IsAtAnAfter=false});
                                 }
-                                else
-                                {
+                                else {
                                     finalNodeToConsider = Stack_SyntaxNode_pop(&variable_RecursiveSearch_Args.InclusiveFinalNodeToConsiderAtEachDepth);
                                 }
                                 targetScopeProvider = childNode;
@@ -80,33 +66,27 @@ SyntaxNode* DeserializeContent_Definition(int positionIndex, int identifierHash)
                                 isNaturalHandOff = true;
                                 break;
                             }
-                            else
-                            {
-                                if (childNode == finalNodeToConsider)
-                                {
+                            else {
+                                if (childNode == finalNodeToConsider) {
                                     Stack_ValueTuple_SyntaxNode_int_bool_clear(&variable_RecursiveSearch_Args.ReturnStack); // TODO: Don't do this just anxiety I have no reason for this line to exist?
                                     targetScopeProvider = NULL;
                                     break;
                                 }
                             }
                         }
-                        if (isNaturalHandOff)
-                        {
+                        if (isNaturalHandOff) {
                             isNaturalHandOff = false;
                             i = 0;
                         }
-                        else
-                        {
-                            if (variable_RecursiveSearch_Args.ReturnStack.count > 0)
-                            {
+                        else {
+                            if (variable_RecursiveSearch_Args.ReturnStack.count > 0) {
                                 //variable_RecursiveSearch_Args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
                                 ValueTuple_SyntaxNode_int_bool returnEntry = Stack_ValueTuple_SyntaxNode_int_bool_pop(&variable_RecursiveSearch_Args.ReturnStack);
                                 targetScopeProvider = returnEntry.ScopeProvider;
                                 scope = &targetScopeProvider->children;
                                 i = returnEntry.ChildIndexOfScopeProviderAmongItsSiblings + 1;
                             }
-                            else
-                            {
+                            else {
                                 targetScopeProvider = NULL;
                             }
                         }
@@ -129,28 +109,22 @@ void RecursiveSearch() {
     SyntaxNodeList* scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
     int i = 0;
 
-    while (true)
-    {
+    while (true) {
         bool descended = false;
 
-        for (; i < scope->count; i++)
-        {
+        for (; i < scope->count; i++) {
             SyntaxNode* child_node = scope->items[i];
             //args.CurrentIndexPosition += child_node->DistanceFromPreviousNode;
 
-            if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && variable_RecursiveSearch_Args.TargetIndexPosition <= variable_RecursiveSearch_Args.CurrentIndexPosition /*+ child_node->Length*/)
-            {
+            if (variable_RecursiveSearch_Args.TargetIndexPosition >= variable_RecursiveSearch_Args.CurrentIndexPosition && variable_RecursiveSearch_Args.TargetIndexPosition <= variable_RecursiveSearch_Args.CurrentIndexPosition /*+ child_node->Length*/) {
                 variable_RecursiveSearch_Args.TargetNode = child_node;
                 return;
             }
-            else if (variable_RecursiveSearch_Args.TargetIndexPosition < variable_RecursiveSearch_Args.CurrentIndexPosition)
-            {
+            else if (variable_RecursiveSearch_Args.TargetIndexPosition < variable_RecursiveSearch_Args.CurrentIndexPosition) {
                 return;
             }
-            else if (variable_RecursiveSearch_Args.TargetIndexPosition > variable_RecursiveSearch_Args.CurrentIndexPosition)
-            {
-                if (child_node->children.items != NULL)
-                {
+            else if (variable_RecursiveSearch_Args.TargetIndexPosition > variable_RecursiveSearch_Args.CurrentIndexPosition) {
+                if (child_node->children.items != NULL) {
                     Stack_ValueTuple_SyntaxNode_int_bool_push(&variable_RecursiveSearch_Args.ReturnStack, (ValueTuple_SyntaxNode_int_bool){.ScopeProvider=variable_RecursiveSearch_Args.ScopeProvider, .ChildIndexOfScopeProviderAmongItsSiblings=i+1, .IsAtAnAfter=false});
                     variable_RecursiveSearch_Args.ScopeProvider = child_node;
                     scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
@@ -162,18 +136,15 @@ void RecursiveSearch() {
             }
         }
 
-        if (!descended)
-        {
-            if (variable_RecursiveSearch_Args.ReturnStack.count > 0)
-            {
+        if (!descended) {
+            if (variable_RecursiveSearch_Args.ReturnStack.count > 0) {
                 //variable_RecursiveSearch_Args.CurrentIndexPosition += scope.DistanceFromPreviousNode_TheLastOnePriorToScopeEnding;
                 ValueTuple_SyntaxNode_int_bool parentContext = Stack_ValueTuple_SyntaxNode_int_bool_pop(&variable_RecursiveSearch_Args.ReturnStack);
                 variable_RecursiveSearch_Args.ScopeProvider = parentContext.ScopeProvider;
                 scope = &variable_RecursiveSearch_Args.ScopeProvider->children;
                 i = parentContext.ChildIndexOfScopeProviderAmongItsSiblings;
             }
-            else
-            {
+            else {
                 return;
             }
         }
