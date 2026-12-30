@@ -2677,6 +2677,7 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     }
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
+
         if (editor.cursor.column > 0) {
             bool visualCorruption = false;
             editor.cursor.column--;
@@ -2694,7 +2695,7 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
             editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }
-        else if (editor.cursor.line) {
+        else if (editor.cursor.line) { // lmao??? was this working cause 0 is false and >0 is true I completely forgot to put the >0
             editor.cursor.line--;
             editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
             editor.cursor.columnVisual = editor.cursor.column;
