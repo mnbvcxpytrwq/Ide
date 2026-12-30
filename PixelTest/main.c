@@ -33,6 +33,30 @@ void layout(void) {
     mark_dirty(DirtyKind_All, ui.layout.app_area);
 }
 
+/*
+TODO: The problem is:
+identifiers and plainText(aka: punctuation)
+both need to be high contrast versus
+the background color of the editor.
+
+BUT you also need when identifier/punctuation are
+next to one another
+that they are high contrast versus eachother.
+
+So the answer is to modify a different component
+that creates this illusion of "contrast".
+
+I don't know how colors work.
+But if you know a white that looks good.
+Maybe that among other colors in the dark theme
+is low contrast comparatively to any other color that could work.
+
+But if you take like a dark theme red and a dark theme blue
+they're probably side by side super high contrast.
+
+I'm gonna deposit these checks now for real...
+*/
+
 /// 1. Missing Status Bar Redraw (DirtyKind_Status)
 /// - In WindowProc, clicking in the editor calls mark_dirty(DirtyKind_Status, ui.layout.footer);, yet render never checks dirty & (DirtyKind_All | DirtyKind_Status) or calls a dirty_so_draw_status_bar() function.
 /// - Because ui.dirtyFlags is wiped to DirtyKind_None at the top of render, DirtyKind_Status is discarded without ever drawing the status bar.
