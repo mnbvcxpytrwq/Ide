@@ -90,6 +90,10 @@ static inline bool edi_ensureCapacity_text(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(pos, len, &editor.textCount, &editor.textCapacity, &editor.text);
 }
 
+static inline bool edi_ensureCapacity_lineEndingPositions(uint32_t pos, uint32_t len) {
+    return ensure_capacity_uint32_t_buffer(pos, len, &editor.linesCount, &editor.linesCapacity, &editor.lines);
+}
+
 static inline bool edi_ensureCapacity_style(uint32_t pos, uint32_t len) {
     return ensure_capacity_uint8_t_buffer(pos, len, &editor.styleCount, &editor.styleCapacity, &editor.style);
 }
@@ -214,6 +218,32 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     else {
         return true;
     }
+}
+
+void lineEndPositionList_insert(int index, const uint32_t* positions, int offset, int length) {
+    // 1. Validate that the source parameters are valid
+    if (offset < 0 || length < 0 || (length > 0 && positions == NULL)) {
+        FATAL();
+    }
+
+    // 2. Validate that the target insertion index makes sense
+    if (index < 0 || index > editor.linesCount) {
+        FATAL();
+    }
+
+    edi_ensureCapacity_lineEndingPositions(index, length);
+
+    if (index != editor.linesCount) {
+        memmove(editor.lines + index + length,
+                editor.lines + index,
+                editor.linesCount - index);
+    }
+
+    if (length > 0) {
+        memcpy(editor.lines + index, positions + offset, length);
+    }
+
+    editor.linesCount += length;
 }
 
 // insert
@@ -825,6 +855,12 @@ void edi_editEvent_paste(void) {
 
         editor.cursor.editPosition = getPositionIndex_cursor();
 
+        // TODO: don't 'sizeof(uint8_t) * out_len', but for now it means I Don't have to resize anything cause guaranteed to always fit even if every byte is (byte)'\n'
+        uint32_t* newLineEndingPositions = malloc(sizeof(uint8_t) * out_len);
+        uint32_t newLineEndingPositions_COUNT = 0;
+        
+        
+
         uint8_t* aaa = malloc(sizeof(uint8_t) * out_len + 1);
         aaa[out_len] = '\0';
         int writeIndex = 0;
@@ -835,6 +871,7 @@ void edi_editEvent_paste(void) {
                     if (readIndex + 1 < out_len && ptr[readIndex + 1] == '\n') {
                         readIndex++;
                     }
+                    newLineEndingPositions[newLineEndingPositions_COUNT++] = editor.cursor.editPosition + writeIndex;
                     aaa[writeIndex++] = '\n';
                     break;
                 default:
@@ -845,8 +882,8 @@ void edi_editEvent_paste(void) {
         aaa[writeIndex] = '\0';
 
 
+        
         editor.cursor.editLength = writeIndex;
-
 
         // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
         int indexLine_editOccurredOn = 0;
@@ -868,8 +905,15 @@ void edi_editEvent_paste(void) {
 
         textByteList_insertBytes(editor.cursor.editPosition, aaa, /*offset*/ 0, /*length*/ writeIndex);
         styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, writeIndex);
+
+        lineEndPositionList_insert(editor.cursor.line, newLineEndingPositions, 0, newLineEndingPositions_COUNT);
+
+        //for (int i = 0; i < newLineEndingPositions_COUNT; i++) {
+        //    lineEnds
+        //}
         
         free(aaa);
+        free(newLineEndingPositions);
         free(ptr);
         edi_throwException(ExceptionKind_Todo);
     }
