@@ -236,11 +236,13 @@ void lineEndPositionList_insert(int index, const uint32_t* positions, int offset
     if (index != editor.linesCount) {
         memmove(editor.lines + index + length,
                 editor.lines + index,
-                editor.linesCount - index);
+                (size_t)(editor.linesCount - index) * sizeof(uint32_t));
     }
 
     if (length > 0) {
-        memcpy(editor.lines + index, positions + offset, length);
+        memcpy(editor.lines + index,
+               positions + offset,
+               (size_t)length * sizeof(uint32_t));
     }
 
     editor.linesCount += length;
@@ -856,7 +858,7 @@ void edi_editEvent_paste(void) {
         editor.cursor.editPosition = getPositionIndex_cursor();
 
         // TODO: don't 'sizeof(uint8_t) * out_len', but for now it means I Don't have to resize anything cause guaranteed to always fit even if every byte is (byte)'\n'
-        uint32_t* newLineEndingPositions = malloc(sizeof(uint8_t) * out_len);
+        uint32_t* newLineEndingPositions = malloc(sizeof(uint32_t) * out_len);
         uint32_t newLineEndingPositions_COUNT = 0;
         
         
@@ -871,6 +873,10 @@ void edi_editEvent_paste(void) {
                     if (readIndex + 1 < out_len && ptr[readIndex + 1] == '\n') {
                         readIndex++;
                     }
+                    newLineEndingPositions[newLineEndingPositions_COUNT++] = editor.cursor.editPosition + writeIndex;
+                    aaa[writeIndex++] = '\n';
+                    break;
+                case '\n':
                     newLineEndingPositions[newLineEndingPositions_COUNT++] = editor.cursor.editPosition + writeIndex;
                     aaa[writeIndex++] = '\n';
                     break;
@@ -896,6 +902,11 @@ void edi_editEvent_paste(void) {
                     indexLine_editOccurredOn = i;
                 }
                 else {
+    /*
+    4. Edge case on indexLine_editOccurredOn when pasting at the very end of the file (EOF):
+    Look at the else branch in your editor.lines loop:
+	- Because editor.lines[editor.linesCount - 1] stores the EOF offset, editor.cursor.editPosition <= editor.lines[i] is always true on the first iteration (i = editor.linesCount - 1), so i == editor.linesCount - 1 in the else branch can never actually be reached (not a crash, just dead logic—indexLine_editOccurredOn = i + 1 handles it cleanly).
+    */
                     indexLine_editOccurredOn = i + 1;
                 }
                 break;
@@ -1721,8 +1732,8 @@ TODO: this isn't working?
 
 Two Details to Watch For
 
-• Check append_cached_token for len == 0: Make sure append_cached_token handles len == 0 cleanly (e.g., malloc(1) or ensuring token->text != NULL and writing token->text[0] = '\0'). If append_cached_token calls malloc(len) directly without + 1, malloc(0) can return NULL on some C runtimes, which would still leave token->text == NULL when you later call memmove or realloc on it.
-• Whitespace-only lines: Notice that lines containing only spaces or tabs (new_lineStart != new_lineEnd) hit the if branch, skip all whitespace in the first while loop, and hit if (innerI >= safeLineEnd) continue;—leaving line->tokensCount == 0 just like an empty line. If your text insertion logic expects every line to have at least 1 token, add the same empty token fallback right after the inner while loops when line->tokensCount == 0:
+- Check append_cached_token for len == 0: Make sure append_cached_token handles len == 0 cleanly (e.g., malloc(1) or ensuring token->text != NULL and writing token->text[0] = '\0'). If append_cached_token calls malloc(len) directly without + 1, malloc(0) can return NULL on some C runtimes, which would still leave token->text == NULL when you later call memmove or realloc on it.
+- Whitespace-only lines: Notice that lines containing only spaces or tabs (new_lineStart != new_lineEnd) hit the if branch, skip all whitespace in the first while loop, and hit if (innerI >= safeLineEnd) continue;—leaving line->tokensCount == 0 just like an empty line. If your text insertion logic expects every line to have at least 1 token, add the same empty token fallback right after the inner while loops when line->tokensCount == 0:
 
             */
             char emptyBuf[1] = { '\0' };
@@ -3148,9 +3159,9 @@ bool copy_utf8_to_clipboard(HWND hwnd, const uint8_t* utf8_text, uint32_t byte_l
     Google AI:
     ==========
     Key Win32 Rules to Watch
-    • Memory Ownership: Once SetClipboardData succeeds, Windows owns hMem—never call GlobalFree(hMem) afterward, or you will cause heap corruption. Only free hMem on error paths before SetClipboardData succeeds.
-    • CF_UNICODETEXT vs. CF_TEXT: Always put CF_UNICODETEXT on the clipboard; Windows automatically synthesizes CF_TEXT for legacy ANSI apps if they request it.
-    • Line Endings (\n -> \r\n): Since your editor buffer normalizes newlines to \n, if you paste into older Windows apps (or want strict \r\n clipboard compatibility), convert \n to \r\n when building the buffer before calling SetClipboardData.
+    - Memory Ownership: Once SetClipboardData succeeds, Windows owns hMem—never call GlobalFree(hMem) afterward, or you will cause heap corruption. Only free hMem on error paths before SetClipboardData succeeds.
+    - CF_UNICODETEXT vs. CF_TEXT: Always put CF_UNICODETEXT on the clipboard; Windows automatically synthesizes CF_TEXT for legacy ANSI apps if they request it.
+    - Line Endings (\n -> \r\n): Since your editor buffer normalizes newlines to \n, if you paste into older Windows apps (or want strict \r\n clipboard compatibility), convert \n to \r\n when building the buffer before calling SetClipboardData.
     */
 
     if (!utf8_text || byte_len == 0) {
@@ -3203,8 +3214,8 @@ LRESULT editorKeyDown_copy(void) {
     Google AI:
     ==========
     2. Two Important Win32 Details
-    • Check ctrl vs. AltGr (Ctrl + Alt): On international keyboards, pressing AltGr sets both VK_CONTROL and VK_MENU (Alt). If you want to avoid triggering Ctrl+C on AltGr+C, check bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0; and require ctrl && !alt.
-    • WM_CHAR Behavior: When Ctrl+C is pressed, TranslateMessage still generates a WM_CHAR message with wParam == 0x03 (ETX / End of Text). Make sure your WindowProc_CHAR ignores control characters (if (wParam < 32) return 0;) so it doesn't insert a garbage glyph into your text buffer.
+    - Check ctrl vs. AltGr (Ctrl + Alt): On international keyboards, pressing AltGr sets both VK_CONTROL and VK_MENU (Alt). If you want to avoid triggering Ctrl+C on AltGr+C, check bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0; and require ctrl && !alt.
+    - WM_CHAR Behavior: When Ctrl+C is pressed, TranslateMessage still generates a WM_CHAR message with wParam == 0x03 (ETX / End of Text). Make sure your WindowProc_CHAR ignores control characters (if (wParam < 32) return 0;) so it doesn't insert a garbage glyph into your text buffer.
     */
     size_t cursorPosition = getPositionIndex_cursor();
 
@@ -3244,9 +3255,9 @@ LRESULT editorKeyDown_copy(void) {
 bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len) {
     /*    
     Key Win32 Rules to Watch
-    • Clipboard Ownership: Never call GlobalFree(hData) on the handle returned by GetClipboardData—Windows owns that handle, and freeing it will crash your app. Only call GlobalUnlock(hData) and CloseClipboard().
-    • Line Ending Normalization (\r\n -> \n): Windows clipboard text almost always uses \r\n. Since your editor normalizes line endings to \n, strip \r bytes in-place right after receiving buf (before inserting into your text buffer) so you don't end up with stray \r characters.
-    • WM_CHAR on Ctrl+V: Just like Ctrl+C (0x03), pressing Ctrl+V sends wParam == 0x16 (SYN) to WM_CHAR, so make sure your WindowProc_CHAR filters out wParam < 32.
+    - Clipboard Ownership: Never call GlobalFree(hData) on the handle returned by GetClipboardData—Windows owns that handle, and freeing it will crash your app. Only call GlobalUnlock(hData) and CloseClipboard().
+    - Line Ending Normalization (\r\n -> \n): Windows clipboard text almost always uses \r\n. Since your editor normalizes line endings to \n, strip \r bytes in-place right after receiving buf (before inserting into your text buffer) so you don't end up with stray \r characters.
+    - WM_CHAR on Ctrl+V: Just like Ctrl+C (0x03), pressing Ctrl+V sends wParam == 0x16 (SYN) to WM_CHAR, so make sure your WindowProc_CHAR filters out wParam < 32.
     */
 
     if (!out_utf8 || !out_len) {
