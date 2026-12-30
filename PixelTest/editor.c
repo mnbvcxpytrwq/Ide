@@ -222,6 +222,8 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
 
 // you gotta keep in mind how bad I'm feeling from starting over. I know I have to so I'm just tanking it but I feel like garbage when writing code and it is gonna probably be that way for a little bit until I get things going again
 // "why is this guy completely incompetent"
+// 0 focus, 0 feeling of motivation.
+// just all grind
 
 void lineEndPositionList_insert(int index, const uint32_t* positions, int offset, int length) {
     // 1. Validate that the source parameters are valid
