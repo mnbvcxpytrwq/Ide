@@ -2704,7 +2704,6 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
                         editor.cursor.columnVisual--;
                     }
                 } while(getCharacterPrevious_KIND(editor.cursor.column, cursorPosition) == goalCharacterKind);
-
                 if (visualCorruption) {
                     LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
                     getIndexFromX_Result result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
@@ -2723,12 +2722,92 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
                 }
             }
         }
-
         editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
         postKeyboardMovementSelectionLogic(shiftKey);
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     return 0; // if (editor.cursor.column <= 0) has an early return.
+}
+
+LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (ctrl) {
+        int total_content_h = editor.linesCount * font_state.line_height;
+        int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
+        int next_scroll_top = min_int(max_scroll_top, editor.scrollTop + font_state.line_height);
+        if (next_scroll_top != editor.scrollTop) {
+            editor.scrollTop = next_scroll_top;
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+            scroll_determine_scrolled_into_view();
+        }
+    }
+    else {
+        if (editor.cursor.hasSelection && !shiftKey) {
+            cursor_CLEAR_Selection();
+        }
+        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
+        if (editor.cursor.line < editor.linesCount - 1) {
+            editor.cursor.line++;
+            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
+            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
+                editor.cursor.column = lastValidColumn;
+                editor.cursor.columnVisual = editor.cursor.column;
+            }
+            else {
+                editor.cursor.column = editor.cursor.columnVisualSTORED;
+                editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
+            }
+            //getLineBoundaryPositions(editor.cursor.line);
+            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
+            if (shiftKey) {
+                // it's cause I wrote it for UP (albeit wrong), and then tested the DOWN which didn't have the code.
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line - 1);
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+            }
+        }
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+    }
+    return 0;
+}
+
+LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
+    FINALIZE_EDIT_IF_PENDING();
+    if (ctrl) {
+        int next_scroll_top = max_int(0, editor.scrollTop - font_state.line_height);
+        if (next_scroll_top != editor.scrollTop) {
+            editor.scrollTop = next_scroll_top;
+            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+            scroll_determine_scrolled_into_view();
+        }
+    }
+    else {
+        if (editor.cursor.hasSelection && !shiftKey) {
+            cursor_CLEAR_Selection();
+        }
+        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
+        if (editor.cursor.line > 0) {
+            editor.cursor.line--;
+            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
+            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
+                editor.cursor.column = lastValidColumn;
+                editor.cursor.columnVisual = editor.cursor.column;
+            }
+            else {
+                editor.cursor.column = editor.cursor.columnVisualSTORED;
+                editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
+            }
+            //getLineBoundaryPositions(editor.cursor.line);
+            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
+            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
+            if (shiftKey) {
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line + 1);
+                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
+            }
+        }
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+    }
+    return 0;
 }
 
 LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
@@ -2807,84 +2886,6 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     return 0; // if (editor.cursor.column >= lastValidColumnIndex) has an early return.
-}
-
-LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
-    FINALIZE_EDIT_IF_PENDING();
-    if (ctrl) {
-        int next_scroll_top = max_int(0, editor.scrollTop - font_state.line_height);
-        if (next_scroll_top != editor.scrollTop) {
-            editor.scrollTop = next_scroll_top;
-            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-            scroll_determine_scrolled_into_view();
-        }
-    }
-    else {
-        // TODO: long term continue reducing the frequency of 'finalizeEdit' for now though you want things to work and not be confusing
-        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
-        if (editor.cursor.line > 0) {
-            editor.cursor.line--;
-            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
-            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
-                editor.cursor.column = lastValidColumn;
-                editor.cursor.columnVisual = editor.cursor.column;
-            }
-            else {
-                editor.cursor.column = editor.cursor.columnVisualSTORED;
-                editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
-            }
-            //getLineBoundaryPositions(editor.cursor.line);
-            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
-            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
-            if (shiftKey) {
-                // why doesn't this work I thought I was being kinda slick with it tbh
-                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line + 1);
-                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
-            }
-        }
-        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-    }
-    return 0;
-}
-
-LRESULT editorKeyDown_VK_DOWN(bool ctrl, bool shiftKey) {
-    FINALIZE_EDIT_IF_PENDING();
-    if (ctrl) {
-        int total_content_h = editor.linesCount * font_state.line_height;
-        int max_scroll_top  = max_int(0, total_content_h - ui.layout.editor.text.h);
-        int next_scroll_top = min_int(max_scroll_top, editor.scrollTop + font_state.line_height);
-        if (next_scroll_top != editor.scrollTop) {
-            editor.scrollTop = next_scroll_top;
-            mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-            scroll_determine_scrolled_into_view();
-        }
-    }
-    else {
-        preKeyboardMovementSelectionLogic(shiftKey); // pre needs to be regardless of line so you can clear a selection on lineIndex 0 by hitting up
-        if (editor.cursor.line < editor.linesCount - 1) {
-            editor.cursor.line++;
-            int lastValidColumn = getLine_lastValidColumn(editor.cursor.line);
-            if (lastValidColumn < editor.cursor.columnVisualSTORED) {
-                editor.cursor.column = lastValidColumn;
-                editor.cursor.columnVisual = editor.cursor.column;
-            }
-            else {
-                editor.cursor.column = editor.cursor.columnVisualSTORED;
-                editor.cursor.columnVisual = editor.cursor.columnVisualSTORED;
-            }
-            //getLineBoundaryPositions(editor.cursor.line);
-            //set_indexColumn_and_visualColumn_relativeTo_storedVisualWidth(ret_getLineBoundaryPositions_start, ret_getLineBoundaryPositions_end);
-            postKeyboardMovementSelectionLogic(shiftKey); // post only runs logic if shiftKey is true
-            if (shiftKey) {
-                // it's cause I wrote it for UP (albeit wrong), and then tested the DOWN which didn't have the code.
-                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line - 1);
-                cursor_FORCE_DECODE_Selection_targetLineIndex(editor.cursor.line);
-            }
-        }
-        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-        //EDI_render_request(18 /*RenderKind.Cursor_n*/);
-    }
-    return 0;
 }
 
 void editorSaveFile(const char *path) {
