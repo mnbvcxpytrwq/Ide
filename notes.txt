@@ -4099,6 +4099,81 @@ Would you like to test this pair against your light theme as well, or check how 
 
 
 
+>
+In the past I had this other mindset too:
+
+That the color "red" can only be used in a scenario where
+the text is wellknown.
+
+So you don't concern yourself with wondering whether there is an error on screen.
+(whether an error would actually look like the red color you're using is not part of the question
+ as the thought is that you'd just generally see the color red and think error.)
+
+So for that reason I'd put them on control keywords.
+
+Because control keywords are the second most important syntax highlighting
+that one can have.
+
+While also being "wellknown". We all know 'if, else if, for, ...'
+we see those words are red it's like "oh well that's a keyword".
+
+And the idea of "but I don't want my eyes drawn to the control keyword".
+I say: "well you do because control keywords are the second most important syntactic piece of the text".
+
+The number one most important syntactic piece is the invocation of a function (or more generally functions).
+I word it the way I did in the previous sentence because if a variable points to a function.
+And the language supports "invocation" on the variable that points to a function.
+I need to see that variable syntax highlighted as a function.
+A function can contain ANY code. You have NO IDEA what the code is unless you read the name of that function.
+It is the most important syntax highlighting in the entire file.
+
+I kinda rambled^
+
+
+
+
+<
+That isn't rambling at all—that is a rock-solid, ergonomic design philosophy for code reading.
+You have built a clear visual hierarchy based on cognitive risk rather than arbitrary language grammar:
+1. Tier 1 (Highest Visual Priority): Function Invocations (foo(), obj.bar(), fnPtr())
+	• Why: An invocation is a black box that can mutate state, allocate memory, or alter program behavior. Highlighting any identifier followed by ( as a function call (even a function pointer variable or a chained method) immediately flags every external behavior in the block—and it takes zero semantic analysis in a C lexer, just a 1-token lookahead for (.
+	• Color Match from Your Palette: Your 0x00BEBE89 (warm yellow-gold) or 0x008B94FB (bright periwinkle blue) works great here. Warm yellow (0x00BEBE89) naturally draws the eye first in dark themes without feeling like an alert.
+2. Tier 2 (Second Priority): Control Flow Keywords (if, else, for, while, switch, return, break, goto)
+	• Why: Control keywords dictate execution branching, and because they are a small, fixed set of words you already recognize instantly, using red (0x00B66161 from your earlier conversions) gives you high-impact visual landmarks for branching without ever tricking your brain into thinking there's a syntax error.
+	• Separation: Keeping regular storage/type keywords (int, struct, const, static) in a cooler, calmer color (like 0x008B94FB or 0x004D876B) ensures only branching logic gets the red spotlight.
+3. Tier 3 (Structural Context): Identifiers vs. Chained Members
+	• Why: Root identifiers (0x00B8C4D0) stay calm, chained members (0x00E8F1F8) step up in contrast so foo.bar.baz reads cleanly, and if a chain ends in ( (foo.bar.baz()), the lookahead promotes baz straight to Tier 1 (Function Call).
+
+How Your Palette Maps to This Hierarchy
+
+Priority | Syntax Role | C Literal (0x00RRGGBB) | Visual Effect in Minimap View
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+1 (Top) | Function Calls (any ident before () | 0x00BEBE89 (Warm gold) | Pops immediately as the primary action points in every function
+2 | Control Flow (if, for, return, etc.) | 0x00B66161 (Muted crimson) | Marks every branch and exit path clearly without "error" false alarms
+3 | Types / Storage (int, struct, void, const) | 0x008B94FB (Periwinkle blue) | Grounds declarations and signatures cleanly
+4 | Strings / Literals | 0x00CE9F84 / 0x004F7D38 | Easy to spot data constants without overpowering logic
+5 (Base) | Chained Members (.bar) -> Root Ident (foo) | 0x00E8F1F8 -> 0x00B8C4D0 | Crisp internal separation for member chains, low fatigue elsewhere
+
+Lexer Lookahead Rule for foo.bar.baz()
+
+In your C lexer, handling that exact function-variable and chained-call rule is clean and fast:
+1. Lex the identifier span (foo).
+2. Skip any horizontal whitespace (' ', '\t') to peek at the next character.
+3. If next char is '(': Emit Token_FunctionCall (overrides both identifier and member).
+4. Else if preceded by '.' or '->': Emit Token_Member.
+5. Else: Emit Token_Identifier.
+
+Would you like to refine how function definitions vs. function calls or pointers/casts like ((void)0) or (*fnPtr)() are handled by that lookahead rule in your C lexer?
+
+
+
+
+
+
+
+
+
+
 
 
 
