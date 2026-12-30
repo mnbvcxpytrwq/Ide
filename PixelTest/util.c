@@ -1,10 +1,5 @@
 #include "util.h"
 
-void edi_throwException(ExceptionKind exceptionKind) {
-    // TODO: ??? somehow this will work one day
-    // TODO: write a TODO() macro
-}
-
 bool ensure_capacity_uint8_t_buffer(size_t index,
                                     size_t count,
                                     const size_t* currentCount,
@@ -16,7 +11,7 @@ bool ensure_capacity_uint8_t_buffer(size_t index,
 
     // Check for addition overflow before calculating requiredCapacity
     if (SIZE_MAX - cur_count < count) {
-        FATAL();
+        // throw FATAL;
         return false;
     }
     const size_t requiredCapacity = max_int(cur_count + count, index);
@@ -55,7 +50,7 @@ bool ensure_capacity_uint8_t_buffer(size_t index,
     uint8_t* bufferNew = (uint8_t*)realloc(*currentBuffer, capacityNew * sizeof(uint8_t));
     if (bufferNew == NULL) {
         // Out of memory: *currentBuffer is still intact and untouched
-        FATAL();
+        // throw FATAL;
         return false;
     }
 

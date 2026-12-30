@@ -132,23 +132,13 @@ typedef enum {
     ExceptionKind_Uncertain,
 } ExceptionKind;
 
-void edi_throwException(ExceptionKind exceptionKind);
-
-// Option 1: Mark it static inline in util.h (Simplest for small helpers)
-// Option 2: Declare in util.h, Define in util.c (Best if the function is large)
-// Google AI: Why Removing the Semicolon Matters...
-// (I'm running on only a few hours of sleep, of which were reduced in quality due to being sick and the medicine cough syrup etc... lol I'm seeing all kinds of wack things that I'm typing it is what it is. i.e.: previous commit didn't even compile. Unless I did that as part of this commit and then fixed it before committing?)
-#define FATAL() edi_throwException(ExceptionKind_Fatal)
-#define TODO() edi_throwException(ExceptionKind_Todo)
-#define UNCERTAIN() edi_throwException(ExceptionKind_Uncertain)
-
 // util.h
 static inline void* list_ensure_capacity(void* items, uint32_t count, uint32_t* capacity, size_t elem_size) {
     if (count == *capacity) {
         uint32_t new_cap = (*capacity == 0) ? 8 : (*capacity * 2);
         void* new_items = realloc(items, elem_size * (size_t)new_cap);
         if (new_items == NULL) {
-            FATAL();
+            // throw FATAL;
         }
         *capacity = new_cap;
         return new_items;

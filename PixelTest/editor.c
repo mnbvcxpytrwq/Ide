@@ -106,12 +106,12 @@ static inline bool edi_ensureCapacity_insert(uint32_t pos, uint32_t len) {
 void textByteList_insertBytes(int index, const uint8_t* bytes, int offset, int length) {
     // 1. Validate that the source parameters are valid
     if (offset < 0 || length < 0 || (length > 0 && bytes == NULL)) {
-        FATAL();
+        // throw FATAL;
     }
 
     // 2. Validate that the target insertion index makes sense
     if (index < 0 || index > editor.textCount) {
-        FATAL();
+        // throw FATAL;
     }
 
     edi_ensureCapacity_text(index, length);
@@ -152,12 +152,12 @@ void textByteList_removeAt(uint32_t index, uint32_t count) {
 void styleBuffer_insertBytes(int index, uint8_t byte, int offset, int length) {
     // 1. Validate that the source parameters are within the actual bounds of incomingBs
     if (offset < 0 || length < 0 || offset + length > 1 /*incomingBs.length*/) {
-        FATAL();
+        // throw FATAL;
     }
 
     // 2. Validate that the target insertion index makes sense
     if (index < 0 || index > editor.styleCount) {
-        FATAL();
+        // throw FATAL;
     }
 
     edi_ensureCapacity_style(index, length);
@@ -229,12 +229,12 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
 void lineEndPositionList_insert(int index, const uint32_t* positions, int offset, int length) {
     // 1. Validate that the source parameters are valid
     if (offset < 0 || length < 0 || (length > 0 && positions == NULL)) {
-        FATAL();
+        // throw FATAL;
     }
 
     // 2. Validate that the target insertion index makes sense
     if (index < 0 || index > editor.linesCount) {
-        FATAL();
+        // throw FATAL;
     }
 
     edi_ensureCapacity_lineEndingPositions(index, length);
@@ -275,21 +275,21 @@ void edi_finalizeEdit_insertLtr(void) {
     textByteList_insertBytes(editor.cursor.editPosition, editor.cursor.insert, /*offset*/ 0, /*length*/ editor.cursor.insertCount);
     styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, editor.cursor.insertCount);
 
-    edi_throwException(ExceptionKind_Todo);
+    // throw TODO;
 }
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scrollLeft > 0) {
         render_force_fullscreen_redraw();
-        TODO();
+        // throw TODO;
         return;
     }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
     if (ringBufferIndex < 0) {
-        TODO(); // The line of text is not vertically within view.
+        // throw TODO; // The line of text is not vertically within view.
     }
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
@@ -332,7 +332,7 @@ void editor_editEvent_insert_rendering(char ch) {
         int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
         char* newText = realloc(token->text, (size_t)newTextCap);
         if (!newText) {
-            FATAL();
+            // throw FATAL;
             return; // Out of memory
         }
         token->text = newText;
@@ -388,22 +388,24 @@ void edi_finalizeEdit_deleteLtr(void) {
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
 
-    edi_throwException(ExceptionKind_Todo);
-    TODO();
+    // throw TODO
 }
 
 void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
-    if (editor.scrollLeft > 0) { TODO(); return; }
+    if (editor.scrollLeft > 0) {
+        // throw TODO;
+        return;
+    }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
     if (ringBufferIndex < 0) {
-        TODO(); // The line of text is not vertically within view.
+        // throw TODO; // The line of text is not vertically within view.
         return;
     }
 
     if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
-        TODO();
+        // throw TODO;
         return;
     }
 
@@ -459,7 +461,7 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_deleteLtr(bool ctrlKey) {
@@ -469,21 +471,21 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
 
     if (editor.cursor.column == lastValidIndexColumn) {
         if (editor.cursor.line < editor.linesCount - 1) {
-            TODO();
+            // throw TODO;
         }
         else {
-            TODO();
+            // throw TODO;
             return;
         }
     }
     else {
         if (ctrlKey) {
-            TODO();
+            // throw TODO;
         }
         else {
             editor.cursor.editLength++;
             editor.cursor.editEventCountOccurred++;
-            TODO();
+            // throw TODO;
         }
     }
 
@@ -512,22 +514,24 @@ void edi_finalizeEdit_backspaceLtr(void) {
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
 
-    edi_throwException(ExceptionKind_Todo);
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
-    if (editor.scrollLeft > 0) { TODO(); return; }
+    if (editor.scrollLeft > 0) {
+        // throw TODO;
+        return;
+    }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
     if (ringBufferIndex < 0) {
-        TODO(); // The line of text is not vertically within view.
+        // throw TODO; // The line of text is not vertically within view.
         return;
     }
 
     if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
-        TODO();
+        // throw TODO;
         return;
     }
 
@@ -583,7 +587,7 @@ void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_backspaceRtl(bool ctrl) {
@@ -591,16 +595,16 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
     if (editor.cursor.column == 0) {
         if (editor.cursor.line > 0) {
-            TODO();
+            // throw TODO;
         }
         else {
-            TODO();
+            // throw TODO;
             return;
         }
     }
     else {
         if (ctrl) {
-            TODO();
+            // throw TODO;
         }
         else {
             editor.cursor.editPosition -= 1;
@@ -611,7 +615,7 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
             editor.cursor.columnVisual--;
             editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             editor.cursor.editEventCountOccurred++;
-            TODO();
+            // throw TODO;
         }
     }
 
@@ -620,17 +624,17 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
 // removeTextNoBatching
 void edi_finalizeEdit_removeTextNoBatching(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_removeTextNoBatching_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_removeTextNoBatching(void) {
     TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching);
     
-    TODO();
+    // throw TODO;
 
     editor_editEvent_removeTextNoBatching_rendering();
 }
@@ -668,16 +672,18 @@ void edi_finalizeEdit_tab(void) {
     styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, bytesLength);
 
     free(bytes);
-    edi_throwException(ExceptionKind_Todo);
+    // throw TODO;
 }
 
 void editor_editEvent_tab_rendering() {
-    if (editor.scrollLeft > 0) { TODO(); }
+    if (editor.scrollLeft > 0) {
+        // throw TODO;
+    }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
     if (ringBufferIndex < 0) {
-        TODO(); // The line of text is not vertically within view.
+        // throw TODO; // The line of text is not vertically within view.
     }
 
     CachedLine* line = &editor.visibleLines[ringBufferIndex];
@@ -716,7 +722,7 @@ void editor_editEvent_tab_rendering() {
         int newTextCap = requiredBytes < 32 ? 32 : (requiredBytes + 32 /*holding down an insert gets 32 padding so you don't realloc over and over vs when scrolling where you'd want it to be as small as possible I imagine*/);
         char* newText = realloc(token->text, (size_t)newTextCap);
         if (!newText) {
-            FATAL();
+            // throw FATAL;
             return; // Out of memory
         }
         token->text = newText;
@@ -739,7 +745,7 @@ void editor_editEvent_tab_rendering() {
     token->textLength += 4;
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_tab(bool ctrl) {
@@ -793,69 +799,69 @@ void edi_editEvent_tab(bool ctrl) {
     editor.cursor.column += editor.tabBehavior_perTabEventOccurredByteLength;
 
     editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-    TODO();
+    // throw TODO;
 
     editor_editEvent_tab_rendering();
 }
 
 // indentMore
 void edi_finalizeEdit_indentMore(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_indentMore_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_indentMore(void) {
     TRY_BATCH_CONTINUE_WITH(EditKind_IndentMore);
     
-    TODO();
+    // throw TODO;
 
     editor_editEvent_indentMore_rendering();
 }
 
 // indentLess
 void edi_finalizeEdit_indentLess(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_indentLess_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_indentLess(void) {
     TRY_BATCH_CONTINUE_WITH(EditKind_IndentLess);
     
-    TODO();
+    // throw TODO;
 
     editor_editEvent_indentLess_rendering();
 }
 
 // enter
 void edi_finalizeEdit_enter(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_enter_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_enter(bool ctrl) {
     TRY_BATCH_CONTINUE_WITH(EditKind_Enter);
     
-    TODO();
+    // throw TODO;
 
     editor_editEvent_enter_rendering();
 }
 
 // paste
 void edi_finalizeEdit_paste(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_paste_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_paste(void) {
@@ -938,8 +944,6 @@ void edi_editEvent_paste(void) {
         free(ptr);
 
         render_force_fullscreen_redraw();
-
-        //edi_throwException(ExceptionKind_Todo);
     }
 
     //editor_editEvent_paste_rendering();
@@ -947,17 +951,17 @@ void edi_editEvent_paste(void) {
 
 // duplicate
 void edi_finalizeEdit_duplicate(void) {
-    TODO();
+    // throw TODO;
 }
 
 void editor_editEvent_duplicate_rendering() {
-    TODO();
+    // throw TODO;
 }
 
 void edi_editEvent_duplicate(void) {
     TRY_BATCH_CONTINUE_WITH(EditKind_Duplicate);
     
-    TODO();
+    // throw TODO;
 
     editor_editEvent_duplicate_rendering();
 }
@@ -3017,7 +3021,7 @@ void editorSaveFile(const char *path) {
     FINALIZE_EDIT_IF_PENDING();
 
     if (!path || path[0] == '\0' || !editor.text) {
-        FATAL();
+        // throw FATAL;
         return;
         //return false;
     }
@@ -3025,14 +3029,14 @@ void editorSaveFile(const char *path) {
     // Convert UTF-8 path to UTF-16 for CreateFileW
     int wide_len = MultiByteToWideChar(CP_UTF8, 0, path, -1, NULL, 0);
     if (wide_len <= 0) {
-        FATAL();
+        // throw FATAL;
         return;
         //return false;
     }
 
     WCHAR *wide_path = (WCHAR *)malloc((size_t)wide_len * sizeof(WCHAR));
     if (!wide_path) {
-        FATAL();
+        // throw FATAL;
         return;
         //return false;
     }
@@ -3051,7 +3055,7 @@ void editorSaveFile(const char *path) {
     free(wide_path);
 
     if (hFile == INVALID_HANDLE_VALUE) {
-        FATAL();
+        // throw FATAL;
         return;
         //return false;
     }
@@ -3063,7 +3067,7 @@ void editorSaveFile(const char *path) {
         static const uint8_t utf8_bom[3] = { 0xEF, 0xBB, 0xBF };
         if (!WriteFile(hFile, utf8_bom, sizeof(utf8_bom), &bytesWritten, NULL)) {
             CloseHandle(hFile);
-            FATAL();
+            // throw FATAL;
             return;
             //return false;
         }
@@ -3074,7 +3078,7 @@ void editorSaveFile(const char *path) {
         if (editor.textCount > 0) {
             if (!WriteFile(hFile, editor.text, (DWORD)editor.textCount, &bytesWritten, NULL)) {
                 CloseHandle(hFile);
-                FATAL();
+                // throw FATAL;
                 return;
                 //return false;
             }
@@ -3092,7 +3096,7 @@ void editorSaveFile(const char *path) {
             if (write_idx >= sizeof(write_buffer) - 2) {
                 if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
                     CloseHandle(hFile);
-                    FATAL();
+                    // throw FATAL;
                     return;
                     //return false;
                 }
@@ -3122,7 +3126,7 @@ void editorSaveFile(const char *path) {
         if (write_idx > 0) {
             if (!WriteFile(hFile, write_buffer, (DWORD)write_idx, &bytesWritten, NULL)) {
                 CloseHandle(hFile);
-                FATAL();
+                // throw FATAL;
                 return;
                 //return false;
             }
