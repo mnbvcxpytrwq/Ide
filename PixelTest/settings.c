@@ -83,7 +83,7 @@ uint32_t EDI_tokenColors_dark[9] = {
     0x00C56161, // Token 4: keywordControl (muted coral red)
     0x00CE9F84, // Token 5: identifier     (warm peach/tan)
     0x004D8782, // Token 6: type           (muted teal)
-    0x00CE9F84, // Token 7: member         (warm peach/tan - matches identifier)
+    0x00E0B89E, // Token 7: member         (warm peach/tan - matches identifier)
     0x00AE77AC, // Token 8: function       (muted orchid/lavender)
 };
 
