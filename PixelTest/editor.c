@@ -2307,6 +2307,7 @@ void editorMouseMove_activeId_detailRankOne(uint32_t indexLine, uint32_t indexCo
     editor.cursor.column = indexColumn;
     editor.cursor.columnVisual = indexColumnVisual;
     editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+    editor.cursor.hasSelection = true;
     
     cursor_FORCE_DECODE_Selection();
     mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
