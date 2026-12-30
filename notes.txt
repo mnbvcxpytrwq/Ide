@@ -3853,3 +3853,68 @@ I can help configure it so double-frees print exact line numbers directly in you
 
 
 
+
+>
+When I inspect a list struct in vscode debugger I tend to get the first entry and then nothing else.
+
+I suspect there's a correct way to get all the entries?
+
+
+
+
+<
+Yes—C pointers don't store array length, so the debugger treats a pointer like list->items as a single item unless you cast it or use the @ length operator in the Watch panel.
+
+In C, a dynamic array inside a list struct is just a raw memory address (T* data). Because debuggers don't know if that pointer points to 1 element or 10,000 elements,
+VS Code defaults to displaying only index [0].
+
+1. The @ Syntax in VS Code's Watch Panel (Fastest)
+
+In the Watch panel (Ctrl+Shift+D), add an expression using the @ operator (supported by both GDB and MSVC/cppvsdbg) to tell the debugger how many contiguous items to expand:
+```c
+// Syntax: *pointer @ count
+*myList.items @ myList.count
+
+// Or if myList is a pointer:
+*myList->items @ myList->count
+```
+
+(Note: Depending on your GDB version, myList.items[0]@myList.count also works if *myList.items @ count only expands one level).
+
+2. Cast to a Fixed-Size Array in Watch
+
+If @ ever acts finicky with nested structs in your version of GDB, cast the pointer to a pointer-to-array of a hardcoded size (e.g., 20 elements):
+```c
+(SyntaxNode(*)[20])myList.items
+```
+
+Expanding that in the Watch window will show [0] through [19] cleanly.
+
+3. Automate It Permanently with .natvis (Optional)
+If you want your list structs to automatically expand all their elements every time you hover over them in VS Code—without typing Watch expressions—you can create a .natvis (Native Visualizer)
+XML file in your project and point "visualizerFile" to it in launch.json.
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<AutoVisualizer xmlns="http://microsoft.com">
+  <Type Name="SyntaxNodeList">
+    <DisplayString>{{ count={count}, capacity={capacity} }}</DisplayString>
+    <Expand>
+      <ArrayItems>
+        <Size>count</Size>
+        <ValuePointer>items</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+</AutoVisualizer>
+```
+
+(In launch.json, add "visualizerFile": "${workspaceFolder}/debug.natvis" inside your configuration object. Note that VS Code's cpptools GDB adapter supports basic <ArrayItems> natvis rules).
+
+If you'd like to set up automatic expansion or have a specific list layout (e.g., an array of pointers Node** vs. contiguous structs Node*), share:
+• Your list struct definition (field names for the array pointer and count)
+• Your launch.json debugger type (cppdbg with GDB vs. cppvsdbg)
+
+I can give you the exact Watch expression or .natvis snippet tailored to your struct.
+
+
