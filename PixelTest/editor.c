@@ -3014,7 +3014,7 @@ void editor_goto_definition() {
     cursor_CLEAR_Selection();
     editorLButtonDown_detailRankTwo(false /*shiftKey*/, editor.cursor.line, editor.cursor.column, editor.cursor.columnVisual);
 
-    size_t cursorPosition = getPositionIndex_cursor();
+    size_t cursorPosition = getPositionIndex_cursor(); // cursorPosition is known to be large due to clear selection + LButtonDown_detailRankTwo
 
     if (cursorPosition - editor.cursor.anchorPosition <= 0) {
         return;
@@ -3042,6 +3042,104 @@ void editor_goto_definition() {
     //printf("editor_goto_definition\n");
 }
 
+// Copies `byte_len` bytes of UTF-8 text from `utf8_text` to the Windows clipboard.
+bool copy_utf8_to_clipboard(HWND hwnd, const uint8_t* utf8_text, uint32_t byte_len) {
+
+    /*
+    Google AI:
+    ==========
+    Key Win32 Rules to Watch
+    • Memory Ownership: Once SetClipboardData succeeds, Windows owns hMem—never call GlobalFree(hMem) afterward, or you will cause heap corruption. Only free hMem on error paths before SetClipboardData succeeds.
+    • CF_UNICODETEXT vs. CF_TEXT: Always put CF_UNICODETEXT on the clipboard; Windows automatically synthesizes CF_TEXT for legacy ANSI apps if they request it.
+    • Line Endings (\n -> \r\n): Since your editor buffer normalizes newlines to \n, if you paste into older Windows apps (or want strict \r\n clipboard compatibility), convert \n to \r\n when building the buffer before calling SetClipboardData.
+    */
+
+    if (!utf8_text || byte_len == 0) {
+        return false;
+    }
+
+    // 1. Measure required UTF-16 wchar_t count (excluding null terminator)
+    int wide_len = MultiByteToWideChar(CP_UTF8, 0, (const char*)utf8_text, (int)byte_len, NULL, 0);
+    if (wide_len <= 0) {
+        return false;
+    }
+
+    // 2. Allocate moveable global memory (+1 wchar_t for null terminator)
+    SIZE_T alloc_bytes = ((SIZE_T)wide_len + 1) * sizeof(wchar_t);
+    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, alloc_bytes);
+    if (!hMem) {
+        return false;
+    }
+
+    // 3. Lock memory and write UTF-16 string + null terminator
+    wchar_t* dst = (wchar_t*)GlobalLock(hMem);
+    if (!dst) {
+        GlobalFree(hMem);
+        return false;
+    }
+    MultiByteToWideChar(CP_UTF8, 0, (const char*)utf8_text, (int)byte_len, dst, wide_len);
+    dst[wide_len] = L'\0';
+    GlobalUnlock(hMem);
+
+    // 4. Open clipboard, clear old contents, and transfer ownership of hMem
+    if (!OpenClipboard(hwnd)) {
+        GlobalFree(hMem); // Only free if SetClipboardData did not succeed
+        return false;
+    }
+
+    EmptyClipboard();
+    if (!SetClipboardData(CF_UNICODETEXT, hMem)) {
+        CloseClipboard();
+        GlobalFree(hMem);
+        return false;
+    }
+
+    // Do NOT call GlobalFree(hMem) after SetClipboardData succeeds—Windows owns it now.
+    CloseClipboard();
+    return true;
+}
+
+LRESULT editorKeyDown_copy(void) {
+    /*
+    Google AI:
+    ==========
+    2. Two Important Win32 Details
+    • Check ctrl vs. AltGr (Ctrl + Alt): On international keyboards, pressing AltGr sets both VK_CONTROL and VK_MENU (Alt). If you want to avoid triggering Ctrl+C on AltGr+C, check bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0; and require ctrl && !alt.
+    • WM_CHAR Behavior: When Ctrl+C is pressed, TranslateMessage still generates a WM_CHAR message with wParam == 0x03 (ETX / End of Text). Make sure your WindowProc_CHAR ignores control characters (if (wParam < 32) return 0;) so it doesn't insert a garbage glyph into your text buffer.
+    */
+    size_t cursorPosition = getPositionIndex_cursor();
+
+    uint32_t smallSelectionPosition;
+    uint32_t smallSelectionLine;
+    uint32_t smallSelectionColumn;
+    uint32_t smallSelectionColumnVisual;
+    // ---------------------------------
+    uint32_t largeSelectionPosition;
+    uint32_t largeSelectionLine;
+    uint32_t largeSelectionColumn;
+    uint32_t largeSelectionColumnVisual;
+    //
+    bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+        &smallSelectionPosition,
+        &smallSelectionLine,
+        &smallSelectionColumn,
+        &smallSelectionColumnVisual,
+        // -------------------------
+        &largeSelectionPosition,
+        &largeSelectionLine,
+        &largeSelectionColumn,
+        &largeSelectionColumnVisual);
+
+    uint32_t byteLen = largeSelectionPosition - smallSelectionPosition;
+
+    if (byteLen <= 0) {
+        return 0;
+    }
+
+    copy_utf8_to_clipboard(ui.hwnd, editor.text + smallSelectionPosition, byteLen);
+    return 0;
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
     switch (wParam) {
         case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
@@ -3049,6 +3147,8 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
                 editorSaveFile(editor.filePath);
             }
             return 0;
+        case 'C':
+            return editorKeyDown_copy();
         case VK_LEFT:
             return editorKeyDown_VK_LEFT(ctrl, shift);
         case VK_RIGHT:
