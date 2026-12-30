@@ -3776,9 +3776,80 @@ I can help pinpoint the memory bug or set up a quick breakpoint workflow.
 
 
 
+>
+The crash was due to a double free.
+The code at the bottom of this prompt free'd if not NULL, but did not continue on to setting it to NULL so the code ran again the next time it was hit:
+
+But, is there a way for me to just be told this plainly? There was no message in the terminal. Nothing at all.
+
+I tried to use vscode debugging but from what I could tell I hit some sort of breakpoint but no line in the code was revealed it just
+kinda was "paused". Maybe I missed it but there wasn't any indication of something going on beyond the code being in a paused state.
+
+I've seen this before and usually it means if I try to F10 that vscode will tell me it wasn't able to F10 (something of that sort).
+I didn't try to F10 in this particular situation just out of habit of it usually failing I can try that but I still wanna just ask this prompt generally.
+
+if (variable_parser_debug_indentation.indentation != NULL) {
+    free(variable_parser_debug_indentation.indentation);
+    variable_parser_debug_indentation.indentation = NULL;
+}
 
 
 
+
+<
+Yes—you can get a plain, exact error message with file and line numbers by compiling with AddressSanitizer (-fsanitize=address) or checking the Call Stack panel when VS Code pauses.
+
+Here is why VS Code paused with no code highlighted, and the two fastest ways to make C tell you what broke.
+
+
+1. Why VS Code Paused with No Line Highlighted
+
+When you double-free memory, the crash doesn't happen in your .c file—it happens deep inside Windows' internal heap manager (ntdll.dll or msvcrt.dll), which has no source code on your machine.
+• Why F10 fails: You are paused inside raw Windows assembly instructions with no debug symbols, so GDB/VS Code refuses to step over.
+• How to find your line in 2 seconds: Look at the Call Stack panel in VS Code's Run & Debug sidebar (Ctrl+Shift+D).
+  The top entries will be grayed-out Windows DLLs (ntdll!RtlReportCriticalFailure, msvcrt!free, etc.).
+  Click the first white/highlighted entry below them—that jumps straight to the exact line in your code that called free().
+
+2. Get Plain-English Crash Reports with AddressSanitizer (ASan)
+
+Compilers have a built-in memory debugger called AddressSanitizer. Instead of silently dying or pausing in assembly, it catches double-frees, use-after-free,
+and buffer overflows the exact microsecond they happen and prints a plain report to stderr with the exact line numbers.
+
+How to turn it on in tasks.json:
+Add -fsanitize=address -g to your compiler flags (and linker flags if separate):
+```json
+"-g",
+"-fsanitize=address"
+```
+
+When a double-free happens, it immediately prints something like:
+```text
+ERROR: AddressSanitizer: attempting double-free on 0x01e200000090
+    #0 in free
+    #1 in parse_line main.c:142
+freed by thread T0 here:
+    #0 in free
+    #1 in parse_line main.c:142
+```
+
+(Note: AddressSanitizer is officially supported on Windows with Clang (clang.exe) and MSVC (cl.exe). Depending on which MinGW GCC build you have installed,
+ -fsanitize=address may or may not be bundled—if MinGW gives an unrecognized option or missing libasan error, see the Dr. Memory alternative below.)
+
+3. Alternative for MinGW GCC: Dr. Memory or -D_DEBUG
+If your MinGW GCC build doesn't support -fsanitize=address:
+• Dr. Memory: A free Windows tool (like Valgrind for Linux) that runs your .exe (drmemory.exe -- appEditor.exe) and prints plain-English reports for double-frees, leaks, and out-of-bounds reads with line numbers (as long as you compile with -g).
+• Safer FREE macro: To permanently eliminate double-frees across your editor codebase without any tools, wrap free in a macro that always nulls the pointer:
+```c
+#define SAFE_FREE(ptr) do { free(ptr); (ptr) = NULL; } while (0)
+```
+
+(In C, free(NULL) is guaranteed by the standard to be a safe no-op, so you don't even need the if (ptr != NULL) check.)
+
+If you'd like to get automatic crash reports set up in your workspace, let me know:
+• Whether your MinGW GCC accepts -fsanitize=address when you add it to tasks.json
+• Your current tasks.json / launch.json setup
+
+I can help configure it so double-frees print exact line numbers directly in your terminal.
 
 
 
