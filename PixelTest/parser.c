@@ -47,7 +47,7 @@ bool show_primary_debug_messages = true;
 bool show_secondary_debug_messages = true;
 
 void parse(void) {
-    parse_DEBUG_MESSAGE();
+    //parse_DEBUG_MESSAGE();
 
     _pos = 0;
 
@@ -143,7 +143,7 @@ void parse(void) {
 }
 
 void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
-    OpenScope_DEBUG_MESSAGE(scopeProviderNode);
+    //OpenScope_DEBUG_MESSAGE(scopeProviderNode);
 
     uint32_t distanceFromPreviousNode = (_pos - tokenLength) - _posOfPreviousNode;
     //SetStart_ofScope(scope, distanceFromPreviousNode);
@@ -161,7 +161,7 @@ void OpenScope(SyntaxNode* scopeProviderNode, int tokenLength) {
 }
 
 void CloseScope() {
-    CloseScope_DEBUG_MESSAGE();
+    //CloseScope_DEBUG_MESSAGE();
 
     if (_undoStack.count == 0) return; // GlobalScope doesn't make a ScopeUndoEntry
 
@@ -204,7 +204,7 @@ void CloseScope() {
 }
 
 void DeclareVariable(int identifierHash, SyntaxNode* node) {
-    DeclareVariable_DEBUG_MESSAGE();
+    //DeclareVariable_DEBUG_MESSAGE();
 
     // 1. Record the current state before we overwrite/shadow anything
     ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
@@ -238,7 +238,7 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
 }
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
-    parseVariableDeclaration_DEBUG_MESSAGE();
+    //parseVariableDeclaration_DEBUG_MESSAGE();
 
     // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
     SyntaxNode* syntaxNode = malloc(sizeof(SyntaxNode));
@@ -254,14 +254,14 @@ void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToke
 }
 
 void parseReference() {
-    parseReference_DEBUG_MESSAGE();
+    //parseReference_DEBUG_MESSAGE();
 
     SyntaxNode* node = EnvVarList_Get(&_environmentVariables, _identifierHash);
     int aaa = 2;
 }
 
 void parseBlockNode(SyntaxToken token) {
-    parseBlockNode_DEBUG_MESSAGE();
+    //parseBlockNode_DEBUG_MESSAGE();
 
     //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
     //_posOfPreviousNode = _pos - openBraceToken.Length;
@@ -273,7 +273,7 @@ void parseBlockNode(SyntaxToken token) {
 }
 
 void parseFunctionDeclaration(SyntaxToken identifierToken) {
-    parseFunctionDeclaration_DEBUG_MESSAGE();
+    //parseFunctionDeclaration_DEBUG_MESSAGE();
 
     memset(&editor.style[identifierToken.positionIndex], TokenColorKind_Function, identifierToken.length);
 

@@ -4357,7 +4357,7 @@ uint32_t EDI_tokenColors_dark[9] = {
     0x00B66161, // Token 4: keywordControl (muted crimson red: Tier 2 branching)
     0x00BEBE89, // Token 5: identifier     (warm gold: baseline variables)
     0x004D876B, // Token 6: type           (teal green)
-    0x00CE9F84, // Token 7: member         (warm peach/tan: distinct hue shift for .bar.baz chains)
+    0x00CE9F84, // Token 7: member         (clean lighter peach variant of the identifier exact hue)
     0x00E8F1F8, // Token 8: function       (crisp ice white: Tier 1 highest contrast for invocations)
 };
 ```
@@ -4379,3 +4379,21 @@ uint32_t EDI_tokenColors_dark[9] = {
 ```
 
 Did you intentionally want function and keywordControl to share 0x00B66161, or would you like to sync your light theme to match whichever dark theme variation you choose?
+
+====
+
+I'm so triggered right now irl.
+
+I can't get the colors to look the way I want ever.
+
+I need to just lock in and write my own text editor.
+
+
+
+
+
+
+
+
+
+
