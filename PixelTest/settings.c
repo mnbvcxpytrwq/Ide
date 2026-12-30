@@ -80,11 +80,11 @@ uint32_t EDI_tokenColors_dark[9] = {
     0x00CE9178, // Token 1: string         (warm terracotta/peach)
     0x006A9955, // Token 2: comment        (muted forest green)
     0x004EC9B0, // Token 3: keyword        (bright seafoam teal)
-    0x00D77373, // Token 4: keywordControl (soft coral red)
+    0x00C586C0, // Token 4: keywordControl (purple)
     0x009CDCFE, // Token 5: identifier     (soft sky blue)
     0x004EC9B0, // Token 6: type           (bright seafoam teal - matches keyword)
     0x004FC1FF, // Token 7: member         (vivid azure blue - higher contrast step-up from identifier)
-    0x00E49DDD, // Token 8: function       (pink)
+    0x00CECE84, // Token 8: function       (yellow)
 };
 
 //// light-light
