@@ -2,6 +2,7 @@
 
 void edi_throwException(ExceptionKind exceptionKind) {
     // TODO: ??? somehow this will work one day
+    // TODO: write a TODO() macro
 }
 
 bool ensure_capacity_uint8_t_buffer(size_t index,
