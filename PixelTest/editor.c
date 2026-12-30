@@ -280,7 +280,11 @@ void edi_finalizeEdit_insertLtr(void) {
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
-    if (editor.scrollLeft > 0) { TODO(); return; }
+    if (editor.scrollLeft > 0) {
+        render_force_fullscreen_redraw();
+        TODO();
+        return;
+    }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
