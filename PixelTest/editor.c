@@ -282,7 +282,7 @@ void edi_finalizeEdit_insertLtr(void) {
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scrollLeft > 0) {
         render_force_fullscreen_redraw();
-        // throw TODO;
+        // TODO: this
         return;
     }
     
@@ -393,7 +393,8 @@ void edi_finalizeEdit_deleteLtr(void) {
 
 void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
     if (editor.scrollLeft > 0) {
-        // throw TODO;
+        render_force_fullscreen_redraw();
+        // TODO: this
         return;
     }
     
@@ -519,7 +520,8 @@ void edi_finalizeEdit_backspaceLtr(void) {
 
 void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
     if (editor.scrollLeft > 0) {
-        // throw TODO;
+        render_force_fullscreen_redraw();
+        // TODO: this
         return;
     }
     
@@ -677,7 +679,9 @@ void edi_finalizeEdit_tab(void) {
 
 void editor_editEvent_tab_rendering() {
     if (editor.scrollLeft > 0) {
-        // throw TODO;
+        render_force_fullscreen_redraw();
+        // TODO: this
+        return;
     }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
