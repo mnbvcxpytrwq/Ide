@@ -824,23 +824,6 @@ void edi_editEvent_paste(void) {
     if (paste_utf8_from_clipboard(ui.hwnd, &ptr, &out_len)) {
 
         editor.cursor.editPosition = getPositionIndex_cursor();
-        
-        // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
-        int indexLine_editOccurredOn = 0;
-        for (int i = editor.linesCount - 1; i >= 0; i--) {
-            if (editor.cursor.editPosition <= editor.lines[i]) {
-                editor.lines[i] += editor.cursor.editLength;
-            }
-            else {
-                if (i == editor.linesCount - 1) {
-                    indexLine_editOccurredOn = i;
-                }
-                else {
-                    indexLine_editOccurredOn = i + 1;
-                }
-                break;
-            }
-        }
 
         uint8_t* aaa = malloc(sizeof(uint8_t) * out_len + 1);
         aaa[out_len] = '\0';
@@ -860,6 +843,29 @@ void edi_editEvent_paste(void) {
             }
         }
         aaa[writeIndex] = '\0';
+
+
+        editor.cursor.editLength = writeIndex;
+
+
+        // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+        int indexLine_editOccurredOn = 0;
+        for (int i = editor.linesCount - 1; i >= 0; i--) {
+            if (editor.cursor.editPosition <= editor.lines[i]) {
+                editor.lines[i] += editor.cursor.editLength;
+            }
+            else {
+                if (i == editor.linesCount - 1) {
+                    indexLine_editOccurredOn = i;
+                }
+                else {
+                    indexLine_editOccurredOn = i + 1;
+                }
+                break;
+            }
+        }
+
+
         textByteList_insertBytes(editor.cursor.editPosition, aaa, /*offset*/ 0, /*length*/ writeIndex);
         styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, writeIndex);
         
