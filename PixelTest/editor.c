@@ -3140,6 +3140,10 @@ LRESULT editorKeyDown_copy(void) {
     return 0;
 }
 
+LRESULT editorKeyDown_paste(void) {
+    return 0;
+}
+
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
     switch (wParam) {
         case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
@@ -3148,7 +3152,19 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
             }
             return 0;
         case 'C':
-            return editorKeyDown_copy();
+            if (ctrl) {
+                return editorKeyDown_copy();
+            }
+            else {
+                break;
+            }
+        case 'V':
+            if (ctrl) {
+                return editorKeyDown_paste();
+            }
+            else {
+                break;
+            }
         case VK_LEFT:
             return editorKeyDown_VK_LEFT(ctrl, shift);
         case VK_RIGHT:
