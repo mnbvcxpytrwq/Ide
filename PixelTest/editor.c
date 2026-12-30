@@ -1,6 +1,7 @@
 #include <windows.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <stdlib.h>
 #include <string.h> // Required for memcmp
 #include <assert.h>
 #include <math.h>
@@ -3140,7 +3141,75 @@ LRESULT editorKeyDown_copy(void) {
     return 0;
 }
 
+// Reads clipboard text as a newly allocated UTF-8 buffer (caller must free `*out_utf8`).
+// Sets `*out_len` to the byte length (excluding the null terminator).
+bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len) {
+    /*    
+    Key Win32 Rules to Watch
+    • Clipboard Ownership: Never call GlobalFree(hData) on the handle returned by GetClipboardData—Windows owns that handle, and freeing it will crash your app. Only call GlobalUnlock(hData) and CloseClipboard().
+    • Line Ending Normalization (\r\n -> \n): Windows clipboard text almost always uses \r\n. Since your editor normalizes line endings to \n, strip \r bytes in-place right after receiving buf (before inserting into your text buffer) so you don't end up with stray \r characters.
+    • WM_CHAR on Ctrl+V: Just like Ctrl+C (0x03), pressing Ctrl+V sends wParam == 0x16 (SYN) to WM_CHAR, so make sure your WindowProc_CHAR filters out wParam < 32.
+    */
+
+    if (!out_utf8 || !out_len) {
+        return false;
+    }
+    *out_utf8 = NULL;
+    *out_len = 0;
+
+    if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) {
+        return false;
+    }
+
+    if (!OpenClipboard(hwnd)) {
+        return false;
+    }
+
+    HANDLE hData = GetClipboardData(CF_UNICODETEXT);
+    if (!hData) {
+        CloseClipboard();
+        return false;
+    }
+
+    const wchar_t* wide_text = (const wchar_t*)GlobalLock(hData);
+    if (!wide_text) {
+        CloseClipboard();
+        return false;
+    }
+
+    // 1. Measure required UTF-8 byte count (passing -1 includes the null terminator)
+    int utf8_bytes_with_null = WideCharToMultiByte(CP_UTF8, 0, wide_text, -1, NULL, 0, NULL, NULL);
+    if (utf8_bytes_with_null <= 1) {
+        GlobalUnlock(hData);
+        CloseClipboard();
+        return false;
+    }
+
+    // 2. Allocate buffer and convert while hData is still locked
+    uint8_t* buf = (uint8_t*)malloc((size_t)utf8_bytes_with_null);
+    if (!buf) {
+        GlobalUnlock(hData);
+        CloseClipboard();
+        return false;
+    }
+
+    WideCharToMultiByte(CP_UTF8, 0, wide_text, -1, (char*)buf, utf8_bytes_with_null, NULL, NULL);
+
+    // 3. Unlock and close immediately—do NOT call GlobalFree(hData)
+    GlobalUnlock(hData);
+    CloseClipboard();
+
+    *out_utf8 = buf;
+    *out_len = (uint32_t)(utf8_bytes_with_null - 1);
+    return true;
+}
+
 LRESULT editorKeyDown_paste(void) {
+    uint8_t* ptr;
+    uint32_t out_len;
+    if (paste_utf8_from_clipboard(ui.hwnd, &ptr, &out_len)) {
+        free(ptr);
+    }
     return 0;
 }
 
