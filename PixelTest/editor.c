@@ -280,7 +280,7 @@ void edi_finalizeEdit_insertLtr(void) {
 
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
-    if (editor.scrollLeft > 0) { TODO(); }
+    if (editor.scrollLeft > 0) { TODO(); return; }
     
     int ringBufferIndex = toRingBufferIndex(editor.cursor.editLine);
 
@@ -3463,7 +3463,7 @@ void render_force_fullscreen_redraw(void) {
         return;
     }
 
-    editor.virtualIndexLine = (int32_t)(editor.scrollTop / font_state.line_height); // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
+    editor.virtualIndexLine = (int32_t)(editor.scrollTop / font_state.line_height);
     editor.virtualIndexLine = editor.virtualIndexLine + editor.virtualCount;
     scroll_determine_scrolled_into_view();
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
