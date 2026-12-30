@@ -76,35 +76,48 @@
 Settings settings = {0}; // Zero-initializes all fields and pointers to 0/NULL
 
 uint32_t EDI_tokenColors_dark[9] = {
-    0x00D4D4D4, // Token 0: standardText
-    0x00B66161, // Token 1: string
-    0x00A398A8, // Token 2: comment
-    0x004F7D38, // Token 3: keyword
-    0x00AE77AC, // Token 4: keywordControl
-    0x00CE9F84, // Token 5: identifier
-    0x004D876B, // Token 6: type
-    0x00CE9F84, // Token 7: member
-    0x00BEBE89, // Token 8: function
+    0x008B949E, // Token 0: standardText   (cool slate gray: high contrast vs #1E1E1E, recedes next to code)
+    0x00CE9F84, // Token 1: string         (warm peach/tan: clear data literals without competing with logic)
+    0x006A8A6A, // Token 2: comment        (muted sage green: low visual noise, matches your APP comment feel)
+    0x008B94FB, // Token 3: keyword        (periwinkle blue: non-branching storage/modifiers like const, static)
+    0x00B66161, // Token 4: keywordControl (muted crimson red: Tier 2 branching/flow like if, for, return)
+    0x00B8C4D0, // Token 5: identifier     (soft cool silver: calm baseline for standalone/root variables)
+    0x004D876B, // Token 6: type           (teal green: distinct structural types without stealing focus)
+    0x00E8F1F8, // Token 7: member         (crisp ice white: steps up in contrast for .bar.baz chains)
+    0x00BEBE89, // Token 8: function       (warm gold: Tier 1 highest visual priority for any invocation)
     // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
 };
 
+//// light-light
+//uint32_t EDI_tokenColors_light[9] = {
+//    0x00656D76, // Token 0: standardText   (cool medium slate: legible vs #F6F8FA, recedes next to code)
+//    0x00954E2A, // Token 1: string         (warm russet/terracotta: rich data literals without overpowering logic)
+//    0x004F7D38, // Token 2: comment        (your muted forest green: calm, readable annotations)
+//    0x003B4CCA, // Token 3: keyword        (deep cobalt blue: non-branching storage/modifiers like const, static)
+//    0x00A62929, // Token 4: keywordControl (deep crimson red: Tier 2 branching/flow like if, for, return)
+//    0x00323B46, // Token 5: identifier     (medium-dark slate: calm baseline for standalone/root variables)
+//    0x00246347, // Token 6: type           (deep teal green: distinct structural types without stealing focus)
+//    0x000D1117, // Token 7: member         (deep ink black-blue: steps up in contrast for .bar.baz chains)
+//    0x007A5901, // Token 8: function       (rich ochre-gold: Tier 1 highest visual priority for any invocation)
+//};
+
+// light-gray
 uint32_t EDI_tokenColors_light[9] = {
-    0x00000000, // Token 0: standardText ('black')
-    0x00A31515, // Token 1: string
-    0x00008000, // Token 2: comment
-    0x000000FF, // Token 3: keyword
-    0x00AF00DB, // Token 4: keywordControl
-    0x00001080, // Token 5: identifier
-    0x00267F99, // Token 6: type
-    0x000070C1, // Token 7: member
-    0x00CD8900, // Token 8: function
-    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
+    0x00575E66, // Token 0: standardText   (slightly darker slate to preserve ~5:1 contrast on #E4E7EB)
+    0x008A4420, // Token 1: string         (deepened russet/terracotta)
+    0x0041692D, // Token 2: comment        (slightly darker forest green)
+    0x002F40B8, // Token 3: keyword        (deep cobalt blue)
+    0x00992222, // Token 4: keywordControl (deep crimson red: Tier 2 branching)
+    0x002B333D, // Token 5: identifier     (dark slate: calm root identifier)
+    0x001D543B, // Token 6: type           (deep teal green)
+    0x000A0D12, // Token 7: member         (near-black ink: steps up in contrast for .bar.baz)
+    0x006B4D00, // Token 8: function       (deep ochre-gold: Tier 1 priority)
 };
 
 /// @brief  In C, placing static on a file-scope variable gives it internal linkage—meaning APP_colors_dark is private to settings.c and invisible to every other .c file in your project.
 static const AppColors APP_colors_dark = {
-    .standardText                    = 0x00D4D4D4,
-    .commentText                     = 0x006A9955,
+    .standardText                    = 0x008B949E,
+    .commentText                     = 0x006A8A6A,
     .cursor_hasFocus_backgroundColor = 0x00528BFF,
     .gutterBackgroundColor           = 0x001E2D2D, // rgb(30, 45, 45)
     .gutterForegroundColor           = 0x00858585,
@@ -112,19 +125,32 @@ static const AppColors APP_colors_dark = {
     .selectionColor                  = 0x00264F78
 };
 
+//// light-light
+//static const AppColors APP_colors_light = {
+//    .standardText                    = 0x00656D76,
+//    .commentText                     = 0x004F7D38,
+//    .cursor_hasFocus_backgroundColor = 0x000969DA,
+//    .gutterBackgroundColor           = 0x00EBEEF2, // subtle cool light gray gutter
+//    .gutterForegroundColor           = 0x008C959F,
+//    .editorBackgroundColor           = 0x00F6F8FA, // soft off-white (low eye strain)
+//    .selectionColor                  = 0x00ADD6FF
+//};
+
+// light-gray
 static const AppColors APP_colors_light = {
-    .standardText                    = 0x00000000, // 'black'
-    .commentText                     = 0x00008000,
-    .cursor_hasFocus_backgroundColor = 0x0098D6F1,
-    .gutterBackgroundColor           = 0x00FFF6DC, // rgb(255, 246, 220)
-    .gutterForegroundColor           = 0x00000000, // 'black'
-    .editorBackgroundColor           = 0x00FFFFFF, // 'white'
-    .selectionColor                  = 0x00ADD6FF
+    .standardText                    = 0x00575E66,
+    .commentText                     = 0x0041692D,
+    .cursor_hasFocus_backgroundColor = 0x000969DA,
+    .gutterBackgroundColor           = 0x00D8DCE2, // slightly darker than editor canvas
+    .gutterForegroundColor           = 0x006E7681,
+    .editorBackgroundColor           = 0x00E4E7EB, // soft cool gray (low glare)
+    .selectionColor                  = 0x009ECBFF  // slightly deeper blue so selection stays visible on gray
 };
 
 void SET_app_isDark(void)
 {
     settings.isDark = !settings.isDark;
+    settings.isDark = false;
 
     const uint32_t *tokenSource = settings.isDark ? EDI_tokenColors_dark : EDI_tokenColors_light;
     memcpy(settings.tokenColors, tokenSource, sizeof(settings.tokenColors));

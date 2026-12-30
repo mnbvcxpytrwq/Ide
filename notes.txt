@@ -4146,13 +4146,13 @@ You have built a clear visual hierarchy based on cognitive risk rather than arbi
 
 How Your Palette Maps to This Hierarchy
 
-Priority | Syntax Role | C Literal (0x00RRGGBB) | Visual Effect in Minimap View
------------------------------------------------------------------------------------------------------------------------------------------------------------------
-1 (Top) | Function Calls (any ident before () | 0x00BEBE89 (Warm gold) | Pops immediately as the primary action points in every function
-2 | Control Flow (if, for, return, etc.) | 0x00B66161 (Muted crimson) | Marks every branch and exit path clearly without "error" false alarms
-3 | Types / Storage (int, struct, void, const) | 0x008B94FB (Periwinkle blue) | Grounds declarations and signatures cleanly
-4 | Strings / Literals | 0x00CE9F84 / 0x004F7D38 | Easy to spot data constants without overpowering logic
-5 (Base) | Chained Members (.bar) -> Root Ident (foo) | 0x00E8F1F8 -> 0x00B8C4D0 | Crisp internal separation for member chains, low fatigue elsewhere
+Priority | Syntax Role                                | C Literal (0x00RRGGBB)       | Visual Effect in Minimap View
+------------------------------------------------------------------------------------------------------------------------------------------------------------
+1 (Top)  | Function Calls (any ident before ()        | 0x00BEBE89 (Warm gold)       | Pops immediately as the primary action points in every function
+2        | Control Flow (if, for, return, etc.)       | 0x00B66161 (Muted crimson)   | Marks every branch and exit path clearly without "error" false alarms
+3        | Types / Storage (int, struct, void, const) | 0x008B94FB (Periwinkle blue) | Grounds declarations and signatures cleanly
+4        | Strings / Literals                         | 0x00CE9F84 / 0x004F7D38      | Easy to spot data constants without overpowering logic
+5 (Base) | Chained Members (.bar) -> Root Ident (foo) | 0x00E8F1F8 -> 0x00B8C4D0     | Crisp internal separation for member chains, low fatigue elsewhere
 
 Lexer Lookahead Rule for foo.bar.baz()
 
@@ -4168,10 +4168,152 @@ Would you like to refine how function definitions vs. function calls or pointers
 
 
 
+>
+I have updated EDI_tokenColors_dark[9] and APP_colors_dark using your palette and the exact hierarchy discussed in this thread: functions at Tier 1,
+red control-flow keywords at Tier 2, higher-contrast chained members vs. calmer root identifiers, and receded punctuation (standardText).
+
+```c
+uint32_t EDI_tokenColors_dark[9] = {
+    0x008B949E, // Token 0: standardText   (cool slate gray: high contrast vs #1E1E1E, recedes next to code)
+    0x00CE9F84, // Token 1: string         (warm peach/tan: clear data literals without competing with logic)
+    0x006A8A6A, // Token 2: comment        (muted sage green: low visual noise, matches your APP comment feel)
+    0x008B94FB, // Token 3: keyword        (periwinkle blue: non-branching storage/modifiers like const, static)
+    0x00B66161, // Token 4: keywordControl (muted crimson red: Tier 2 branching/flow like if, for, return)
+    0x00B8C4D0, // Token 5: identifier     (soft cool silver: calm baseline for standalone/root variables)
+    0x004D876B, // Token 6: type           (teal green: distinct structural types without stealing focus)
+    0x00E8F1F8, // Token 7: member         (crisp ice white: steps up in contrast for .bar.baz chains)
+    0x00BEBE89, // Token 8: function       (warm gold: Tier 1 highest visual priority for any invocation)
+    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
+};
+
+static const AppColors APP_colors_dark = {
+    .standardText                    = 0x008B949E,
+    .commentText                     = 0x006A8A6A,
+    .cursor_hasFocus_backgroundColor = 0x00528BFF,
+    .gutterBackgroundColor           = 0x001E2D2D, // rgb(30, 45, 45)
+    .gutterForegroundColor           = 0x00858585,
+    .editorBackgroundColor           = 0x001E1E1E, // rgb(30, 30, 30)
+    .selectionColor                  = 0x00264F78
+};
+```
+
+Key Mapping Decisions
+
+Token Index & Name   | Color (0x00RRGGBB)            | Why It Fits Your Design
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+8: function          | 0x00BEBE89 (Warm gold)        | Highest luminance + warm hue; pops first in both full view and zoomed-out minimap squares.
+4: keywordControl    | 0x00B66161 (Muted crimson)    | Uses your red exclusively on well-known branching words (if, else, for, while, return) for Tier 2 landmarks.
+7: member            | 0x00E8F1F8 (Crisp ice white)  | Brighter and cooler than identifier (0x00B8C4D0) and standardText (0x008B949E), making foo.bar.baz snap apart without bright dots.
+5: identifier        | 0x00B8C4D0 (Soft silver-gray) | High contrast against 0x001E1E1E (~9.5:1), but restrained enough that chained members and function calls dominate.
+0: standardText      | 0x008B949E (Cool slate gray)  | Keeps punctuation (;, {, }, ., ->) legible (~5.6:1 on 0x001E1E1E) while letting identifier and member stand out cleanly beside it.
+1: string            | 0x00CE9F84 (Warm tan)         | Moved from identifier to string so strings stay warm and distinct without turning every variable orange-tan.
+3: keyword & 6: type | 0x008B94FB & 0x004D876B       | Cool blue/teal tones keep declarations and types organized in the background of your control flow and function calls.
+
+Would you like to generate the matching EDI_tokenColors_light[9] and APP_colors_light tables using the same visual hierarchy, or tweak any specific token contrast against 0x001E1E1E?
 
 
 
 
+>
+please generate the light theme too
+
+
+
+
+<
+I have generated EDI_tokenColors_light and APP_colors_light to mirror your exact visual hierarchy on a light background (0x00F6F8FA), inverting the luminance steps so function calls pop first, red control-flow keywords stand out second, and chained members step up in contrast (darker/richer) over standalone identifiers.
+
+```c
+uint32_t EDI_tokenColors_light[9] = {
+    0x00656D76, // Token 0: standardText   (cool medium slate: legible vs #F6F8FA, recedes next to code)
+    0x00954E2A, // Token 1: string         (warm russet/terracotta: rich data literals without overpowering logic)
+    0x004F7D38, // Token 2: comment        (your muted forest green: calm, readable annotations)
+    0x003B4CCA, // Token 3: keyword        (deep cobalt blue: non-branching storage/modifiers like const, static)
+    0x00A62929, // Token 4: keywordControl (deep crimson red: Tier 2 branching/flow like if, for, return)
+    0x00323B46, // Token 5: identifier     (medium-dark slate: calm baseline for standalone/root variables)
+    0x00246347, // Token 6: type           (deep teal green: distinct structural types without stealing focus)
+    0x000D1117, // Token 7: member         (deep ink black-blue: steps up in contrast for .bar.baz chains)
+    0x007A5901, // Token 8: function       (rich ochre-gold: Tier 1 highest visual priority for any invocation)
+};
+
+static const AppColors APP_colors_light = {
+    .standardText                    = 0x00656D76,
+    .commentText                     = 0x004F7D38,
+    .cursor_hasFocus_backgroundColor = 0x000969DA,
+    .gutterBackgroundColor           = 0x00EBEEF2, // subtle cool light gray gutter
+    .gutterForegroundColor           = 0x008C959F,
+    .editorBackgroundColor           = 0x00F6F8FA, // soft off-white (low eye strain)
+    .selectionColor                  = 0x00ADD6FF
+};
+```
+
+How the Light Theme Preserves Your Hierarchy
+
+Token Index & Name | Light Theme (0x00RRGGBB) | Why It Works on #F6F8FA
+8: function | 0x007A5901 (Rich ochre-gold) | Deepens your dark theme's #BEBE89 so function calls (foo(), obj.bar()) still hold Tier 1 warmth and weight without washing out on white.
+4: keywordControl | 0x00A62929 (Deep crimson) | Saturated, high-contrast red reserved strictly for branching words (if, else, for, while, return) as Tier 2 landmarks.
+7: member | 0x000D1117 (Deep ink) | On a light background, higher contrast means darker—making .bar.baz visibly darker and crisper than root identifier (0x00323B46) and . (0x00656D76).
+5: identifier | 0x00323B46 (Medium-dark slate) | High contrast against 0x00F6F8FA (~10.5:1) for effortless reading, while leaving headroom for chained members to step up to 0x000D1117 (~17.5:1).
+0: standardText | 0x00656D76 (Cool slate gray) | Mirrors your dark theme's 0x008B949E (~4.9:1 on 0x00F6F8FA), keeping punctuation readable while letting identifiers and members snap apart.
+2: comment | 0x004F7D38 (Your forest green) | Uses the exact #4f7d38 you converted earlier, which hits an ideal ~4.7:1 contrast ratio against #F6F8FA.
+
+Would you like to adjust the editor background brightness (e.g., closer to #EAECEF for an even softer gray light theme) or tune any specific token's contrast?
+
+
+
+
+>
+editor background brightness
+
+When lowering the background brightness of a light theme (0x00F6F8FA -> 0x00E4E7EB or 0x00DCDFE4),
+you cut glare and monitor afterimage without breaking the contrast hierarchy—as long as you darken your lowest-contrast tokens (standardText and comment) slightly so they keep their readability.
+
+1. Soft Cool Gray (0x00E4E7EB) — Recommended Middle Ground
+
+This drops the brightness noticeably below pure white while keeping every token color in your light theme crisp and vibrant.
+
+```c
+uint32_t EDI_tokenColors_light[9] = {
+    0x00575E66, // Token 0: standardText   (slightly darker slate to preserve ~5:1 contrast on #E4E7EB)
+    0x008A4420, // Token 1: string         (deepened russet/terracotta)
+    0x0041692D, // Token 2: comment        (slightly darker forest green)
+    0x002F40B8, // Token 3: keyword        (deep cobalt blue)
+    0x00992222, // Token 4: keywordControl (deep crimson red: Tier 2 branching)
+    0x002B333D, // Token 5: identifier     (dark slate: calm root identifier)
+    0x001D543B, // Token 6: type           (deep teal green)
+    0x000A0D12, // Token 7: member         (near-black ink: steps up in contrast for .bar.baz)
+    0x006B4D00, // Token 8: function       (deep ochre-gold: Tier 1 priority)
+};
+
+static const AppColors APP_colors_light = {
+    .standardText                    = 0x00575E66,
+    .commentText                     = 0x0041692D,
+    .cursor_hasFocus_backgroundColor = 0x000969DA,
+    .gutterBackgroundColor           = 0x00D8DCE2, // slightly darker than editor canvas
+    .gutterForegroundColor           = 0x006E7681,
+    .editorBackgroundColor           = 0x00E4E7EB, // soft cool gray (low glare)
+    .selectionColor                  = 0x009ECBFF  // slightly deeper blue so selection stays visible on gray
+};
+```
+
+2. Deep Paper Gray (0x00D4D4D4) — Maximum Glare Reduction
+
+If you want an aggressively gray light theme (similar to classic #D4D4D4 / Windows neutral gray),
+push member to pure black (0x00000000) and keep saturation slightly higher so colors don't look muddy against the gray canvas:
+
+
+Field / Token           | Soft Gray (0x00E4E7EB) | Deep Paper Gray (0x00D4D4D4)
+-------------------------------------------------------------------------------
+editorBackgroundColor   | 0x00E4E7EB             | 0x00D4D4D4
+gutterBackgroundColor   | 0x00D8DCE2             | 0x00C6C8CC
+selectionColor          | 0x009ECBFF             | 0x008BBDFB
+Token 0: standardText   | 0x00575E66             | 0x004B525A
+Token 5: identifier     | 0x002B333D             | 0x00222830
+Token 7: member         | 0x000A0D12             | 0x00000000
+Token 8: function       | 0x006B4D00             | 0x005C4100
+Token 4: keywordControl | 0x00992222             | 0x008C1919
+
+Would you prefer the Soft Cool Gray (0x00E4E7EB) or Deep Paper Gray (0x00D4D4D4) full C struct block, or a warm-tinted gray (like #E8E4DC) instead of a cool gray?
 
 
 
