@@ -3954,3 +3954,67 @@ I'm not throwing shade just to be clear lol
 65 for 6
 some things to do around the house
 
+====
+
+>
+TODO: The problem is:
+identifiers and plainText(aka: punctuation)
+both need to be high contrast versus
+the background color of the editor.
+
+BUT you also need when identifier/punctuation are
+next to one another
+that they are high contrast versus eachother.
+
+So the answer is to modify a different component
+that creates this illusion of "contrast".
+
+I don't know how colors work.
+But if you know a white that looks good.
+Maybe that among other colors in the dark theme
+is low contrast comparatively to any other color that could work.
+
+But if you take like a dark theme red and a dark theme blue
+they're probably side by side super high contrast.
+
+
+
+
+<
+I would keep identifiers as a bright, crisp white (0x00E6EDF3) and shift punctuation (plainText) to a cooler,
+slightly dimmer slate-blue gray (0x008B949E)—or warm/cool tint them in opposite directions at high brightness—rather than making them red and blue.
+
+Why Red vs. Blue Hurts Readability
+• Chromatic aberration: Your eyes focus red and blue wavelengths at slightly different depths.
+  Putting red identifiers right next to blue punctuation makes the text appear to vibrate or shimmer, causing rapid eye strain.
+• Visual noise: Punctuation (;, {, }, (, ), ., ,) makes up a massive percentage of code. If it's heavily saturated, it competes with keywords, strings, and types instead of framing the structure.
+
+How to Create Contrast Without Changing Brightness
+
+When two colors both need high luminance (brightness) against a dark background (like #1E1E1E / 0x001E1E1E), you separate them using two other color components:
+Saturation and Hue Temperature (warm vs. cool).
+
+Option                                    | Identifier                        | Punctuation (plainText)                     | How the Illusion Works
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+1. Crisp White + Cool Slate (Recommended) | 0x00E6EDF3 (Bright ice white)     | 0x008B949E (Medium-bright cool gray)        | Luminance step + cool tint: Identifiers pop forward as primary text; punctuation recedes slightly while staying completely legible against dark backgrounds.
+2. Warm Cream + Cool Steel                | 0x00F2EFE9 (Warm off-white)       | 0x009DB4C0 (Desaturated cool blue-gray)     | Temperature contrast: Both stay near ~85% brightness, so neither fades into the background, while warm vs. cool hues make adjacent characters (foo(bar);) snap apart cleanly.
+3. Pure White + Muted Lavender-Gray       | 0x00EAEAEA (Neutral bright white) | 0x00A398A8 (Matches your earlier #a398a8) | Hue shift at equal lightness: Your #a398a8 from earlier actually works well here—it has enough lightness to read clearly on dark gray, while its subtle violet tint separates it from pure white identifiers.
+
+
+C Snippet for Your Theme Table
+If you want to test Option 2 (high brightness for both, separated by warm vs. cool tint) alongside your existing palette:
+```c
+0x00F2EFE9, // Token X: identifier (warm off-white)
+0x009DB4C0, // Token Y: plainText / punctuation (cool steel gray)
+```
+
+Would you like to share your editor background hex color so I can check the exact contrast ratios for these pairs, or see how Option 1 vs. Option 2 looks alongside the other colors you converted earlier?
+
+
+
+
+
+
+
+
+
