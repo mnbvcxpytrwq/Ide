@@ -105,7 +105,7 @@ void parse(void) {
             case SyntaxKind_IdentifierToken:
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
                     if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
-                        ConsumePeekToken();
+                        previousToken = ConsumePeekToken();
                         parseFunctionDeclaration(token);
                     }
                     else {

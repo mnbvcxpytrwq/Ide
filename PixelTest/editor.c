@@ -3023,7 +3023,7 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
             edi_editEvent_tab(ctrl);
             return 0;
         case VK_F12:
-            editor_goto_definition();
+            //editor_goto_definition();
             return 0;
     }
 }
