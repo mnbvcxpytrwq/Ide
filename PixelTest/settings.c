@@ -77,14 +77,14 @@ Settings settings = {0}; // Zero-initializes all fields and pointers to 0/NULL
 
 uint32_t EDI_tokenColors_dark[9] = {
     0x00D4D4D4, // Token 0: standardText   (light neutral gray)
-    0x00BEBE89, // Token 1: string         (warm muted gold/olive)
-    0x00A398A8, // Token 2: comment        (muted lavender-gray)
-    0x006A9455, // Token 3: keyword        (medium forest green)
-    0x00C56161, // Token 4: keywordControl (muted coral red)
-    0x00CE9F84, // Token 5: identifier     (warm peach/tan)
-    0x004D8782, // Token 6: type           (muted teal)
-    0x00E0B89E, // Token 7: member         (warm peach/tan - matches identifier)
-    0x00AE77AC, // Token 8: function       (muted orchid/lavender)
+    0x00CE9178, // Token 1: string         (warm terracotta/peach)
+    0x006A9955, // Token 2: comment        (muted forest green)
+    0x004EC9B0, // Token 3: keyword        (bright seafoam teal)
+    0x00D77373, // Token 4: keywordControl (soft coral red)
+    0x009CDCFE, // Token 5: identifier     (soft sky blue)
+    0x004EC9B0, // Token 6: type           (bright seafoam teal - matches keyword)
+    0x004FC1FF, // Token 7: member         (vivid azure blue - higher contrast step-up from identifier)
+    0x00D585CF, // Token 8: function       (bright orchid pink)
 };
 
 //// light-light
