@@ -1,18 +1,90 @@
 #include "settings.h"
 #include "string.h"
 
+/*
+"editor.semanticTokenColorCustomizations": {
+        "[Dark+]": {
+        "rules": {
+            "macro:c": {
+            "foreground": "#4f7d38"
+            }
+        }
+        }
+    },
+    "editor.tokenColorCustomizations": {
+        "[Dark+]": {
+            "comments": "#a398a8",
+            "keywords": "#4f7d38",
+            "numbers": "#9779a5",
+            "strings": "#b66161",
+            "types": "#8b94fb",
+            "variables": "#bebe89",
+            "functions": "#ce9f84",
+            "textMateRules": [
+                {
+                    "scope": "keyword.control",
+                    "settings": {
+                        "foreground": "#ae77ac"
+                    }
+                },
+                {
+                    "scope": "storage.modifier",
+                    "settings": {
+                        "foreground": "#4f7d38"
+                    }
+                },
+                {
+                    "scope": "storage.type",
+                    "settings": {
+                        "foreground": "#4f7d38"
+                    }
+                },
+                {
+                    "scope": "storage.type.built-in.primitive.c",
+                    "settings": {
+                        "foreground": "#4f7d38"
+                    }
+                },
+                {
+                    "scope": "keyword.other.typedef.c",
+                    "settings": {
+                        "foreground": "#4f7d38"
+                    }
+                }
+            ]
+            //"textMateRules": [
+            //    {
+            //        "name": "give functions a slightly more distinct shade of the default",
+            //        "scope": [
+            //            "entity.name.function.js",
+            //            "meta.function-call.js",
+            //            "entity.name.function.js",
+            //            "meta.function-call.js",
+            //            "support.function",
+            //            "entity.name.function.member"
+            //        ],
+            //        "settings": {
+            //            "foreground": "#cece84"
+            //        }
+            //    }
+            //]
+        },
+*/
+
+// TODO: you don't need a member syntax highlighting if the identifier contrast vs the standardText is high enough!
+
 Settings settings = {0}; // Zero-initializes all fields and pointers to 0/NULL
 
 uint32_t EDI_tokenColors_dark[9] = {
     0x00D4D4D4, // Token 0: standardText
-    0x00CE9178, // Token 1: string
-    0x006A9955, // Token 2: comment
-    0x00569CD6, // Token 3: keyword
-    0x00C586C0, // Token 4: keywordControl
-    0x009CDCFE, // Token 5: identifier
-    0x004EC9B0, // Token 6: type
-    0x004FC1FF, // Token 7: member
-    0x00CECE84, // Token 8: function
+    0x00B66161, // Token 1: string
+    0x00A398A8, // Token 2: comment
+    0x004F7D38, // Token 3: keyword
+    0x00AE77AC, // Token 4: keywordControl
+    0x00BEBE89, // Token 5: identifier
+    0x008B94FB, // Token 6: type
+    0x00BEBE89, // Token 7: member
+    0x00CE9F84, // Token 8: function
     // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
 };
 
