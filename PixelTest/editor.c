@@ -22,6 +22,7 @@ void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argu
 void edi_finalizeEdit(void);
 void decode_selection_for_line(int ringBufferIndex, int indexLine);
 bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len);
+void render_force_fullscreen_redraw(void);
 
 /// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
 static inline int toRingBufferIndex(int lineIndex) {
@@ -931,7 +932,10 @@ void edi_editEvent_paste(void) {
         free(aaa);
         free(newLineEndingPositions);
         free(ptr);
-        edi_throwException(ExceptionKind_Todo);
+
+        render_force_fullscreen_redraw();
+
+        //edi_throwException(ExceptionKind_Todo);
     }
 
     //editor_editEvent_paste_rendering();
@@ -3449,6 +3453,20 @@ void editorLayout(void) {
         editor.lastSeenEditorViewW = ui.layout.editor.text.w;
         editor.visible_cols = (ui.layout.editor.text.w / font_state.char_width) + 2;
     }
+}
+
+void render_force_fullscreen_redraw(void) {
+    if (font_state.line_height <= 0) {
+        return; // additionally checks: division by 0 here for line_height
+    }
+    if (editor.scrollTop < 0) {
+        return;
+    }
+
+    editor.virtualIndexLine = (int32_t)(editor.scrollTop / font_state.line_height); // By bit operator or'ing with 0 you "cast" the number to a signed 32-bit integer (Int32).
+    editor.virtualIndexLine = editor.virtualIndexLine + editor.virtualCount;
+    scroll_determine_scrolled_into_view();
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 }
 
 // Yes, you can change char* text; to uint8_t* text;, and it is actually a cleaner fit for raw UTF-8 byte buffers in C because uint8_t is
