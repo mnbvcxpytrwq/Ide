@@ -4388,7 +4388,34 @@ I can't get the colors to look the way I want ever.
 
 I need to just lock in and write my own text editor.
 
-
+nvm this looks good enough, I'm cancelling any further progress on my own editor
+"editor.tokenColorCustomizations": {
+        "[Dark+]": {
+            "functions": "#d585cf",
+            "textMateRules": [
+                {
+                    "scope": "keyword.control",
+                    "settings": {
+                        "foreground": "#d77373"
+                    }
+                },
+                {
+                    "name": "Target member access (.bar, ->baz)",
+                    "scope": [
+                        "variable.other.property",
+                        "variable.other.object.property",
+                        "variable.other.member",
+                        "support.variable.property",
+                        "entity.name.variable.field",
+                        "entity.name.variable.property"
+                    ],
+                    "settings": {
+                        "foreground": "#4FC1FF"
+                    }
+                }
+            ]
+        },
+    },
 
 
 
