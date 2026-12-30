@@ -220,6 +220,9 @@ static inline bool TRY_BATCH_CONTINUE_WITH(EditKind continuationEditKind) {
     }
 }
 
+// you gotta keep in mind how bad I'm feeling from starting over. I know I have to so I'm just tanking it but I feel like garbage when writing code and it is gonna probably be that way for a little bit until I get things going again
+// "why is this guy completely incompetent"
+
 void lineEndPositionList_insert(int index, const uint32_t* positions, int offset, int length) {
     // 1. Validate that the source parameters are valid
     if (offset < 0 || length < 0 || (length > 0 && positions == NULL)) {
