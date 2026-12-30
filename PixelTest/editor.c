@@ -2739,25 +2739,41 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
     }
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
-        if (editor.cursor.column < getLine_lastValidColumn(editor.cursor.line)) {
-            if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
-                editor.cursor.columnVisual += (4 - (editor.cursor.columnVisual % 4));
-            }
-            else {
-                editor.cursor.columnVisual++;
-            }
-            editor.cursor.column++;
-            editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-        }
-        else if (editor.cursor.line < editor.linesCount - 1) {
+        uint32_t lastValidColumnIndex = getLine_lastValidColumn(editor.cursor.line);
+        if (editor.cursor.column >= lastValidColumnIndex) {
             editor.cursor.line++;
             editor.cursor.column = 0;
             editor.cursor.columnVisual = 0;
-            editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
         }
+        else {
+            if (ctrl) {
+                uint32_t cursorPosition = getPositionIndex_cursor();
+                LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+                CharacterKind goalCharacterKind = getCharacterCurrent_KIND(editor.cursor.column, cursorPosition, lineSpan.end);
+                do {
+                    if (editor.text[cursorPosition] == Ascii_Tab) {
+                        editor.cursor.columnVisual += (4 - (editor.cursor.columnVisual % 4));
+                    }
+                    else {
+                        editor.cursor.columnVisual++;
+                    }
+                    editor.cursor.column++;
+                    cursorPosition++;
+                } while (getCharacterCurrent_KIND(editor.cursor.column, cursorPosition, lineSpan.end) == goalCharacterKind);
+            }
+            else {
+                if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
+                    editor.cursor.columnVisual += (4 - (editor.cursor.columnVisual % 4));
+                }
+                else {
+                    editor.cursor.columnVisual++;
+                }
+                editor.cursor.column++;
+            }
+        }
+        editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
         postKeyboardMovementSelectionLogic(shiftKey);
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
     //printf("%d %d\n", editor.cursor.anchorPosition, editor.cursor.selectionEnd);
     return 0;
@@ -2995,8 +3011,7 @@ void editor_goto_definition() {
 }
 
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
-    switch (wParam)
-    {
+    switch (wParam) {
         case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
             if (ctrl) {
                 editorSaveFile(editor.filePath);
