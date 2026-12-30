@@ -4318,5 +4318,64 @@ Would you prefer the Soft Cool Gray (0x00E4E7EB) or Deep Paper Gray (0x00D4D4D4)
 
 
 
+>
+I changed dark theme to this:
+
+uint32_t EDI_tokenColors_dark[9] = {
+    0x008B949E, // Token 0: standardText   (cool slate gray: high contrast vs #1E1E1E, recedes next to code)
+    0x00E8F1F8, // Token 1: string         (warm peach/tan: clear data literals without competing with logic)
+    0x006A8A6A, // Token 2: comment        (muted sage green: low visual noise, matches your APP comment feel)
+    0x008B94FB, // Token 3: keyword        (periwinkle blue: non-branching storage/modifiers like const, static)
+    0x00B66161, // Token 4: keywordControl (muted crimson red: Tier 2 branching/flow like if, for, return)
+    0x00BEBE89, // Token 5: identifier     (soft cool silver: calm baseline for standalone/root variables)
+    0x004D876B, // Token 6: type           (teal green: distinct structural types without stealing focus)
+    0x00CE9F84, // Token 7: member         (crisp ice white: steps up in contrast for .bar.baz chains)
+    0x00B66161, // Token 8: function       (warm gold: Tier 1 highest visual priority for any invocation)
+    // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
+};
+
+You swapped several of the colors around so they no longer match the inline comments, and both keywordControl and function are currently set to 0x00B66161 (crimson red).
 
 
+What Your Current Hex Values Actually Are
+• Token 1 (string): 0x00E8F1F8 is crisp ice white (formerly member), not warm peach/tan.
+• Token 5 (identifier): 0x00BEBE89 is warm gold (formerly function), not cool silver.
+• Token 7 (member): 0x00CE9F84 is warm peach/tan (formerly string), not ice white.
+• Token 4 (keywordControl) & Token 8 (function): Both are set to 0x00B66161 (muted crimson red), meaning branching keywords (if, return) and function calls (foo()) will render in the exact same red color.
+
+Two Ways to Clean This Up
+
+Option A: Keep your new color mapping, fix the comments & separate function from keywordControl
+
+If you liked putting warm gold (0x00BEBE89) on identifier and warm peach/tan (0x00CE9F84) on member, keep those swaps and give function ice white (0x00E8F1F8) (moving string back to 0x00CE9F84 or 0x00AE77AC lavender from your original list) so function calls stay distinct from red control keywords:
+```c
+uint32_t EDI_tokenColors_dark[9] = {
+    0x008B949E, // Token 0: standardText   (cool slate gray)
+    0x00AE77AC, // Token 1: string         (muted lavender: distinct from warm identifiers/members)
+    0x006A8A6A, // Token 2: comment        (muted sage green)
+    0x008B94FB, // Token 3: keyword        (periwinkle blue)
+    0x00B66161, // Token 4: keywordControl (muted crimson red: Tier 2 branching)
+    0x00BEBE89, // Token 5: identifier     (warm gold: baseline variables)
+    0x004D876B, // Token 6: type           (teal green)
+    0x00CE9F84, // Token 7: member         (warm peach/tan: distinct hue shift for .bar.baz chains)
+    0x00E8F1F8, // Token 8: function       (crisp ice white: Tier 1 highest contrast for invocations)
+};
+```
+
+Option B: Keep your exact current hex array, just fix the comments
+If you intentionally wanted keywordControl and function to share 0x00B66161 (red) and string to be ice white (0x00E8F1F8), here is your exact array with accurate comments so you don't get confused later:
+```c
+uint32_t EDI_tokenColors_dark[9] = {
+    0x008B949E, // Token 0: standardText   (cool slate gray)
+    0x00E8F1F8, // Token 1: string         (crisp ice white)
+    0x006A8A6A, // Token 2: comment        (muted sage green)
+    0x008B94FB, // Token 3: keyword        (periwinkle blue)
+    0x00B66161, // Token 4: keywordControl (muted crimson red)
+    0x00BEBE89, // Token 5: identifier     (warm gold)
+    0x004D876B, // Token 6: type           (teal green)
+    0x00CE9F84, // Token 7: member         (warm peach/tan)
+    0x00B66161, // Token 8: function       (muted crimson red - matches keywordControl)
+};
+```
+
+Did you intentionally want function and keywordControl to share 0x00B66161, or would you like to sync your light theme to match whichever dark theme variation you choose?
