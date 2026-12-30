@@ -2677,34 +2677,58 @@ LRESULT editorKeyDown_VK_LEFT(bool ctrl, bool shiftKey) {
     }
     else {
         preKeyboardMovementSelectionLogic(shiftKey);
-
-        if (editor.cursor.column > 0) {
-            bool visualCorruption = false;
-            editor.cursor.column--;
-            if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
-                visualCorruption = true;
+        if (editor.cursor.column <= 0) {
+            if (editor.cursor.line > 0) {
+                editor.cursor.line--;
+                editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
+                editor.cursor.columnVisual = editor.cursor.column;
+                editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
             }
             else {
-                editor.cursor.columnVisual--;
+                editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+                return 0;
             }
-            if (visualCorruption) {
-                LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
-                getIndexFromX_Result result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
-                editor.cursor.columnVisual = result.columnVisual;
+        }
+        else {
+            if (ctrl) {
+                uint32_t cursorPosition = getPositionIndex_cursor();
+                CharacterKind goalCharacterKind = getCharacterPrevious_KIND(editor.cursor.column, cursorPosition);
+                bool visualCorruption = false;
+                do {
+                    editor.cursor.column--;
+                    cursorPosition--;
+                    if (editor.text[cursorPosition] == Ascii_Tab) {
+                        visualCorruption = true;
+                    }
+                    else {
+                        editor.cursor.columnVisual--;
+                    }
+                } while(getCharacterPrevious_KIND(editor.cursor.column, cursorPosition) == goalCharacterKind);
+
+                if (visualCorruption) {
+                    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+                    getIndexFromX_Result result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
+                    editor.cursor.columnVisual = result.columnVisual;
+                }
             }
-            editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
+            else {
+                editor.cursor.column--;
+                if (editor.text[getPositionIndex_cursor()] == Ascii_Tab) {
+                    LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+                    getIndexFromX_Result result = ret_getIndexFromColumn_RESET(editor.cursor.column, lineSpan.start, lineSpan.end);
+                    editor.cursor.columnVisual = result.columnVisual;
+                }
+                else {
+                    editor.cursor.columnVisual--;
+                }
+            }
         }
-        else if (editor.cursor.line) { // lmao??? was this working cause 0 is false and >0 is true I completely forgot to put the >0
-            editor.cursor.line--;
-            editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
-            editor.cursor.columnVisual = editor.cursor.column;
-            editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
-            mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
-        }
+
+        editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
         postKeyboardMovementSelectionLogic(shiftKey);
+        mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    return 0;
+    return 0; // if (editor.cursor.column <= 0) has an early return.
 }
 
 LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
@@ -2742,9 +2766,15 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
         preKeyboardMovementSelectionLogic(shiftKey);
         uint32_t lastValidColumnIndex = getLine_lastValidColumn(editor.cursor.line);
         if (editor.cursor.column >= lastValidColumnIndex) {
-            editor.cursor.line++;
-            editor.cursor.column = 0;
-            editor.cursor.columnVisual = 0;
+            if (editor.cursor.line < editor.linesCount - 1) {
+                editor.cursor.line++;
+                editor.cursor.column = 0;
+                editor.cursor.columnVisual = 0;
+            }
+            else {
+                editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+                return 0;
+            }
         }
         else {
             if (ctrl) {
@@ -2776,8 +2806,7 @@ LRESULT editorKeyDown_VK_RIGHT(bool ctrl, bool shiftKey) {
         postKeyboardMovementSelectionLogic(shiftKey);
         mark_dirty(DirtyKind_Cursor, ui.layout.editor.area);
     }
-    //printf("%d %d\n", editor.cursor.anchorPosition, editor.cursor.selectionEnd);
-    return 0;
+    return 0; // if (editor.cursor.column >= lastValidColumnIndex) has an early return.
 }
 
 LRESULT editorKeyDown_VK_UP(bool ctrl, bool shiftKey) {
