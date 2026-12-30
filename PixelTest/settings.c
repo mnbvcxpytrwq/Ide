@@ -81,10 +81,10 @@ uint32_t EDI_tokenColors_dark[9] = {
     0x00A398A8, // Token 2: comment
     0x004F7D38, // Token 3: keyword
     0x00AE77AC, // Token 4: keywordControl
-    0x00BEBE89, // Token 5: identifier
-    0x008B94FB, // Token 6: type
-    0x00BEBE89, // Token 7: member
-    0x00CE9F84, // Token 8: function
+    0x00CE9F84, // Token 5: identifier
+    0x004D876B, // Token 6: type
+    0x00CE9F84, // Token 7: member
+    0x00BEBE89, // Token 8: function
     // 9 is hardcoded throughout the app to force write if you add another you need to start using 10 instead of 9 or etc...
 };
 
