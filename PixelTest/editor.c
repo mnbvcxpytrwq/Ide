@@ -21,6 +21,7 @@ uint8_t* CHAR_KIND_TABLE;
 void forPurposeOfEditing_decodeLineTokens(int new_lowerBound, int loopLimit_argument, int view_startLineIndex, int scrollLeft, int viewportWidth);
 void edi_finalizeEdit(void);
 void decode_selection_for_line(int ringBufferIndex, int indexLine);
+bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len);
 
 /// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
 static inline int toRingBufferIndex(int lineIndex) {
@@ -816,11 +817,58 @@ void editor_editEvent_paste_rendering() {
 }
 
 void edi_editEvent_paste(void) {
-    TRY_BATCH_CONTINUE_WITH(EditKind_Paste);
-    
-    TODO();
+    FINALIZE_EDIT_IF_PENDING();
 
-    editor_editEvent_paste_rendering();
+    uint8_t* ptr;
+    uint32_t out_len;
+    if (paste_utf8_from_clipboard(ui.hwnd, &ptr, &out_len)) {
+
+        editor.cursor.editPosition = getPositionIndex_cursor();
+        
+        // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+        int indexLine_editOccurredOn = 0;
+        for (int i = editor.linesCount - 1; i >= 0; i--) {
+            if (editor.cursor.editPosition <= editor.lines[i]) {
+                editor.lines[i] += editor.cursor.editLength;
+            }
+            else {
+                if (i == editor.linesCount - 1) {
+                    indexLine_editOccurredOn = i;
+                }
+                else {
+                    indexLine_editOccurredOn = i + 1;
+                }
+                break;
+            }
+        }
+
+        uint8_t* aaa = malloc(sizeof(uint8_t) * out_len + 1);
+        aaa[out_len] = '\0';
+        int writeIndex = 0;
+        for (int readIndex = 0; readIndex < out_len; readIndex++) {
+            uint8_t b = ptr[readIndex];
+            switch (b) {
+                case '\r':
+                    if (readIndex + 1 < out_len && ptr[readIndex + 1] == '\n') {
+                        readIndex++;
+                    }
+                    aaa[writeIndex++] = '\n';
+                    break;
+                default:
+                    aaa[writeIndex++] = b;
+                    break;
+            }
+        }
+        aaa[writeIndex] = '\0';
+        textByteList_insertBytes(editor.cursor.editPosition, aaa, /*offset*/ 0, /*length*/ writeIndex);
+        styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, writeIndex);
+        
+        free(aaa);
+        free(ptr);
+        edi_throwException(ExceptionKind_Todo);
+    }
+
+    //editor_editEvent_paste_rendering();
 }
 
 // duplicate
@@ -3204,15 +3252,6 @@ bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len)
     return true;
 }
 
-LRESULT editorKeyDown_paste(void) {
-    uint8_t* ptr;
-    uint32_t out_len;
-    if (paste_utf8_from_clipboard(ui.hwnd, &ptr, &out_len)) {
-        free(ptr);
-    }
-    return 0;
-}
-
 LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
     switch (wParam) {
         case 'S': //case 's': > do I need case 'S' and case 's'? < No — in WM_KEYDOWN, you only need case 'S': (uppercase 0x53), because virtual-key codes for letters are always uppercase regardless of Shift or Caps Lock...
@@ -3225,14 +3264,15 @@ LRESULT editorKeyDown(WPARAM wParam, bool ctrl, bool shift) {
                 return editorKeyDown_copy();
             }
             else {
-                break;
+                return 0;
             }
         case 'V':
             if (ctrl) {
-                return editorKeyDown_paste();
+                edi_editEvent_paste();
+                return 0;
             }
             else {
-                break;
+                return 0;
             }
         case VK_LEFT:
             return editorKeyDown_VK_LEFT(ctrl, shift);
