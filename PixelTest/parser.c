@@ -105,7 +105,7 @@ void parse(void) {
                 if (previousToken.syntaxKind == SyntaxKind_IdentifierToken || SyntaxKindIsTypeAlias(previousToken.syntaxKind)) {
                     if (PeekToken().syntaxKind == SyntaxKind_OpenParenthesisToken) {
                         ConsumePeekToken();
-                        parseFunctionDeclaration();
+                        parseFunctionDeclaration(token);
                     }
                     else {
                         parseVariableDeclaration(token, previousToken, _identifierHash);
@@ -264,7 +264,9 @@ void parseBlockNode(SyntaxToken token) {
     OpenScope(blockNode, 1);
 }
 
-void parseFunctionDeclaration(void) {
+void parseFunctionDeclaration(SyntaxToken identifierToken) {
+
+    memset(&editor.style[identifierToken.positionIndex], TokenColorKind_Function, identifierToken.length);
 
     // Entered function by peeking a '(' and then consuming that peeked token.
     

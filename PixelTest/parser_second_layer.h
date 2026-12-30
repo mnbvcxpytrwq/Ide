@@ -138,7 +138,7 @@ SyntaxNode* PUBLIC_EnvVarList_Get(int identifierHash);
 void parseReference();
 bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind);
 void parseBlockNode(SyntaxToken token);
-void parseFunctionDeclaration(void);
+void parseFunctionDeclaration(SyntaxToken identifierToken);
 void lex_non_trivia();
 void parse(void);
 void for_loop_over_SyntaxNodeList_to_see_each_item_in_debugger(SyntaxNodeList* list);
