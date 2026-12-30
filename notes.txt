@@ -3735,3 +3735,50 @@ I'm gonna go to sleep for now.
 they asked if I wanted to stay an extra hour cause it was busy, and I said yes.
 
 eating
+
+===
+
+>
+In C, when I printf. I see it in the vscode terminal sometimes.
+
+But if I segfault it isn't guaranteed to have "flushed" the text? Cause I'm trying to debug something where the code crashes and all of a sudden I'm not able to get printf to work.
+
+
+
+
+<
+Yes, stdout is buffered by default, so a segfault kills the process before C can flush the buffer to the terminal.
+
+When your program crashes, any text sitting in stdout's memory buffer vanishes before Windows/VS Code can display it.
+Additionally, in VS Code's integrated terminal (or when running a Win32 GUI app where output is redirected/piped),
+stdout often switches from line-buffered to block-buffered, meaning even a \n won't flush it automatically until 4KB of text accumulates.
+
+
+Quick Fixes for Crash Debugging
+• Use fprintf(stderr, ...) instead of printf: Standard error (stderr) is unbuffered by default in C. Anything sent to stderr is written immediately before the next line of code runs.
+• Force a flush manually: Call fflush(stdout); right after your printf.
+• Disable stdout buffering at startup: Add this at the very top of WinMain or main:
+```c
+setvbuf(stdout, NULL, _IONBF, 0);
+```
+
+Note on Win32 GUI Apps (WinMain / -mwindows)
+
+If you compile with -mwindows (the Windows GUI subsystem), Windows detaches the console entirely, meaning printf won't show up at all unless launched from an existing terminal that inherits
+handles, or unless you call AllocConsole() and freopen("CONOUT$", "w", stdout); at startup. Since you see it sometimes, your handles are attached—buffering is almost certainly the culprit.
+
+If you'd like to track down the crash directly, share:
+• The snippet of code around where it segfaults
+• How you're compiling (e.g., whether -g is enabled for GDB in VS Code)
+
+I can help pinpoint the memory bug or set up a quick breakpoint workflow.
+
+
+
+
+
+
+
+
+
+

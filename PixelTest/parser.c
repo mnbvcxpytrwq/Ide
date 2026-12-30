@@ -41,6 +41,11 @@ SyntaxNode _globalNode;
 // State declaration (embedded by value—no extra pointer indirection needed):
 EnvVarList _environmentVariables = {0};
 
+/// @brief (doesn't matter how, just that the functionality exists for the time being in any way)
+bool show_primary_debug_messages = true;
+/// @brief (doesn't matter how, just that the functionality exists for the time being in any way)
+bool show_secondary_debug_messages = true;
+
 void parse(void) {
     parse_DEBUG_MESSAGE();
 
@@ -199,7 +204,7 @@ void CloseScope() {
 }
 
 void DeclareVariable(int identifierHash, SyntaxNode* node) {
-
+    DeclareVariable_DEBUG_MESSAGE();
 
     // 1. Record the current state before we overwrite/shadow anything
     ScopeUndoEntry entry = (ScopeUndoEntry){ .IdentifierHash = identifierHash };
@@ -233,7 +238,6 @@ void DeclareVariable(int identifierHash, SyntaxNode* node) {
 }
 
 void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToken, int currentTokenHash) {
-
     parseVariableDeclaration_DEBUG_MESSAGE();
 
     // Needs downstream free if clearing '_environmentVariables' or replacing the node in an entry.
@@ -250,11 +254,15 @@ void parseVariableDeclaration(SyntaxToken currentToken, SyntaxToken previousToke
 }
 
 void parseReference() {
+    parseReference_DEBUG_MESSAGE();
+
     SyntaxNode* node = EnvVarList_Get(&_environmentVariables, _identifierHash);
     int aaa = 2;
 }
 
 void parseBlockNode(SyntaxToken token) {
+    parseBlockNode_DEBUG_MESSAGE();
+
     //var blockNode = new BlockNode((_pos - openBraceToken.Length) - _posOfPreviousNode, 0);
     //_posOfPreviousNode = _pos - openBraceToken.Length;
     SyntaxNode* blockNode = malloc(sizeof(SyntaxNode));
@@ -265,6 +273,7 @@ void parseBlockNode(SyntaxToken token) {
 }
 
 void parseFunctionDeclaration(SyntaxToken identifierToken) {
+    parseFunctionDeclaration_DEBUG_MESSAGE();
 
     memset(&editor.style[identifierToken.positionIndex], TokenColorKind_Function, identifierToken.length);
 
@@ -292,9 +301,6 @@ void parseFunctionDeclaration(SyntaxToken identifierToken) {
     functionNode->position = _pos;
     SyntaxNodeList_push(_currentScope, functionNode);
     OpenScope(functionNode, 1);
-    //OpenScope();
-
-    //parseFunctionDeclaration_DEBUG_MESSAGE();
 }
 
 bool SyntaxKindIsTypeAlias(SyntaxKind syntaxKind) {
@@ -1085,6 +1091,11 @@ int parser_calc_DJB2_arbitrary_span(uint8_t* source, uint32_t start, uint32_t en
 }
 
 void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
     printf("\n%s%s(%d){\n", variable_parser_debug_indentation.indentation, debug_syntaxKind_simpleName(scopeProviderNode->syntaxKind), scopeProviderNode);
     variable_parser_debug_indentation.scopeDepth++;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
@@ -1097,6 +1108,11 @@ void OpenScope_DEBUG_MESSAGE(SyntaxNode* scopeProviderNode) {
 }
 
 void CloseScope_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
     variable_parser_debug_indentation.scopeDepth--;
     variable_parser_debug_indentation.lenIndentation = sizeof(uint8_t) * (variable_parser_debug_indentation.scopeDepth * scopeDepth_indentationPerDepth);
     if (variable_parser_debug_indentation.indentation != NULL) {
@@ -1109,14 +1125,56 @@ void CloseScope_DEBUG_MESSAGE(void) {
 }
 
 void parseVariableDeclaration_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+    
     printf("%sparseVariableDeclaration_DEBUG_MESSAGE\n", variable_parser_debug_indentation.indentation);
 }
 
 void parseFunctionDeclaration_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
     printf("%sparseFunctionDeclaration_DEBUG_MESSAGE\n", variable_parser_debug_indentation.indentation);
 }
 
+void DeclareVariable_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
+    printf("DeclareVariable_DEBUG_MESSAGE\n");
+}
+
+void parseReference_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
+    printf("parseReference_DEBUG_MESSAGE\n");
+}
+
+void parseBlockNode_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
+    printf("parseBlockNode_DEBUG_MESSAGE\n");
+}
+
 void parse_DEBUG_MESSAGE(void) {
+
+    if (!show_primary_debug_messages) {
+        return;
+    }
+
     if (variable_parser_debug_indentation.indentation != NULL) {
         free(variable_parser_debug_indentation.indentation);
     }

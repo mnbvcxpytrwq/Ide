@@ -153,7 +153,9 @@ void CloseScope_DEBUG_MESSAGE(void);
 void parseVariableDeclaration_DEBUG_MESSAGE(void);
 void parseFunctionDeclaration_DEBUG_MESSAGE(void);
 void parse_DEBUG_MESSAGE(void);
-
+void DeclareVariable_DEBUG_MESSAGE(void);
+void parseReference_DEBUG_MESSAGE(void);
+void parseBlockNode_DEBUG_MESSAGE(void);
 
 
 
