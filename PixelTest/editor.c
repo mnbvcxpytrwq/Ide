@@ -24,6 +24,16 @@ void decode_selection_for_line(int ringBufferIndex, int indexLine);
 bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len);
 void render_force_fullscreen_redraw(void);
 
+static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition,
+                                          uint32_t* smallSelectionLine,
+                                          uint32_t* smallSelectionColumn,
+                                          uint32_t* smallSelectionColumnVisual,
+                                          // ----------------------------------
+                                          uint32_t* largeSelectionPosition,
+                                          uint32_t* largeSelectionLine,
+                                          uint32_t* largeSelectionColumn,
+                                          uint32_t* largeSelectionColumnVisual);
+
 /// @brief -1 (if lineIndex is NOT in text), otherwise a valid ringBuffer index.
 static inline int toRingBufferIndex(int lineIndex) {
     int virtualIndex = lineIndex - editor.virtualIndexLine;
@@ -520,6 +530,7 @@ void edi_finalizeEdit_backspaceLtr(void) {
 
 void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
     if (editor.scrollLeft > 0) {
+        // TODO: This doesn't make sense to me you'd have to force a finalize in order to fullscreen_redraw to show the correct text?
         render_force_fullscreen_redraw();
         // TODO: this
         return;
@@ -633,12 +644,118 @@ void editor_editEvent_removeTextNoBatching_rendering() {
     // throw TODO;
 }
 
-void edi_editEvent_removeTextNoBatching(void) {
-    TRY_BATCH_CONTINUE_WITH(EditKind_RemoveTextNoBatching);
-    
-    // throw TODO;
+void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
+                                              uint32_t smallSelectionPosition,
+                                              uint32_t smallSelectionLine,
+                                              uint32_t smallSelectionColumn,
+                                              uint32_t smallSelectionColumnVisual,
+                                              // ---------------------------------
+                                              uint32_t largeSelectionPosition,
+                                              uint32_t largeSelectionLine,
+                                              uint32_t largeSelectionColumn,
+                                              uint32_t largeSelectionColumnVisual)  {
+    CachedLine* line = &editor.visibleLines[smallRingBufferIndex];
+    EditLine* editLine = &editor.editLines[smallRingBufferIndex];
+    if (editLine->editId != editor.cursor.editId) {
+        forPurposeOfEditing_decodeLineTokens(smallSelectionLine, smallSelectionLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[smallRingBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.cursor.editId;
+    }
 
-    editor_editEvent_removeTextNoBatching_rendering();
+    int tokenIndex = 0;
+    Token* token = NULL;
+    int goalColumn = smallSelectionColumn;
+    editor.cursor.editEventCountDrawn++;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
+        if (goalColumn < runningColumn + checkToken->textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken->textLength;
+    }
+
+    // If token is null then return or something
+
+    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+        line->tokens[i].columnVisual--;
+    }
+
+    // TODO:...
+    // ...
+    // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+
+    // Shift bytes left by 1 over the deleted character (includes '\0')
+    memmove(token->text + relativeIndex,
+            token->text + relativeIndex + 1,
+            token->textLength - relativeIndex);
+
+    token->textLength--;
+
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
+    // throw TODO;
+}
+
+void edi_editEvent_removeTextNoBatching(void) {
+    FINALIZE_EDIT_IF_PENDING();
+    
+    uint32_t smallSelectionPosition;
+    uint32_t smallSelectionLine;
+    uint32_t smallSelectionColumn;
+    uint32_t smallSelectionColumnVisual;
+    // ---------------------------------
+    uint32_t largeSelectionPosition;
+    uint32_t largeSelectionLine;
+    uint32_t largeSelectionColumn;
+    uint32_t largeSelectionColumnVisual;
+    //
+    bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+        &smallSelectionPosition,
+        &smallSelectionLine,
+        &smallSelectionColumn,
+        &smallSelectionColumnVisual,
+        // -------------------------
+        &largeSelectionPosition,
+        &largeSelectionLine,
+        &largeSelectionColumn,
+        &largeSelectionColumnVisual);
+
+    
+
+    int smallRingBufferIndex = toRingBufferIndex(smallSelectionLine);
+    if (smallRingBufferIndex != -1) {
+        edi_editEvent_removeTextNoBatching_small(smallRingBufferIndex,
+                                                 smallSelectionPosition,
+                                                 smallSelectionLine,
+                                                 smallSelectionColumn,
+                                                 smallSelectionColumnVisual,
+                                                 // ---------------------------------
+                                                 largeSelectionPosition,
+                                                 largeSelectionLine,
+                                                 largeSelectionColumn,
+                                                 largeSelectionColumnVisual);
+    }
+
+    int largeRingBufferIndex = toRingBufferIndex(largeSelectionLine);
+    if (largeRingBufferIndex != -1) {
+
+    }
+
+    // throw TODO;
+    //editor_editEvent_removeTextNoBatching_rendering();
+}
+
+
+
+void bbb() {
+
 }
 
 // tab
@@ -922,11 +1039,11 @@ void edi_editEvent_paste(void) {
                     indexLine_editOccurredOn = i;
                 }
                 else {
-    /*
-    4. Edge case on indexLine_editOccurredOn when pasting at the very end of the file (EOF):
-    Look at the else branch in your editor.lines loop:
-	- Because editor.lines[editor.linesCount - 1] stores the EOF offset, editor.cursor.editPosition <= editor.lines[i] is always true on the first iteration (i = editor.linesCount - 1), so i == editor.linesCount - 1 in the else branch can never actually be reached (not a crash, just dead logic—indexLine_editOccurredOn = i + 1 handles it cleanly).
-    */
+                    /*
+                    4. Edge case on indexLine_editOccurredOn when pasting at the very end of the file (EOF):
+                    Look at the else branch in your editor.lines loop:
+                    - Because editor.lines[editor.linesCount - 1] stores the EOF offset, editor.cursor.editPosition <= editor.lines[i] is always true on the first iteration (i = editor.linesCount - 1), so i == editor.linesCount - 1 in the else branch can never actually be reached (not a crash, just dead logic—indexLine_editOccurredOn = i + 1 handles it cleanly).
+                    */
                     indexLine_editOccurredOn = i + 1;
                 }
                 break;
@@ -938,10 +1055,6 @@ void edi_editEvent_paste(void) {
         styleBuffer_insertBytes(editor.cursor.editPosition, 0, 0, writeIndex);
 
         lineEndPositionList_insert(editor.cursor.line, newLineEndingPositions, 0, newLineEndingPositions_COUNT);
-
-        //for (int i = 0; i < newLineEndingPositions_COUNT; i++) {
-        //    lineEnds
-        //}
         
         free(aaa);
         free(newLineEndingPositions);
