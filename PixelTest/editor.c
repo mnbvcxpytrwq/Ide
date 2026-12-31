@@ -476,6 +476,11 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
 }
 
 void edi_editEvent_deleteLtr(bool ctrlKey) {
+    if (editor.cursor.hasSelection) {
+        edi_editEvent_removeTextNoBatching();
+        return;
+    }
+    
     TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr);
     
     int lastValidIndexColumn = getLine_lastValidColumn(editor.cursor.line);
