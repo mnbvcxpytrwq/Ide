@@ -4679,13 +4679,42 @@ Are you thinking about switching to a desktop, upgrading to something faster, or
 
 
 
+>
+My question is mainly about this:
+
+I wanna get a general idea of hardware costs.
+
+I'm thinking about having a desktop Mac OS that specifically only serves to run a text editor app.
 
 
 
 
+<
+If your only goal is running a text editor on macOS, a used M1 Mac mini ($375 to $500) is the best balance of cost, speed, and longevity, while a brand-new entry-level Mac mini costs $800 to $900.
+
+Because text editing uses almost no heavy graphics power, you do not need to pay for high-end Mac hardware. A Mac mini is Apple's smallest, cheapest desktop computer (it is a tiny aluminum box that plugs into any regular monitor, keyboard, and mouse).
+
+Mac Desktop Cost Breakdown
+
+Option	Typical Price	Specs	Why Choose It
+Used / Refurbished M1 Mac mini (2020)	$375 – $500	Apple M1 chip, 8GB–16GB RAM, 256GB–512GB SSD	Best value. Fast, completely silent, and easily handles text editors, compilers, or Electron apps.
+Refurbished M4 Mac mini (2024)	$600 – $779	Apple M4 chip, 16GB RAM, 256GB SSD	Middle ground. Newer chip with longer macOS update support and 16GB RAM standard.
+Brand-New M6 Mac mini (2026)	$778 – $899	Apple M6 chip, 16GB RAM, 256GB SSD	Longest lifespan. Full 1-year Apple warranty and maximum future macOS updates, though overkill for just text editing.
+Older Intel Mac mini (2018)	$170 – $250	Intel Core i5/i7, 8GB–16GB RAM	Cheapest entry, but no longer receives the newest macOS versions and runs hotter/louder.
+
+(Note: Just like a Windows desktop, a Mac mini does not include a monitor, keyboard, or mouse. You can reuse any existing USB or Bluetooth peripherals, or budget an extra $120–$200 for a basic monitor and keyboard.)
 
 
+Where to Check Current Prices
+• Refurbished & Used Specialists: Sites like OWC (MacSales) and Mac of All Trades let you compare inspected M1, M2, and M4 models with short warranties.
+• Retail & Open-Box: Apple Refurbished and Best Buy Open-Box frequently discount current-generation models by $100–$150.
 
+
+One Quick Tip on RAM
+
+If your text editor is a lightweight native app, 8GB of RAM on a used M1 Mac mini is plenty. However, if you plan to run heavier Electron-based editors, multiple workspaces, or background language servers, spending ~$50–$80 more for a 16GB RAM model will keep things snappy for years.
+
+Are you looking to test/develop a macOS version of a text editor, or do you just want a quiet, distraction-free writing machine? Let me know and I can point you to the exact specs and macOS version support you'll need.
 
 
 
