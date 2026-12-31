@@ -807,26 +807,12 @@ void edi_editEvent_removeTextNoBatching(void) {
         &largeSelectionColumn,
         &largeSelectionColumnVisual);
 
-    int smallRingBufferIndex = toRingBufferIndex(smallSelectionLine);
-    if (smallRingBufferIndex != -1) {
-        uint32_t selectionColumnEnd;
-        if (smallSelectionLine == largeSelectionLine) {
-            selectionColumnEnd = largeSelectionColumn;
-        }
-        else {
-            selectionColumnEnd = getLine_lastValidColumn(smallSelectionLine);
-        }
-        edi_editEvent_removeTextNoBatching_singleLineRange(smallRingBufferIndex, smallSelectionLine, smallSelectionColumn, selectionColumnEnd);
-    }
+    bool isJustTheSmallLineCase = smallSelectionLine == largeSelectionLine;
 
-    int largeRingBufferIndex;
-    if (largeSelectionLine == smallSelectionLine) {
-        largeRingBufferIndex = -1;
-    }
-    else {
-        largeRingBufferIndex = toRingBufferIndex(largeSelectionLine);
-        if (largeRingBufferIndex != -1) {
-            edi_editEvent_removeTextNoBatching_singleLineRange(largeRingBufferIndex, largeSelectionLine, 0, largeSelectionColumn);
+    if (isJustTheSmallLineCase) {
+        int smallRingBufferIndex = toRingBufferIndex(smallSelectionLine);
+        if (smallRingBufferIndex != -1) {
+            edi_editEvent_removeTextNoBatching_singleLineRange(smallRingBufferIndex, smallSelectionLine, smallSelectionColumn, largeSelectionColumn);
         }
     }
 
@@ -842,6 +828,10 @@ void edi_editEvent_removeTextNoBatching(void) {
     editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
 
     cursor_CLEAR_Selection();
+
+    if (!isJustTheSmallLineCase) {
+        render_force_fullscreen_redraw();
+    }
 }
 
 
