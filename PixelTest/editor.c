@@ -360,6 +360,10 @@ void editor_editEvent_insert_rendering(char ch) {
 }
 
 void editor_editEvent_insert(char ch) {
+    if (editor.cursor.hasSelection) {
+        edi_editEvent_removeTextNoBatching();
+    }
+
     TRY_BATCH_CONTINUE_WITH(EditKind_InsertLtr);
 
     edi_ensureCapacity_insert(editor.cursor.insertCount, 2);
@@ -480,7 +484,7 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
         edi_editEvent_removeTextNoBatching();
         return;
     }
-    
+
     TRY_BATCH_CONTINUE_WITH(EditKind_DeleteLtr);
     
     int lastValidIndexColumn = getLine_lastValidColumn(editor.cursor.line);
@@ -844,6 +848,13 @@ void edi_editEvent_removeTextNoBatching(void) {
 
     // throw TODO;
     //editor_editEvent_removeTextNoBatching_rendering();
+
+    editor.cursor.line = smallSelectionLine;
+    editor.cursor.column = smallSelectionColumn;
+    editor.cursor.columnVisual = smallSelectionColumnVisual;
+    editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+
+    cursor_CLEAR_Selection();
 }
 
 
