@@ -653,7 +653,7 @@ void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
                                               uint32_t largeSelectionPosition,
                                               uint32_t largeSelectionLine,
                                               uint32_t largeSelectionColumn,
-                                              uint32_t largeSelectionColumnVisual)  {
+                                              uint32_t largeSelectionColumnVisual)  { // oh it's cause backspace fires backspace even when I have a selection
     CachedLine* line = &editor.visibleLines[smallRingBufferIndex];
     EditLine* editLine = &editor.editLines[smallRingBufferIndex];
     if (editLine->editId != editor.cursor.editId) {

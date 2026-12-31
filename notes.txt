@@ -4754,4 +4754,230 @@ To be fair though whenever you're in a scenario like that you always
 at the minimum check with the customer as to whether it sounds correct.
 (best case you get a manager but it was crazy busy and the customer agreed that 6.99 a lb sounded correct)
 
+====
+
+>
+My code doesn't work I think I messed up the 'memmove'
+
+void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
+                                              uint32_t smallSelectionPosition,
+                                              uint32_t smallSelectionLine,
+                                              uint32_t smallSelectionColumn,
+                                              uint32_t smallSelectionColumnVisual,
+                                              // ---------------------------------
+                                              uint32_t largeSelectionPosition,
+                                              uint32_t largeSelectionLine,
+                                              uint32_t largeSelectionColumn,
+                                              uint32_t largeSelectionColumnVisual)  {
+    CachedLine* line = &editor.visibleLines[smallRingBufferIndex];
+    EditLine* editLine = &editor.editLines[smallRingBufferIndex];
+    if (editLine->editId != editor.cursor.editId) {
+        forPurposeOfEditing_decodeLineTokens(smallSelectionLine, smallSelectionLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[smallRingBufferIndex];
+        editLine->line = line;
+        editLine->editId = editor.cursor.editId;
+    }
+
+    int tokenIndex = 0;
+    Token* token = NULL;
+    int goalColumn = smallSelectionColumn;
+    editor.cursor.editEventCountDrawn++;
+    int runningColumn = 0;
+    int relativeIndex = 0;
+
+    for (int i = 0; i < line->tokensCount; i++) {
+        Token* checkToken = &line->tokens[i];
+        if (goalColumn < runningColumn + checkToken->textLength) {
+            tokenIndex = i;
+            token = checkToken;
+            relativeIndex = goalColumn - runningColumn;
+            break;
+        }
+        runningColumn += checkToken->textLength;
+    }
+
+    // If token is null then return or something
+
+    uint32_t removedCount = 0;
+
+    uint32_t selectionColumnEnd;
+    if (smallSelectionLine == largeSelectionLine) {
+        selectionColumnEnd = largeSelectionColumn;
+    }
+    else {
+        selectionColumnEnd = getLine_lastValidColumn(smallSelectionLine);
+    }
+
+    uint32_t allPendingRemovals = selectionColumnEnd - smallSelectionColumn;
+
+    bool isAtEndOfLine = false;
+
+    while (allPendingRemovals > 0) {
+        if (isAtEndOfLine) {
+            // TODO: this
+            break;
+        }
+
+        int tokenPendingRemovals = (token->textLength - relativeIndex) < allPendingRemovals ? (token->textLength - relativeIndex) : allPendingRemovals;
+
+        for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+            line->tokens[i].columnVisual -= tokenPendingRemovals;
+        }
+
+        // TODO:...
+        // ...
+        // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+
+        // Shift bytes left by 1 over the deleted character (includes '\0')
+        memmove(token->text + relativeIndex,
+                token->text + relativeIndex + tokenPendingRemovals,
+                token->textLength - relativeIndex - (tokenPendingRemovals - 1));
+
+        token->textLength -= tokenPendingRemovals;
+
+        allPendingRemovals -= tokenPendingRemovals;
+
+        if (tokenIndex + 1 >= line->tokensCount) {
+            isAtEndOfLine = true;
+        }
+        else {
+            tokenIndex++;
+            token = &line->tokens[tokenIndex];
+            //int goalColumn = smallSelectionColumn;
+            //editor.cursor.editEventCountDrawn++;
+            //int runningColumn = 0;
+            relativeIndex = 0;
+        }
+    }
+
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
+
+    // throw TODO;
+}
+
+
+
+
+<
+The memmove size calculation itself is actually exact (including the '\0' terminator), provided token->text is always null-terminated.
+
+However, there are three subtle bugs around it that will break your loop or corrupt memory:
+
+1. Missing NULL guard on token
+
+Right after your for loop, you left a comment // If token is null then return or something without returning. If smallSelectionColumn is at the exact end of the line (e.g., pressing Delete at
+EOL to join lines), the loop finishes without matching goalColumn < runningColumn + checkToken->textLength, leaving token == NULL and immediately crashing when dereferencing token->textLength.
+
+2. token->text is not null-terminated (if it's a slice)
+
+Your memmove formula:
+
+```c
+token->textLength - relativeIndex - (tokenPendingRemovals - 1)
+```
+
+simplifies to (token->textLength - (relativeIndex + tokenPendingRemovals)) + 1.
+• If token->text is an owned, null-terminated C string, that + 1 safely copies the '\0'.
+• If token->text is a pointer into a shared line/file buffer (not individually null-terminated), that + 1 reads 1 byte past the token's end and overwrites the first character of the next token.
+  If it's a non-null-terminated slice, remove the - 1:
+```c
+size_t bytesToShift = token->textLength - relativeIndex - tokenPendingRemovals;
+if (bytesToShift > 0) {
+    memmove(token->text + relativeIndex,
+            token->text + relativeIndex + tokenPendingRemovals,
+            bytesToShift);
+}
+```
+
+3. isAtEndOfLine is unreachable inside the while loop
+
+Notice the order at the bottom of your while loop:
+
+```c
+allPendingRemovals -= tokenPendingRemovals;
+
+if (tokenIndex + 1 >= line->tokensCount) {
+    isAtEndOfLine = true;
+}
+```
+
+If allPendingRemovals reaches 0 on the last token, the while (allPendingRemovals > 0) condition exits before if (isAtEndOfLine) ever runs.
+Conversely, if allPendingRemovals is still > 0 after the last token, isAtEndOfLine triggers on the next iteration and hits break; without joining the next line.
+
+Suggested Fix
+
+Handle the token == NULL (EOL) case upfront, guard memmove against zero-length shifts, and handle line-joining explicitly after the token-removal loop finishes:
+```c
+    if (token == NULL) {
+        // Cursor is at the end of the line: handle joining with smallSelectionLine + 1 here
+        mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+        return;
+    }
+
+    // ... [selectionColumnEnd and allPendingRemovals setup] ...
+
+    while (allPendingRemovals > 0) {
+        uint32_t remainingInToken = token->textLength - relativeIndex;
+        uint32_t tokenPendingRemovals = remainingInToken < allPendingRemovals ? remainingInToken : allPendingRemovals;
+
+        for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+            line->tokens[i].columnVisual -= tokenPendingRemovals;
+        }
+
+        // Add + 1 ONLY if token->text is individually '\0'-terminated
+        size_t bytesToMove = (token->textLength - relativeIndex - tokenPendingRemovals) + 1;
+        memmove(token->text + relativeIndex,
+                token->text + relativeIndex + tokenPendingRemovals,
+                bytesToMove);
+
+        token->textLength -= tokenPendingRemovals;
+        allPendingRemovals -= tokenPendingRemovals;
+
+        if (allPendingRemovals > 0) {
+            if (tokenIndex + 1 >= line->tokensCount) {
+                break; // Reached end of tokens on this line
+            }
+            tokenIndex++;
+            token = &line->tokens[tokenIndex];
+            relativeIndex = 0;
+        }
+    }
+
+    if (smallSelectionLine != largeSelectionLine) {
+        // Handle multi-line deletion / joining lines here
+    }
+```
+
+(Note: Also watch out for signed/unsigned comparison warnings on relativeIndex—changing int relativeIndex = 0; to uint32_t keeps all math in tokenPendingRemovals safely unsigned).
+
+If you'd like, let me know:
+• Whether token->text is individually heap-allocated/null-terminated or points into a shared line buffer
+• How Token and CachedLine are defined
+
+I can verify the exact memory layout and help wire up the multi-line join logic.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
