@@ -4523,6 +4523,124 @@ I can help you figure out what they mean or check if your computer meets the req
 
 
 
+>
+(I ran dxdiag)
+
+(a photo saying DxDiag has detected that there might have been a problem accessing Media Foundation the last time this program was used. Would you like to bypass Media Foundation this time?)
+
+
+
+
+<
+Click Yes—it is completely safe and lets the tool skip a background video check so it can open right away.
+
+Once the main DirectX Diagnostic Tool window loads:
+• Check the System tab for your Processor and Memory.
+• Check the Display (or Render) tab at the top for your Graphics Card name.
+
+Once you're in, feel free to share a screenshot of the System and Display tabs (or type out what you see), and I can translate what your specs mean for you!
+
+
+
+
+>
+(a photo saying DxDiag has detected that there might have been a problem accessing Direct3D the last time this program was used. Would you like to bypass Direct3D this time?)
+
+
+
+
+>
+Click Yes again to bypass this check, or open Task Manager instead if these pop-ups continue.
+
+DxDiag runs a few separate diagnostic tests before opening, so clicking Yes on any similar pop-ups will eventually get you into the main window.
+
+Faster Alternative (No Pop-Ups):
+If DxDiag keeps stalling or showing warnings, use Task Manager to view your exact same hardware specs cleanly:
+1. Press Ctrl + Shift + Esc on your keyboard to open Task Manager.
+2. Click the Performance tab (it looks like a little heart-rate monitor graph on the left sidebar or top menu).
+3. Click CPU, Memory, and GPU on the left side to see the exact names and sizes listed in the top-right corner of each screen.
+
+Once you get into either DxDiag or Task Manager, share a screenshot of what you see and I can break down what your hardware can handle!
+
+
+
+
+>
+(a photo saying DxDiag has detected that there might have been a problem accessing the system information the last time this program was used.
+ Would you like to bypass the system information this time?)
+
+
+
+
+<
+Click No (or the X to close DxDiag) and switch to Task Manager, because bypassing "system information" will hide the exact specs you are trying to view.
+
+DxDiag is clearly stuck on a crashed previous session, so using Task Manager will be much faster and cleaner:
+1. Close the DxDiag pop-up.
+2. Press Ctrl + Shift + Esc on your keyboard to open Task Manager.
+3. Click More details at the bottom if it opens in a tiny compact view.
+4. Click the Performance tab (the heartbeat graph icon).
+5. Select CPU, Memory, and GPU on the left sidebar—the exact model name and capacity will appear in the top-right corner of each section.
+
+Once you open the Performance tab in Task Manager, share a screenshot of your CPU, Memory, or GPU screen and I can help explain what your hardware can handle!
+
+
+
+
+>
+(a photo of the DxDiag final result on the "System" tab)
+
+
+
+
+<
+You got it open! You have a solid mid-range Lenovo laptop (a Lenovo Legion Y540/Y545 based on model 81Q6)
+running Windows 11 with plenty of power for everyday work, multitasking, and moderate gaming.
+
+
+Your System Specs Breakdown
+• Processor (CPU): Intel Core i7-9750H — A 9th-generation, 6-core processor from 2019.
+  While a few years old, it is a high-performance "H-series" laptop chip that still handles heavy multitasking, video editing, and most software smoothly.
+• Memory (RAM): 16GB (16384MB RAM) — The sweet spot for modern Windows laptops. You can comfortably keep dozens of browser tabs, office apps, and background programs open without slowing down.
+• Operating System: Windows 11 Home (64-bit) — Up to date and compatible with current software.
+
+
+One Piece Left: Your Graphics Card (GPU)
+
+This System tab shows your brain and memory, while your graphics card is listed under the Display tab at the top-left of that window (next to "System").
+
+(Note: Because you bypassed Direct3D earlier, the Display tab might look blank—if it does, Task Manager via Ctrl + Shift + Esc > Performance > GPU will show it cleanly.)
+
+If you'd like to share a screenshot of the Display tab (or let me know what games or programs you're hoping to run), I can tell you how well your laptop will handle them!
+
+
+
+
+>
+(a photo of the DxDiag final result on the "Display" tab)
+
+
+
+
+<
+You have an NVIDIA GeForce GTX 1660 Ti, which is a dedicated graphics card (typically with 6GB of video memory) built for gaming and creative work.
+
+(Note: Under "DirectX Features" at the bottom, it says "Disabled / Not Available" only because you clicked Yes to bypass Direct3D earlier—your actual graphics card is active and working normally.)
+
+Your Complete Specs Summary
+• Laptop: Lenovo Legion (Model 81Q6)
+• CPU: Intel Core i7-9750H (6-core)
+• RAM: 16GB
+• GPU: NVIDIA GeForce GTX 1660 Ti
+
+What Your Computer Can Handle
+• Everyday & Work Tasks: Effortlessly handles heavy web browsing, streaming, Microsoft Office, and Zoom calls.
+• Creative Work: Very capable for photo editing (Photoshop/Lightroom) and 1080p video editing.
+• Gaming: Great for 1080p gaming. It runs popular multiplayer games (like Fortnite, Valorant, Apex Legends, League of Legends, Minecraft) at high frame rates, and handles older or moderately
+  demanding single-player games (like GTA V, The Witcher 3, or Elden Ring) smoothly on Medium-to-High settings.
+  Newer, ultra-demanding 2025/2026 AAA games may require lowering settings to Low/Medium.
+
+Are you checking your specs for a specific game, program, or upgrade? Let me know what you're looking to run and I can tell you how well it will perform!
 
 
 
