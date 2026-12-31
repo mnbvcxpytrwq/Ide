@@ -4716,8 +4716,12 @@ If your text editor is a lightweight native app, 8GB of RAM on a used M1 Mac min
 
 Are you looking to test/develop a macOS version of a text editor, or do you just want a quiet, distraction-free writing machine? Let me know and I can point you to the exact specs and macOS version support you'll need.
 
+====
 
+They asked me if I wanted to come in tomorrow and work from 11 to 5 PM as an extra day that wasn't on the weekly schedule
+and I said yes.
 
+anyways I'm gonna do a non-zero amount of progress on remove selection
 
 
 
