@@ -604,6 +604,11 @@ void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
 }
 
 void edi_editEvent_backspaceRtl(bool ctrl) {
+    if (editor.cursor.hasSelection) {
+        edi_editEvent_removeTextNoBatching();
+        return;
+    }
+
     TRY_BATCH_CONTINUE_WITH(EditKind_BackspaceRtl);
 
     if (editor.cursor.column == 0) {
@@ -637,6 +642,53 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
 // removeTextNoBatching
 void edi_finalizeEdit_removeTextNoBatching(void) {
+    int aaa = 2;
+
+    uint32_t smallSelectionPosition;
+    uint32_t smallSelectionLine;
+    uint32_t smallSelectionColumn;
+    uint32_t smallSelectionColumnVisual;
+    // ---------------------------------
+    uint32_t largeSelectionPosition;
+    uint32_t largeSelectionLine;
+    uint32_t largeSelectionColumn;
+    uint32_t largeSelectionColumnVisual;
+    //
+    bool anchorIsSmallSelectionPosition = getSelectionSmallLarge(
+        &smallSelectionPosition,
+        &smallSelectionLine,
+        &smallSelectionColumn,
+        &smallSelectionColumnVisual,
+        // -------------------------
+        &largeSelectionPosition,
+        &largeSelectionLine,
+        &largeSelectionColumn,
+        &largeSelectionColumnVisual);
+
+    editor.cursor.editLength = largeSelectionPosition - smallSelectionPosition;
+    editor.cursor.editPosition = smallSelectionPosition;
+
+    int indexLine_editOccurredOn = 0;
+    // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        if (editor.cursor.editPosition < editor.lines[i]) {
+            editor.lines[i] -= editor.cursor.editLength;
+        }
+        else {
+            if (i == editor.linesCount - 1) {
+                indexLine_editOccurredOn = i;
+            }
+            else {
+                indexLine_editOccurredOn = i + 1;
+            }
+            break;
+        }
+    }
+
+    textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+    styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+
+
     // throw TODO;
 }
 
@@ -653,7 +705,7 @@ void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
                                               uint32_t largeSelectionPosition,
                                               uint32_t largeSelectionLine,
                                               uint32_t largeSelectionColumn,
-                                              uint32_t largeSelectionColumnVisual)  { // oh it's cause backspace fires backspace even when I have a selection
+                                              uint32_t largeSelectionColumnVisual)  {
     CachedLine* line = &editor.visibleLines[smallRingBufferIndex];
     EditLine* editLine = &editor.editLines[smallRingBufferIndex];
     if (editLine->editId != editor.cursor.editId) {
@@ -734,15 +786,13 @@ void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
             relativeIndex = 0;
         }
     }
-
-    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
-
-
+    
     // throw TODO;
 }
 
 void edi_editEvent_removeTextNoBatching(void) {
     FINALIZE_EDIT_IF_PENDING();
+    editor.cursor.editKind = EditKind_RemoveTextNoBatching;
     
     uint32_t smallSelectionPosition;
     uint32_t smallSelectionLine;
@@ -765,8 +815,6 @@ void edi_editEvent_removeTextNoBatching(void) {
         &largeSelectionColumn,
         &largeSelectionColumnVisual);
 
-    
-
     int smallRingBufferIndex = toRingBufferIndex(smallSelectionLine);
     if (smallRingBufferIndex != -1) {
         edi_editEvent_removeTextNoBatching_small(smallRingBufferIndex,
@@ -785,6 +833,9 @@ void edi_editEvent_removeTextNoBatching(void) {
     if (largeRingBufferIndex != -1) {
 
     }
+
+    edi_finalizeEdit();
+    mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
 
     // throw TODO;
     //editor_editEvent_removeTextNoBatching_rendering();
