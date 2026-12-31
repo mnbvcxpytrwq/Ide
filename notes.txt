@@ -4472,12 +4472,53 @@ I deleted the teeth photo looked so fcking stupid when I woke up and looked at i
 
 I don't like the other photos either I look like sh*t
 
+====
+
+I gotta be clocked in for 10 am but
 
 
 
 
 
 
+>
+I don't know much about computer hardware. How do I check my "specs"
+
+
+
+
+<
+You can check your computer's specs in seconds using built-in tools, depending on whether you are using Windows or macOS.
+
+On Windows (Windows 10 & 11)
+
+The fastest way to see everything—including your graphics card—is through the DirectX Diagnostic Tool.
+1. Press the Windows Key + R on your keyboard to open the "Run" box.
+2. Type dxdiag and press Enter.
+3. If a pop-up asks to check if your drivers are digitally signed, click Yes.
+
+Where to look:
+• System tab: Shows your Operating System, Processor (CPU), and Memory (RAM).
+• Display tab: Shows your Graphics Card (GPU) name and video memory.
+
+(Alternative quick view: Press Windows Key + I to open Settings, then go to System > About for a simple summary of your CPU, RAM, and Windows version.)
+
+On macOS
+1. Click the Apple icon in the top-left corner of your screen.
+2. Select About This Mac.
+
+Where to look:
+• The pop-up window immediately displays your Chip/Processor, Memory (RAM), Graphics, and macOS version.
+• Click More Info... or System Report... at the bottom if you want to check your hard drive storage space.
+
+What the Main Terms Mean
+• CPU (Processor): The "brain" of your computer that handles everyday tasks and calculations (e.g., Intel Core i7, AMD Ryzen 5, Apple M2).
+• RAM (Memory): Short-term workspace for apps you currently have open (e.g., 8GB, 16GB, 32GB).
+• GPU (Graphics): Handles visuals, video playback, and 3D gaming (e.g., NVIDIA GeForce RTX, AMD Radeon, or integrated graphics).
+• Storage: Where your files and programs live long-term (e.g., 512GB SSD).
+
+If you'd like to share a screenshot or paste the text from your specs screen,
+I can help you figure out what they mean or check if your computer meets the requirements for a specific game or program.
 
 
 
