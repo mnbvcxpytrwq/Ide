@@ -683,22 +683,60 @@ void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
 
     // If token is null then return or something
 
-    for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
-        line->tokens[i].columnVisual--;
+    uint32_t removedCount = 0;
+
+    uint32_t selectionColumnEnd;
+    if (smallSelectionLine == largeSelectionLine) {
+        selectionColumnEnd = largeSelectionColumn;
+    }
+    else {
+        selectionColumnEnd = getLine_lastValidColumn(smallSelectionLine);
     }
 
-    // TODO:...
-    // ...
-    // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+    uint32_t allPendingRemovals = selectionColumnEnd - smallSelectionColumn;
 
-    // Shift bytes left by 1 over the deleted character (includes '\0')
-    memmove(token->text + relativeIndex,
-            token->text + relativeIndex + 1,
-            token->textLength - relativeIndex);
+    bool isAtEndOfLine = false;
 
-    token->textLength--;
+    while (allPendingRemovals > 0) {
+        if (isAtEndOfLine) {
+            // TODO: this
+            break;
+        }
+
+        int tokenPendingRemovals = (token->textLength - relativeIndex) < allPendingRemovals ? (token->textLength - relativeIndex) : allPendingRemovals;
+
+        for (int i = tokenIndex + 1; i < line->tokensCount; i++) {
+            line->tokens[i].columnVisual -= tokenPendingRemovals;
+        }
+
+        // TODO:...
+        // ...
+        // int requiredBytes perhaps could come into play when you delete the end of a line and thus need to join the lines together
+
+        // Shift bytes left by 1 over the deleted character (includes '\0')
+        memmove(token->text + relativeIndex,
+                token->text + relativeIndex + tokenPendingRemovals,
+                token->textLength - relativeIndex - (tokenPendingRemovals - 1));
+
+        token->textLength -= tokenPendingRemovals;
+
+        allPendingRemovals -= tokenPendingRemovals;
+
+        if (tokenIndex + 1 >= line->tokensCount) {
+            isAtEndOfLine = true;
+        }
+        else {
+            tokenIndex++;
+            token = &line->tokens[tokenIndex];
+            //int goalColumn = smallSelectionColumn;
+            //editor.cursor.editEventCountDrawn++;
+            //int runningColumn = 0;
+            relativeIndex = 0;
+        }
+    }
 
     mark_dirty(DirtyKind_Editor, ui.layout.editor.area);
+
 
     // throw TODO;
 }
