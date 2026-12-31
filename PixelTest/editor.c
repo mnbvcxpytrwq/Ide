@@ -705,28 +705,19 @@ void editor_editEvent_removeTextNoBatching_rendering() {
     // throw TODO;
 }
 
-void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
-                                              uint32_t smallSelectionPosition,
-                                              uint32_t smallSelectionLine,
-                                              uint32_t smallSelectionColumn,
-                                              uint32_t smallSelectionColumnVisual,
-                                              // ---------------------------------
-                                              uint32_t largeSelectionPosition,
-                                              uint32_t largeSelectionLine,
-                                              uint32_t largeSelectionColumn,
-                                              uint32_t largeSelectionColumnVisual)  {
-    CachedLine* line = &editor.visibleLines[smallRingBufferIndex];
-    EditLine* editLine = &editor.editLines[smallRingBufferIndex];
+void edi_editEvent_removeTextNoBatching_singleLineRange(int ringBufferIndex, uint32_t indexLine, uint32_t indexColumn, uint32_t selectionColumnEnd)  {
+    CachedLine* line = &editor.visibleLines[ringBufferIndex];
+    EditLine* editLine = &editor.editLines[ringBufferIndex];
     if (editLine->editId != editor.cursor.editId) {
-        forPurposeOfEditing_decodeLineTokens(smallSelectionLine, smallSelectionLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
-        line = &editor.visibleLines[smallRingBufferIndex];
+        forPurposeOfEditing_decodeLineTokens(indexLine, indexLine + 1, editor.virtualIndexLine, editor.scrollLeft, editor.lastSeenEditorViewW);
+        line = &editor.visibleLines[ringBufferIndex];
         editLine->line = line;
         editLine->editId = editor.cursor.editId;
     }
 
     int tokenIndex = 0;
     Token* token = NULL;
-    int goalColumn = smallSelectionColumn;
+    int goalColumn = indexColumn;
     editor.cursor.editEventCountDrawn++;
     int runningColumn = 0;
     int relativeIndex = 0;
@@ -746,15 +737,7 @@ void edi_editEvent_removeTextNoBatching_small(int smallRingBufferIndex,
 
     uint32_t removedCount = 0;
 
-    uint32_t selectionColumnEnd;
-    if (smallSelectionLine == largeSelectionLine) {
-        selectionColumnEnd = largeSelectionColumn;
-    }
-    else {
-        selectionColumnEnd = getLine_lastValidColumn(smallSelectionLine);
-    }
-
-    uint32_t allPendingRemovals = selectionColumnEnd - smallSelectionColumn;
+    uint32_t allPendingRemovals = selectionColumnEnd - indexColumn;
 
     bool isAtEndOfLine = false;
 
@@ -826,21 +809,25 @@ void edi_editEvent_removeTextNoBatching(void) {
 
     int smallRingBufferIndex = toRingBufferIndex(smallSelectionLine);
     if (smallRingBufferIndex != -1) {
-        edi_editEvent_removeTextNoBatching_small(smallRingBufferIndex,
-                                                 smallSelectionPosition,
-                                                 smallSelectionLine,
-                                                 smallSelectionColumn,
-                                                 smallSelectionColumnVisual,
-                                                 // ---------------------------------
-                                                 largeSelectionPosition,
-                                                 largeSelectionLine,
-                                                 largeSelectionColumn,
-                                                 largeSelectionColumnVisual);
+        uint32_t selectionColumnEnd;
+        if (smallSelectionLine == largeSelectionLine) {
+            selectionColumnEnd = largeSelectionColumn;
+        }
+        else {
+            selectionColumnEnd = getLine_lastValidColumn(smallSelectionLine);
+        }
+        edi_editEvent_removeTextNoBatching_singleLineRange(smallRingBufferIndex, smallSelectionLine, smallSelectionColumn, selectionColumnEnd);
     }
 
-    int largeRingBufferIndex = toRingBufferIndex(largeSelectionLine);
-    if (largeRingBufferIndex != -1) {
-
+    int largeRingBufferIndex;
+    if (largeSelectionLine == smallSelectionLine) {
+        largeRingBufferIndex = -1;
+    }
+    else {
+        largeRingBufferIndex = toRingBufferIndex(largeSelectionLine);
+        if (largeRingBufferIndex != -1) {
+            edi_editEvent_removeTextNoBatching_singleLineRange(largeRingBufferIndex, largeSelectionLine, 0, largeSelectionColumn);
+        }
     }
 
     edi_finalizeEdit();
