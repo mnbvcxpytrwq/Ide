@@ -4957,26 +4957,103 @@ If you'd like, let me know:
 
 I can verify the exact memory layout and help wire up the multi-line join logic.
 
+====
+
+>
+Something is going wrong I can't tell what. It looks like it 99% works. But I can find an occasional case that looks to not work?
 
 
 
 
+<
+There are four distinct edge-case bugs here that explain why it works 99% of the time and fails on specific selections:
+
+1. Off-by-one (< vs <= and > vs >=) on line-end positions
+
+Depending on whether editor.lines[i] stores the index of the \n byte or the index one past the \n byte:
+• If editor.lines[i] is the index of \n:
+	• Deleting the \n at the end of line i means editPosition == lineEndPos. Because your outer check is editor.cursor.editPosition < lineEndPos (strict <), pressing Delete at the end of a line skips line i completely—neither removing it from editor.lines nor decrementing its offset.
+	• When a selection ends right at the start of largeSelectionLine (spanning \n at lineEndPos), editPosition + editLength == lineEndPos + 1, which passes >. However, if a selection ends right on \n without including it (editPosition + editLength == lineEndPos), it shouldn't remove the line, which > gets right—meaning your outer check must be <= (editor.cursor.editPosition <= lineEndPos) so deleting at lineEndPos enters the block.
+• If editor.lines[i] is one past \n (exclusive end):
+	• Selecting up to the start of largeSelectionLine sets editPosition + editLength == lineEndPos. Because your inner check is strict >, it fails to mark the last newline for removal (lineIndicesToRemoveCOUNT_CONTIGuOuS is off by 1).
 
 
+2. Uninitialized lineIndicesToRemove[0] when linesRemoved == 0
+
+When deleting within a single line (linesRemoved == 0):
+1. malloc(sizeof(uint32_t) * 0) returns either NULL or a non-dereferenceable pointer (implementation-defined in C).
+2. lineIndicesToRemoveCOUNT_CONTIGuOuS stays 0, so lineIndicesToRemove[0] is never written to.
+3. Passing lineIndicesToRemove[0] by value into lineEndPositionList_removeAt(lineIndicesToRemove[0], ...) reads uninitialized memory (or dereferences NULL), which is undefined behavior in C before removeAt even checks length == 0.
+4. lineIndicesToRemove is also leaked (never freed)—and as your comment notes, you don't need malloc at all since a single uint32_t firstLineIndexToRemove = 0; suffices.
 
 
+3. indexLine_editOccurredOn is wrong when deleting at the very end of the file
+
+Look at the else branch when i == editor.linesCount - 1:
+```c
+if (i == editor.linesCount - 1) {
+    indexLine_editOccurredOn = i;
+}
+else {
+    indexLine_editOccurredOn = i + 1;
+}
+```
+
+If editor.lines stores one entry per line (including the final line at editor.linesCount - 1), and you backspace at the end of the file (editPosition == editor.lines[last] - 1 or == editor.lines[last]):
+• If editPosition < lineEndPos was true on editor.linesCount - 1, the loop moved to editor.linesCount - 2 and hit else, setting indexLine_editOccurredOn = i + 1 (the last line).
+• If editPosition == lineEndPos on the last line, it hits else on i == editor.linesCount - 1 and sets indexLine_editOccurredOn = i—which only happens to match if you didn't cross a line, unless editor.lines only stores \n positions (where linesCount is numLines - 1), in which case i + 1 is the actual line index!
 
 
+4. You already know smallSelectionLine and largeSelectionLine
+
+You don't need to search editor.lines to figure out which line indices to remove—getSelectionSmallLarge already gave you smallSelectionLine and largeSelectionLine!
 
 
+Cleaned-Up Fix
 
+Verify whether editor.lines[i] is the index of \n (inclusive) or after \n (exclusive):
 
+```c
+    uint32_t linesRemoved = largeSelectionLine - smallSelectionLine;
+    uint32_t firstLineToRemove = 0;
+    uint32_t removedLineCount = 0;
 
+    // Note: Use `<=` if editor.lines[i] is the index OF the '\n' byte.
+    //       Use `<`  if editor.lines[i] is ONE PAST the '\n' byte.
+    for (int i = editor.linesCount - 1; i >= 0; i--) {
+        uint32_t lineEndPos = editor.lines[i];
+        if (editor.cursor.editPosition <= lineEndPos) {
+            // Note: Use `>`  if editor.lines[i] is the index OF the '\n' byte.
+            //       Use `>=` if editor.lines[i] is ONE PAST the '\n' byte.
+            if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) {
+                firstLineToRemove = (uint32_t)i;
+                removedLineCount++;
+            }
+            editor.lines[i] -= editor.cursor.editLength;
+        }
+        else {
+            break;
+        }
+    }
 
+    int indexLine_editOccurredOn = (int)smallSelectionLine;
 
+    if (removedLineCount > 0) {
+        lineEndPositionList_removeAt((int)firstLineToRemove, (int)removedLineCount);
+    }
 
+    textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+    styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
+```
 
+(Double-check one invariant: if editor.lines[editor.linesCount - 1] represents the EOF position rather than a \n, make sure removedLineCount never removes that final EOF entry when deleting 
+ up to the end of the file—you can clamp or assert removedLineCount == linesRemoved.)
 
+If you'd like, let me know:
+• Whether editor.lines[i] stores the byte index of \n or one past \n (and whether the final line has an EOF entry in editor.lines)
+• What visual symptom you see in the 1% failure case (e.g., lines failing to merge, trailing garbage characters, or cursor misalignment)
+
+I can pinpoint the exact failing input and verify the boundary operators.
 
 
 

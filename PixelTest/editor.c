@@ -677,8 +677,6 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
 // removeTextNoBatching
 void edi_finalizeEdit_removeTextNoBatching(void) {
-    int aaa = 2;
-
     uint32_t smallSelectionPosition;
     uint32_t smallSelectionLine;
     uint32_t smallSelectionColumn;
