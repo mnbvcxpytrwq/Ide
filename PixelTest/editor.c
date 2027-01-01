@@ -455,7 +455,8 @@ void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
     }
 
     if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
-        // throw TODO;
+        edi_finalizeEdit();
+        render_force_fullscreen_redraw();
         return;
     }
 
