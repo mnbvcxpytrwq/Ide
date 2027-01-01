@@ -409,10 +409,18 @@ void editor_editEvent_insert(char ch) {
 
 // delete
 void edi_finalizeEdit_deleteLtr(void) {
+    uint32_t linesRemoved = 0;
+    uint32_t firstLineIndexToRemove = 0;
+
     int indexLine_editOccurredOn = 0;
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
-        if (editor.cursor.editPosition < editor.lines[i]) {
+        uint32_t lineEndPos = editor.lines[i];
+        if (editor.cursor.editPosition < lineEndPos) {
+            if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
+                firstLineIndexToRemove = i;
+                linesRemoved++;
+            }
             editor.lines[i] -= editor.cursor.editLength;
         }
         else {
@@ -425,11 +433,11 @@ void edi_finalizeEdit_deleteLtr(void) {
             break;
         }
     }
-    
+
+    lineEndPositionList_removeAt(firstLineIndexToRemove, linesRemoved);
+
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
-
-    // throw TODO
 }
 
 void editor_editEvent_deleteLtr_rendering(int lastValidIndexColumn) {
@@ -518,7 +526,9 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
 
     if (editor.cursor.column == lastValidIndexColumn) {
         if (editor.cursor.line < editor.linesCount - 1) {
-            // throw TODO;
+            editor.cursor.editEventCountOccurred++;
+            editor.cursor.editLength++;
+            editor.cursor.editLengthVisual++;
         }
         else {
             // throw TODO;
@@ -541,10 +551,18 @@ void edi_editEvent_deleteLtr(bool ctrlKey) {
 
 // backspace
 void edi_finalizeEdit_backspaceLtr(void) {
+    uint32_t linesRemoved = 0;
+    uint32_t firstLineIndexToRemove = 0;
+
     int indexLine_editOccurredOn = 0;
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
-        if (editor.cursor.editPosition < editor.lines[i]) {
+        uint32_t lineEndPos = editor.lines[i];
+        if (editor.cursor.editPosition < lineEndPos) {
+            if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
+                firstLineIndexToRemove = i;
+                linesRemoved++;
+            }
             editor.lines[i] -= editor.cursor.editLength;
         }
         else {
@@ -557,11 +575,11 @@ void edi_finalizeEdit_backspaceLtr(void) {
             break;
         }
     }
-    
+
+    lineEndPositionList_removeAt(firstLineIndexToRemove, linesRemoved);
+
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
-
-    // throw TODO;
 }
 
 void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
@@ -650,7 +668,6 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
     if (editor.cursor.column == 0) {
         if (editor.cursor.line > 0) {
-
             editor.cursor.line--;
             editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
             LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
@@ -716,10 +733,7 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
     editor.cursor.editPosition = smallSelectionPosition;
 
     uint32_t linesRemoved = largeSelectionLine - smallSelectionLine;
-    // TODO: this assumes that the line end position list and the selection data is all correct in order to avoid resizing, maybe that isn't worth it?
-    uint32_t* lineIndicesToRemove = malloc(sizeof(uint32_t) * linesRemoved);
-    uint32_t lineIndicesToRemoveCOUNT_CONTIGuOuS = 0; // My shift key stopped working I'm gonna just keep it for now. I say my shift key as if it wasn't my own fault, I probably let loose a little bit. Uhh, let go of the shift key a little bit.
-    // ^ todo: you only need 1
+    uint32_t firstLineIndexToRemove = 0;
 
     int indexLine_editOccurredOn = 0;
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
@@ -727,8 +741,7 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
         uint32_t lineEndPos = editor.lines[i];
         if (editor.cursor.editPosition < lineEndPos) {
             if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
-                lineIndicesToRemove[0] = i;
-                lineIndicesToRemoveCOUNT_CONTIGuOuS++;
+                firstLineIndexToRemove = i;
             }
             editor.lines[i] -= editor.cursor.editLength;
         }
@@ -743,12 +756,7 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
         }
     }
 
-    // I can't even read what the AI said (like focus wise I'm just not here) I just don't wanna do any more right now I think I'm gonna be done for today
-    // /em lol
-    // btw cuz u can't tell what I'm feeling from the text alone like a text message
-    // I just feel silly right now I Don't wanna type any code
-
-    lineEndPositionList_removeAt(lineIndicesToRemove[0], lineIndicesToRemoveCOUNT_CONTIGuOuS);
+    lineEndPositionList_removeAt(firstLineIndexToRemove, linesRemoved);
 
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
