@@ -598,7 +598,7 @@ void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
     }
 
     if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
-        edi_finalizeEdit_backspaceLtr();
+        edi_finalizeEdit();
         render_force_fullscreen_redraw();
         return;
     }
