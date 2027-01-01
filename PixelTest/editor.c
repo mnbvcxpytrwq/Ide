@@ -730,6 +730,9 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
     }
 
     // I can't even read what the AI said (like focus wise I'm just not here) I just don't wanna do any more right now I think I'm gonna be done for today
+    // /em lol
+    // btw cuz u can't tell what I'm feeling from the text alone like a text message
+    // I just feel silly right now I Don't wanna type any code
 
     lineEndPositionList_removeAt(lineIndicesToRemove[0], lineIndicesToRemoveCOUNT_CONTIGuOuS);
 
