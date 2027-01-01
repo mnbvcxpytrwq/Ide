@@ -288,6 +288,32 @@ void edi_finalizeEdit_insertLtr(void) {
     // throw TODO;
 }
 
+// Google AI: Here is lineEndPositionList_removeAt matching the exact style, validation checks, and memmove pattern of your insert function:
+void lineEndPositionList_removeAt(int index, int length) {
+    // 1. Validate that length is valid
+    if (length < 0) {
+        // throw FATAL;
+    }
+
+    // 2. Validate that the target removal range fits within bounds
+    if (index < 0 || index > editor.linesCount || length > editor.linesCount - index) {
+        // throw FATAL;
+    }
+
+    if (length == 0) {
+        return;
+    }
+
+    int trailingCount = editor.linesCount - (index + length);
+    if (trailingCount > 0) {
+        memmove(editor.lines + index,
+                editor.lines + index + length,
+                (size_t)trailingCount * sizeof(uint32_t));
+    }
+
+    editor.linesCount -= length;
+}
+
 /// @brief TODO: how do I separate edits from "FPS"? this is gonna tie them together.
 void editor_editEvent_insert_rendering(char ch) {
     if (editor.scrollLeft > 0) {
@@ -677,10 +703,21 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
     editor.cursor.editLength = largeSelectionPosition - smallSelectionPosition;
     editor.cursor.editPosition = smallSelectionPosition;
 
+    uint32_t linesRemoved = largeSelectionLine - smallSelectionLine;
+    // TODO: this assumes that the line end position list and the selection data is all correct in order to avoid resizing, maybe that isn't worth it?
+    uint32_t* lineIndicesToRemove = malloc(sizeof(uint32_t) * linesRemoved);
+    uint32_t lineIndicesToRemoveCOUNT_CONTIGuOuS = 0; // My shift key stopped working I'm gonna just keep it for now. I say my shift key as if it wasn't my own fault, I probably let loose a little bit. Uhh, let go of the shift key a little bit.
+    // ^ todo: you only need 1
+
     int indexLine_editOccurredOn = 0;
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
-        if (editor.cursor.editPosition < editor.lines[i]) {
+        uint32_t lineEndPos = editor.lines[i];
+        if (editor.cursor.editPosition < lineEndPos) {
+            if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
+                lineIndicesToRemove[0] = i;
+                lineIndicesToRemoveCOUNT_CONTIGuOuS++;
+            }
             editor.lines[i] -= editor.cursor.editLength;
         }
         else {
@@ -693,6 +730,8 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
             break;
         }
     }
+
+    lineEndPositionList_removeAt(lineIndicesToRemove[0], lineIndicesToRemoveCOUNT_CONTIGuOuS);
 
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
     styleBuffer_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
