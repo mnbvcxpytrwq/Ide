@@ -23,6 +23,7 @@ void edi_finalizeEdit(void);
 void decode_selection_for_line(int ringBufferIndex, int indexLine);
 bool paste_utf8_from_clipboard(HWND hwnd, uint8_t** out_utf8, uint32_t* out_len);
 void render_force_fullscreen_redraw(void);
+uint32_t getEntireLineVisualWidth(uint32_t lineStart, uint32_t lineEnd);
 
 static inline bool getSelectionSmallLarge(uint32_t* smallSelectionPosition,
                                           uint32_t* smallSelectionLine,
@@ -579,7 +580,8 @@ void editor_editEvent_backspaceRtl_rendering(int lastValidIndexColumn) {
     }
 
     if (editor.cursor.column >= lastValidIndexColumn - editor.cursor.editEventCountDrawn) {
-        // throw TODO;
+        edi_finalizeEdit_backspaceLtr();
+        render_force_fullscreen_redraw();
         return;
     }
 
@@ -648,7 +650,19 @@ void edi_editEvent_backspaceRtl(bool ctrl) {
 
     if (editor.cursor.column == 0) {
         if (editor.cursor.line > 0) {
-            // throw TODO;
+
+            editor.cursor.line--;
+            editor.cursor.column = getLine_lastValidColumn(editor.cursor.line);
+            LineSpan lineSpan = getLineBoundaryPositions(editor.cursor.line);
+            editor.cursor.columnVisual = getEntireLineVisualWidth(lineSpan.start, lineSpan.end);
+            editor.cursor.columnVisualSTORED = editor.cursor.columnVisual;
+            editor.cursor.editEventCountOccurred++;
+
+            editor.cursor.editPosition -= 1;
+            editor.cursor.editLine = editor.cursor.line;
+            editor.cursor.editColumn = editor.cursor.column;
+            editor.cursor.editLength++;
+            editor.cursor.editLengthVisual++;
         }
         else {
             // throw TODO;
