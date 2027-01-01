@@ -416,7 +416,7 @@ void edi_finalizeEdit_deleteLtr(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
         uint32_t lineEndPos = editor.lines[i];
-        if (editor.cursor.editPosition < lineEndPos) {
+        if (editor.cursor.editPosition <= lineEndPos) {
             if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
                 firstLineIndexToRemove = i;
                 linesRemoved++;
@@ -558,7 +558,7 @@ void edi_finalizeEdit_backspaceLtr(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
         uint32_t lineEndPos = editor.lines[i];
-        if (editor.cursor.editPosition < lineEndPos) {
+        if (editor.cursor.editPosition <= lineEndPos) {
             if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
                 firstLineIndexToRemove = i;
                 linesRemoved++;
@@ -739,7 +739,7 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
     // given the current state of the following for loop, you do indeed need this set to 0 otherwise the 0th line will not track visual length properly cause it'll try to update a line index of '-1' in the heap.
     for (int i = editor.linesCount - 1; i >= 0; i--) {
         uint32_t lineEndPos = editor.lines[i];
-        if (editor.cursor.editPosition < lineEndPos) {
+        if (editor.cursor.editPosition <= lineEndPos) {
             if (editor.cursor.editPosition + editor.cursor.editLength > lineEndPos) { // This isn't the same as the other ones that look similar due to (at time of this comment) this if statement here (at a minimum)
                 firstLineIndexToRemove = i;
             }
