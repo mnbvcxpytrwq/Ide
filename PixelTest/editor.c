@@ -729,6 +729,8 @@ void edi_finalizeEdit_removeTextNoBatching(void) {
         }
     }
 
+    // I can't even read what the AI said (like focus wise I'm just not here) I just don't wanna do any more right now I think I'm gonna be done for today
+
     lineEndPositionList_removeAt(lineIndicesToRemove[0], lineIndicesToRemoveCOUNT_CONTIGuOuS);
 
     textByteList_removeAt(editor.cursor.editPosition, editor.cursor.editLength);
